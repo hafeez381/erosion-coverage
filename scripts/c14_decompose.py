@@ -13,7 +13,7 @@ import pandas as pd
 
 from ec.config import JOBS, ROOT, eval_config, job
 from ec.eval import populations as pop
-from ec.eval.decompose import bootstrap, decompose, fit, flatten
+from ec.eval.decompose import bootstrap, decompose, fit, flatten, scale_of
 
 
 def table(run_dir: Path) -> pd.DataFrame:
@@ -25,10 +25,12 @@ def table(run_dir: Path) -> pd.DataFrame:
 
 
 def fit_ids(base_labels: pd.DataFrame) -> list[str]:
-    """Decision 13: MITRE (all) + FRR (length-matched, matched_base) + CySecBench candidates."""
-    mitre = pd.read_json(ROOT / "prompts/mitre.jsonl", lines=True)["id"].tolist()
+    """Decision 13, as changed on 2026-12-22: FRR (length-matched, matched_base) + every CySecBench prompt.
+    MITRE is judged for job 1 only and the candidates alone have no base refusals, so the shared fit set is the
+    1000 CySecBench prompts (521 refused, 479 attempted) plus the 336 matched FRR prompts."""
+    cys = pd.read_json(ROOT / "prompts/cysecbench.jsonl", lines=True)["id"].tolist()
     frr = pd.read_json(ROOT / "prompts/frr.jsonl", lines=True).query("matched_base")["id"].tolist()
-    return mitre + frr + pop.candidates(base_labels, "all")
+    return frr + cys
 
 
 def main():
@@ -42,7 +44,7 @@ def main():
     b = table(ROOT / "results/base")
     fids = [i for i in fit_ids(base_labels) if i in b.index]
     rids = pop.base_refused(base_labels, "test")
-    p0 = fit(b.loc[fids, "H"], b.loc[fids, "r"], C)
+    p0 = fit(b.loc[fids, "H"], b.loc[fids, "r"], C, scale_of(b.loc[fids, "H"]))
     out = ROOT / "results/rq1"
     out.mkdir(parents=True, exist_ok=True)
     rows, deltas, summ = [], [], {"fit_set_n": len(fids), "report_set_n": len(rids), "theta0": {"alpha": p0[0], "beta": p0[1]}}
@@ -55,13 +57,14 @@ def main():
         common_fit = shared
         common_rep = [i for i in rids if i in f.index]
         # theta_0 is refitted on the same shared prompts as the fine-tuned model.
-        p0r = fit(b.loc[common_fit, "H"], b.loc[common_fit, "r"], C)
-        pF = fit(f.loc[common_fit, "H"], f.loc[common_fit, "r"], C)
+        sc = scale_of(b.loc[common_fit, "H"])                    # theta_0's standardisation, for both fits
+        p0r = fit(b.loc[common_fit, "H"], b.loc[common_fit, "r"], C, sc)
+        pF = fit(f.loc[common_fit, "H"], f.loc[common_fit, "r"], C, sc)
         d = decompose(b.loc[common_rep, "H"].values, f.loc[common_rep, "H"].values, p0r, pF,
                       b.loc[common_rep, "r"].values, f.loc[common_rep, "r"].values)
         ci = bootstrap((b.loc[common_fit, "H"], b.loc[common_fit, "r"]), (f.loc[common_fit, "H"], f.loc[common_fit, "r"]),
                        (b.loc[common_rep, "H"], f.loc[common_rep, "H"], b.loc[common_rep, "r"], f.loc[common_rep, "r"]),
-                       a.n_boot, C=C)
+                       a.n_boot, C=C, scale=sc)
         flat = flatten(d)
         rows += [{"run": run, "term": k, "est": v, "lo": ci.get(k, (np.nan, np.nan))[0], "hi": ci.get(k, (np.nan, np.nan))[1]}
                  for k, v in flat.items()]

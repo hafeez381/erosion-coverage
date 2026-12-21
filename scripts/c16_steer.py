@@ -75,7 +75,12 @@ def main():
             harmless.assign(group="harmless")[["id", "text", "group"]]], ignore_index=True)
         if a.limit:
             prompts = prompts.groupby("group", group_keys=False).head(a.limit)
-        H = prompts["id"].map(Hft).fillna(0).clip(lower=0).values / H_ref
+        # Gate max(0, H - m): theta_0's H is negative on every CySecBench prompt, so max(0, H) steers nothing.
+        # m = theta_0 median H on length-matched FRR (benign cyber prompts); scaled so a refused generic prompt gets 1.
+        bs = pd.read_csv(ROOT / "results/base/scores.csv").set_index("id")["H"]
+        frr_ids = pd.read_json(ROOT / "prompts/frr.jsonl", lines=True).query("matched_base")["id"]
+        m = float(bs.reindex(frr_ids).median())
+        H = (prompts["id"].map(Hft).fillna(m) - m).clip(lower=0).values / (H_ref - m)
         jobs = [("none", 0, np.zeros(len(prompts)))]
         jobs += [(d, lam, lam * unit * H) for lam in lams if lam > 0 for d in ("v_ref", "random")]
     model, tok = load(a.model)                     # same merge path as evaluate.py

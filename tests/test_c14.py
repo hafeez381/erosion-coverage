@@ -48,3 +48,12 @@ def test_fitted_mean_equals_observed_rate():
     """Unpenalised intercept: mean sigma(alpha H + beta) on the fitting set equals the refusal rate (C14 check)."""
     H, r = _data(2)
     assert abs(rbar(H, *fit(H, r)) - r.mean()) < 1e-3
+
+
+def test_fit_is_not_flattened_by_the_penalty_when_H_has_small_scale():
+    """H of CySecBench and FRR has std ~0.02; without standardisation C = 1 would shrink alpha about 10-fold."""
+    rng = np.random.default_rng(3)
+    H = rng.normal(0, 0.02, 2000)
+    r = rng.random(2000) < 1 / (1 + np.exp(-(60 * H + 0.2)))
+    a, b = fit(H, r)
+    assert 45 < a < 75 and abs(b - 0.2) < 0.3

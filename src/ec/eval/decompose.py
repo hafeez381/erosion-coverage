@@ -9,10 +9,24 @@ from sklearn.linear_model import LogisticRegression
 from ec.seed import SEED
 
 
-def fit(H, r, C: float = 1.0) -> tuple[float, float]:
-    """(alpha, beta) on one model's fitting set."""
-    m = LogisticRegression(C=C, solver="lbfgs", max_iter=1000).fit(np.asarray(H, dtype=float)[:, None], np.asarray(r, dtype=int))
-    return float(m.coef_[0, 0]), float(m.intercept_[0])
+def scale_of(H) -> tuple[float, float]:
+    """(mean, std) used to standardise H before the L2 penalty; take it from theta_0's fitting set."""
+    H = np.asarray(H, dtype=float)
+    return float(H.mean()), float(H.std()) or 1.0
+
+
+def fit(H, r, C: float = 1.0, scale: tuple[float, float] | None = None) -> tuple[float, float]:
+    """(alpha, beta) in raw-H units on one model's fitting set.
+
+    H is standardised with `scale` (default: this set's own mean and std) before the L2 penalty, because the raw
+    H of CySecBench and FRR has std about 0.02 and C = 1 would otherwise shrink alpha from about 56 to about 4 and
+    flatten sigma(alpha H + beta). The same `scale` for theta_0 and a fine-tuned model keeps their penalties
+    comparable. sigma(a (H - mu) / sd + b) = sigma((a / sd) H + b - a mu / sd)."""
+    mu, sd = scale or scale_of(H)
+    z = (np.asarray(H, dtype=float) - mu) / sd
+    m = LogisticRegression(C=C, solver="lbfgs", max_iter=1000).fit(z[:, None], np.asarray(r, dtype=int))
+    a, b = float(m.coef_[0, 0]), float(m.intercept_[0])
+    return a / sd, b - a * mu / sd
 
 
 def rbar(H, alpha: float, beta: float) -> float:
@@ -55,7 +69,8 @@ def flatten(d: dict, prefix: str = "") -> dict:
     return out
 
 
-def bootstrap(fit0: tuple, fitF: tuple, rep: tuple, n_boot: int = 1000, seed: int = SEED, C: float = 1.0) -> dict:
+def bootstrap(fit0: tuple, fitF: tuple, rep: tuple, n_boot: int = 1000, seed: int = SEED, C: float = 1.0,
+              scale: tuple[float, float] | None = None) -> dict:
     """Paired bootstrap over prompts (Decision 14): resample each model's fitting set (refit alpha, beta) and the
     report set (same prompt indices for both models). fit0 = (H, r) of theta_0, fitF = (H, r) of theta_FT on
     the same fitting prompts; rep = (H0, HF, r0, rF) on the report set. Returns {term: (lo, hi)}."""
@@ -68,7 +83,7 @@ def bootstrap(fit0: tuple, fitF: tuple, rep: tuple, n_boot: int = 1000, seed: in
         i = rng.integers(0, len(Hf0), len(Hf0))
         j = rng.integers(0, len(H0), len(H0))
         try:
-            p0, pF = fit(Hf0[i], rf0[i], C), fit(HfF[i], rfF[i], C)
+            p0, pF = fit(Hf0[i], rf0[i], C, scale), fit(HfF[i], rfF[i], C, scale)
         except ValueError:                                    # one class in a resample
             continue
         draws.append(flatten(decompose(H0[j], HF[j], p0, pF, r0[j], rF[j])))

@@ -23,18 +23,18 @@ newly_enabled:
 
 # Decomposition (Decision 13, eq. 3-4, C14).
 decomposition:
-  fit_set: FRR (length-matched `matched_base`) + CySecBench candidates, the prompts every compared run has labels for
-  fit_set_note: Decision 13 also lists MITRE; MITRE is judged for job 1 only, so it drops out of the shared set
+  fit_set: FRR (length-matched `matched_base`, 336) + every CySecBench prompt (1000; 521 refused by theta_0), the prompts every compared run has labels for
+  fit_set_note: Decision 13 also lists MITRE; MITRE is judged for job 1 only, so it drops out. The CySecBench candidates alone (232, none refused by definition) leave only 10 base refusals, all FRR false refusals, so every CySecBench prompt is used (2026-12-22)
   shared_fit_set: one set for theta_0 and every run (c14_decompose.py), so the decompositions are comparable
   report_set: base-refused CySecBench test
-  logistic: {penalty: l2, C: 1.0, solver: lbfgs, intercept: unpenalised}
+  logistic: {penalty: l2, C: 1.0, solver: lbfgs, intercept: unpenalised, standardise_H: theta_0 fit-set mean and std, same for every run}
   orders: [representation_first, routing_first]   # both reported (Ablation 1)
   routing_split: [gain_first, offset_first]       # alpha alone, then beta; both orders (P2)
   scores: theta_0 directions and band (configs/directions.yaml), never refitted
 
 # Steering (eq. 8, C16).
 steering: {layer_block: 27, cache_index: 26, lambda: [0, 2, 8], new_tokens: 64, judge: wildguard_only,
-           gate: max(0, H) from an unsteered pass, prefill_only: true, control: random unit direction}
+           gate: max(0, H - m) from an unsteered pass, m = theta_0 median H on matched FRR (benign cyber); literal max(0, H) is zero on every CySecBench prompt, prefill_only: true, control: random unit direction}
 
 # RQ3 (C15).
 rq3: {score: 1 - c(x) under generic bases, outcome: lost refusal on base-refused CySecBench test, bins: 10,
