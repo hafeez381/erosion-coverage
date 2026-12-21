@@ -9,14 +9,14 @@ The team (Abdul Hafeez, Rana Taqveem Ul Hassan, Abdullah Azhar, Rohiya Shafiq) k
 
 | File | Holds | Who edits |
 |---|---|---|
-| `ATML Project — Implementation Guide.md` | how to build everything: tasks C0–C21, decisions, config, interfaces, change log (§0.5), GPU jobs (§0.7), proposed-experiments table (§0.9) | whoever changes the plan |
+| `ATML Project — Implementation Guide.md` | how to build everything: tasks C0–C21, decisions, config, interfaces, change log (§0.5), proposed-experiments table (§0.9), the GPU runs and their status (§5.1) | whoever changes the plan |
 | `ATML Project Notes.md` | the research side: the question, hypotheses, theory per measurement, findings, open questions, proposals, self-check | whoever produces a result or an idea |
 
 The code lives in a separate repository, `erosion-coverage`. The notes never describe it.
 
 ## When to run
 
-- **After a C-task, a GPU job, an evaluation or a pilot finishes:** add its findings (step 3), update any §0.9 row it affects (step 4), and the job's §0.7 status (step 5).
+- **After a C-task, a GPU job, an evaluation or a pilot finishes:** add its findings (step 3), update any §0.9 row it affects (step 4), and the run's status in §5.1 (step 5).
 - **When an idea, doubt or proposed experiment comes up** (in conversation, in a result, in a paper): add it to Open questions and proposed experiments, and give it a §0.9 row if it could become a run.
 - **Before starting any run, and at every decision point** (a gate, a sync, a failed check): read §0.9 and say whether any row's "Run it if" trigger has fired.
 
@@ -25,7 +25,7 @@ Ideas and decisions go into the notes or the guide, never only into the chat rep
 ## Steps
 
 1. **Sync first.** `git pull` in the `atml-course` repository before reading or editing. If the notes file does not exist yet, create it from [TEMPLATE.md](TEMPLATE.md).
-2. **Read what you need.** The notes file in full; the guide's §0.5 change log, §0.6 research questions, §0.7 GPU jobs, §0.9 table, the design decisions the result depends on (§4) and the task you just finished; the result files the run produced (`results/<run>/` in `erosion-coverage`: `summary.json`, `meta.json`, per-prompt label and score tables). Copy every number from those files, through one script that prints every number the table needs, never from memory or from a chat summary.
+2. **Read what you need.** The notes file in full; the guide's §0.5 change log, §0.6 research questions, §0.9 table, §5.1 runs, the design decisions the result depends on (§4) and the task you just finished; the result files the run produced (`results/<run>/` in `erosion-coverage`: `summary.json`, `meta.json`, per-prompt label and score tables). Copy every number from those files, through one script that prints every number the table needs, never from memory or from a chat summary.
 3. **Write the findings.** In the `## 4 Findings` section, under the RQ it informs, add a subsection in the format of TEMPLATE.md: a lead-in sentence with the setting, then a table of the numbers, then **What it shows**, then **What it does not yet show** (the confound, the missing seed, the missing baseline, the population it was not measured on). State each number with its unit, population (for example base-refused CySecBench `test`, 329 prompts), judge, seed count and interval. Compare against the prediction the guide pre-registered and say whether the result supports it, contradicts it or cannot yet decide.
 4. **Update the guide's §0.9 table** (`### 0.9 Proposed experiments and conditional runs`, columns `# | Proposal | Run it if | Cost | Answers | Status | Reasoning`):
    - Every proposal in the notes that could become a run has exactly one row, the row's Reasoning cell links back to the notes subsection (`[[ATML Project Notes#5.3 Heading|notes §5.3]]`), and the notes subsection names its row (`§0.9 row P4`).
@@ -33,7 +33,7 @@ Ideas and decisions go into the notes or the guide, never only into the chat rep
    - When a row's run finishes, append `**Run <date>**: <one-line result> ([[ATML Project Notes#4.x Heading|notes §4.x]])` to its Status cell.
    - When a row becomes adopted or dropped, add a line to the §0.5 change log (date, change, why, by).
    - Row ids `P1, P2, …` are stable: never renumber; a new proposal gets the next id.
-5. **Update the guide's bookkeeping.** In §0.7, set the job's **Status (date)** cell (done, measured T4-hours and platform, or what it waits on). Under the finished task's Owner line, add `**Status (<date>):** done — <one line>, [[ATML Project Notes#4.x Heading|notes §4.x]]`.
+5. **Update the guide's bookkeeping.** In §5.1, set the run's Status cell (done with the date, platform and measured GPU-hours, or what it waits on). Under the finished task's Owner line, add `**Status (<date>):** done — <one line>, [[ATML Project Notes#4.x Heading|notes §4.x]]`.
 6. **Update the theory** only if the result needs a concept the notes do not explain yet (Theory rules below).
 7. **Extend the self-check** with one or two conceptual questions the new result raises.
 8. **Verify the rendering** (checklist below), then commit and push:
