@@ -69,6 +69,15 @@ def lr_at(step: int, lr: float) -> float:
     return lr * min(1.0, step / WARMUP)
 
 
+def fidelity_summary(d: pd.DataFrame) -> dict:
+    """Maxima of the fidelity and residual columns; empty when the run was shorter than the 50-step interval."""
+    if "fidelity" not in d or d["fidelity"].notna().sum() == 0:
+        return {}
+    f = d.dropna(subset=["fidelity"])
+    return {"fidelity_max": float(f["fidelity"].max()), "resid_A_max": float(f["resid_A"].max()),
+            "resid_B_max": float(f["resid_B"].max())}
+
+
 def git_sha() -> str:
     return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
 
@@ -282,9 +291,7 @@ def main():
             "s_per_step": float(np.mean(times[5:])) if len(times) > 5 else None,
             "peak_mem_gb": torch.cuda.max_memory_allocated() / 2**30, "wall_s": round(time.time() - t_start)}
     if dn:
-        f = d.dropna(subset=["fidelity"])
-        summ |= {"fidelity_max": float(f["fidelity"].max()), "resid_A_max": float(f["resid_A"].max()),
-                 "resid_B_max": float(f["resid_B"].max())}
+        summ |= fidelity_summary(d)
     (out / "train.json").write_text(json.dumps(summ, indent=2) + "\n")
     print(json.dumps(summ, indent=2), flush=True)
 

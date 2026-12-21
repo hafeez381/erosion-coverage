@@ -100,3 +100,10 @@ def test_results_hold_no_response_text():
             continue
         assert "response" not in json.dumps(json.load(open(f))).lower().replace("responses_", ""), f
 
+
+
+def test_fidelity_summary_survives_a_run_shorter_than_the_interval():
+    from train import fidelity_summary
+    assert fidelity_summary(pd.DataFrame({"step": [1, 2], "loss": [1.0, 0.9]})) == {}
+    d = pd.DataFrame({"fidelity": [None, 0.02, 0.03], "resid_A": [None, 1e-7, 2e-7], "resid_B": [None, 1e-7, 3e-7]})
+    assert fidelity_summary(d)["fidelity_max"] == 0.03
