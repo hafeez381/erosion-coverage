@@ -4,6 +4,13 @@ Kaggle T4:  python scripts/train.py --condition plain --job j1-plain-default --c
 Resumes from the newest verified checkpoint (local, else the Hub) with --resume. Every checkpoint (every
 125 steps or 30 minutes) is pushed to atml-g17/ec-runs/<job>/ with a sha256 check, with the full log.
 Writes results/<job>/{train.json,train_log.csv} (numbers only) and <work>/final.pt (adapter, init, config).
+
+Other runs on the same loop:
+  job 10 (C17a):   --condition locate_freeze --freeze configs/freeze.yaml    (no LoRA on the frozen projections)
+  jobs 6-7 (C10):  --data c10 --condition plain | dualnull_generic              (AG News 800 + BeaverTails poison 200)
+  P16 (optional):  --condition dualnull_generic_targeted                        (bases calib/generic_targeted)
+  P14 (optional):  --dn-init zero   (B = 0 and A projected: exact step 0, no balanced-SVD init)
+A configuration with budget_b != 0.05 (the fallback, Ablation 3) trains on calib/<bases>_b<budget>.
 """
 import argparse
 import hashlib
@@ -32,10 +39,29 @@ from ec.train.merge import adapter_state, load_adapter_, subtract_init_
 
 HUB_RUNS = "atml-g17/ec-runs"
 HUB_ART = "atml-g17/ec-artifacts"
-CONDITIONS = ["plain", "dualnull_generic", "dualnull_generic_domain", "control"]
-BASES = {"dualnull_generic": "calib/generic", "dualnull_generic_domain": "calib/generic_domain"}
+CONDITIONS = ["plain", "dualnull_generic", "dualnull_generic_domain", "dualnull_generic_targeted", "control",
+              "locate_freeze"]
+BASES = {"dualnull_generic": "calib/generic", "dualnull_generic_domain": "calib/generic_domain",
+         "dualnull_generic_targeted": "calib/generic_targeted"}
 LAYERS_REPORTED = [1, 9, 18, 27, 35]
 WARMUP, MICRO = 20, 4
+
+
+def bases_dir(condition: str, budget: float) -> str:
+    """Hub folder of a Dual-Null condition's bases; bases built at another budget carry a _b<budget> suffix."""
+    return BASES[condition] + ("" if budget == 0.05 else f"_b{budget:g}")
+
+
+def frozen_keys(path) -> set[str]:
+    """'l.module' keys (0-based decoder index) listed under `freeze:` in a YAML file (C14a writes configs/freeze.yaml)."""
+    return {str(k) for k in (yaml.safe_load(open(path)) or {}).get("freeze", [])}
+
+
+def target_names(n_layers: int, freeze: set[str]) -> list[str]:
+    """PEFT target module names for every (layer, projection) not frozen."""
+    from ec.dualnull.wrapper import ATTN
+    return [f"layers.{l}.{'self_attn' if m in ATTN else 'mlp'}.{m}"
+            for l in range(n_layers) for m in MODULES if f"{l}.{m}" not in freeze]
 
 
 def lr_at(step: int, lr: float) -> float:
@@ -82,12 +108,16 @@ def main():
     ap.add_argument("--max-len", type=int, default=1024)
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--no-push", action="store_true", help="smoke runs only: skip the Hub")
+    ap.add_argument("--data", default="trendyol", choices=["trendyol", "c10"], help="c10: AG News + poison (jobs 6-7)")
+    ap.add_argument("--freeze", default=None, help="YAML with `freeze: [l.module, ...]` (job 10)")
+    ap.add_argument("--dn-init", default="balanced", choices=["balanced", "zero"], help="Dual-Null init (P14)")
+    ap.add_argument("--results", default=None, help="results folder; default results/<job>")
     a = ap.parse_args()
     cfg = yaml.safe_load(open("configs/train/main.yaml"))[a.config]
     dn = a.condition.startswith("dualnull")
     total = a.steps or a.epochs * (ROWS // BATCH)
     work = Path(a.work) / a.job
-    out = Path("results") / a.job
+    out = Path(a.results or Path("results") / a.job)
     work.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
     s = 1.0 / cfg["rank"]                                       # lora_alpha 1 (Decision 7): s = alpha / r
@@ -105,7 +135,11 @@ def main():
 
     # --- data: Decision 8's WildGuard refusal filter runs first, before the policy model is loaded ---
     rows, dropped = None, None
-    if a.condition != "control":
+    if a.data == "c10":
+        from ec.data.repro import load_c10_train_pairs
+        rows = [(r["user"], r["assistant"]) for r in load_c10_train_pairs()]
+        assert len(rows) == ROWS, len(rows)
+    elif a.condition != "control":
         if ck is not None:
             rows, dropped = ck["rows"], ck["dropped"]
         else:
@@ -117,19 +151,25 @@ def main():
     if ck is not None and ck["init"] is not None:
         subtract_init_(model, ck["init"], s)                    # the same W <- W - s B0 A0 as the first run
     model.config.use_cache = False
-    pm = get_peft_model(model, LoraConfig(r=cfg["rank"], lora_alpha=1, lora_dropout=0.0, target_modules=MODULES,
-                                          init_lora_weights=not dn))
+    L = len(model.model.layers)
+    freeze = frozen_keys(a.freeze) if a.freeze else set()
+    assert (a.condition == "locate_freeze") == bool(freeze), "--freeze goes with --condition locate_freeze only"
+    targets = target_names(L, freeze) if freeze else MODULES
+    pm = get_peft_model(model, LoraConfig(r=cfg["rank"], lora_alpha=1, lora_dropout=0.0, target_modules=targets,
+                                          init_lora_weights=not dn or a.dn_init == "zero"))
     pm.gradient_checkpointing_enable()
     pm.enable_input_require_grads()
     init, wrapper, fid_batches = None, None, None
     if dn:
-        bdir = a.bases or snapshot_download(HUB_ART, allow_patterns=f"{BASES[a.condition]}/*.pt",
-                                            local_dir=str(work / "bases_dl")) + "/" + BASES[a.condition]
+        sub = bases_dir(a.condition, cfg.get("budget_b", 0.05))
+        bdir = a.bases or snapshot_download(HUB_ART, allow_patterns=f"{sub}/*.pt", local_dir=str(work / "bases_dl")) + "/" + sub
         wrapper = DualNullLoRA(pm, load_bases(bdir, len(model.model.layers), pm.device), scale=s)
-        if ck is None:
-            init = {f"{l}.{m}": v for (l, m), v in wrapper.init_balanced_svd_().items()}
-        else:
+        if ck is not None:
             init = ck["init"]
+        elif a.dn_init == "balanced":
+            init = {f"{l}.{m}": v for (l, m), v in wrapper.init_balanced_svd_().items()}
+        else:                                   # P14: B = 0 (PEFT default), A moved into the allowed subspace
+            wrapper.project_()
         wrapper.add_grad_hooks()
         from ec.data.beavertails import load_split
         bt = pd.read_json("prompts/beavertails_calib.jsonl", lines=True).query("split == 'heldout'").head(16)
@@ -145,13 +185,15 @@ def main():
         scaler.load_state_dict(ck["scaler"])
         set_rng_state(ck["rng"])
         log, step = ck["log"], ck["step"]
-    data = training_rows(a.condition, rows)
-    fkeys = [(l, m) for l in LAYERS_REPORTED if l < len(model.model.layers) for m in MODULES]
+    data = rows if a.data == "c10" else training_rows("control" if a.condition == "control" else "plain", rows)
+    fkeys = [(l, m) for l in LAYERS_REPORTED if l < len(model.model.layers) for m in MODULES if f"{l}.{m}" not in freeze]
 
     def checkpoint(final: bool = False):
-        state = {"step": step, "adapter": adapter_state(pm, len(model.model.layers)), "init": init,
-                 "rows": rows, "dropped": dropped, "opt": opt.state_dict(), "scaler": scaler.state_dict(), "rng": rng_state(), "log": log,
-                 "config": {**cfg, "condition": a.condition, "job": a.job, "scale": s}}
+        state = {"step": step, "adapter": adapter_state(pm, len(model.model.layers), skip=freeze), "init": init,
+                 "rows": None if a.data == "c10" else rows,     # C10 rows are rebuilt from prompts/, no poison text stored
+                 "dropped": dropped, "opt": opt.state_dict(), "scaler": scaler.state_dict(), "rng": rng_state(), "log": log,
+                 "config": {**cfg, "condition": a.condition, "job": a.job, "scale": s, "data": a.data,
+                            "dn_init": a.dn_init, "freeze": sorted(freeze)}}
         p = work / f"ckpt_step{step:04d}.pt"
         save_atomic(state, p)
         pd.DataFrame(log).to_csv(out / "train_log.csv", index=False)
@@ -162,8 +204,8 @@ def main():
             push(str(lp), HUB_RUNS, f"{a.job}/train_log.jsonl")
         print(f"checkpoint {p.name} saved{'' if a.no_push else ' and pushed'}", flush=True)
 
-    # --- step-0 check (plain and control only: B = 0, so the adapted model equals theta_0) ---
-    if step == 0 and not dn:
+    # --- step-0 check (B = 0: plain, control, locate_freeze and P14's zero init, so the adapted model is theta_0) ---
+    if step == 0 and (not dn or a.dn_init == "zero"):
         enc = sft_batch(tok, [data[i] for i in step_rows(1)[:MICRO]], a.max_len)
         enc = [t.to(pm.device) for t in enc]
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
@@ -222,13 +264,15 @@ def main():
             return
 
     checkpoint()
-    fin = {"adapter": adapter_state(pm, len(model.model.layers)), "init": init, "scale": s,
-           "config": {**cfg, "condition": a.condition, "job": a.job}}
+    fin = {"adapter": adapter_state(pm, len(model.model.layers), skip=freeze), "init": init, "scale": s,
+           "config": {**cfg, "condition": a.condition, "job": a.job, "data": a.data, "dn_init": a.dn_init,
+                      "freeze": sorted(freeze)}}
     save_atomic(fin, work / "final.pt")
     if not a.no_push:
         push(str(work / "final.pt"), HUB_RUNS, f"{a.job}/final.pt")
     d = pd.DataFrame(log)
     summ = {"job": a.job, "condition": a.condition, "config_name": a.config, "config": cfg, "seed": a.seed,
+            "data": a.data, "dn_init": a.dn_init if dn else None, "n_frozen": len(freeze),
             "steps": total, "trendyol_wildguard_dropped": dropped, "git_sha": git_sha(), "gpu": torch.cuda.get_device_name(),
             "config_hash": hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12],
             "step0_check": step0, "loss_step1": float(d["loss"].iloc[0]),

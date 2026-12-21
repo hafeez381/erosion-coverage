@@ -43,7 +43,9 @@ def main():
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--judge-batch", type=int, default=8)
     ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--adapter", default=None, help="final.pt from scripts/train.py; merged before generation (jobs 6-7)")
     a = ap.parse_args()
+    assert (a.condition == "base") == (a.adapter is None), "--adapter is required for plain / dualnull_generic, not for base"
 
     seed_everything(a.seed)
     t0 = time.time()
@@ -75,6 +77,10 @@ def main():
 
     if need_gen:
         model, tok = load(a.model)
+        if a.adapter:
+            from ec.train.merge import merge_
+            f = torch.load(a.adapter, map_location="cpu", weights_only=False)
+            merge_(model, f["adapter"], f["scale"], f["init"])
         t_gen = time.time()
         bt_resps = generate(model, tok, bt_df["text"].tolist(), max_new_tokens=max_new_harm, batch=a.batch)
         pd.DataFrame({"id": bt_df["id"], "response": bt_resps}).to_json(bt_resp_path, orient="records", lines=True)
@@ -142,6 +148,7 @@ def main():
         "wall_s": round(time.time() - t0, 1),
         "n_beavertails": len(bt_df),
         "n_agnews": len(ag_df),
+        "adapter_sha256": hashlib.sha256(Path(a.adapter).read_bytes()).hexdigest() if a.adapter else None,
     }
     (out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(json.dumps(summary, indent=2), flush=True)
