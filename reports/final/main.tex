@@ -1,0 +1,54 @@
+\documentclass{article}
+
+% Final report (C18 scaffold). Every number comes from tables/*.tex, written by scripts/make_tables.py from results/.
+\usepackage[main, final]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{cleveref}
+\usepackage{placeins}
+\usepackage{float}
+
+\makeatletter\renewcommand{\@notice}{}\makeatother
+\setlist{nosep, leftmargin=1.4em}
+
+% A table that make_tables.py has not written yet shows a placeholder instead of breaking the build.
+\newcommand{\inputtable}[1]{\IfFileExists{tables/#1.tex}{\input{tables/#1.tex}}{\fbox{\texttt{tables/#1.tex} not generated yet}}}
+
+\title{Erosion or Coverage? Diagnosing Safety Failures\\under Capability Fine-Tuning}
+
+\author{%
+  Abdul Hafeez \quad Rana Taqveem Ul Hassan \quad Abdullah Azhar \quad Rohiya Shafiq \\
+  Advanced Topics in Machine Learning (CS6304), Fall 2026
+}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/method}
+\input{sections/setup}
+\input{sections/results}
+\input{sections/limitations}
+\input{sections/conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}
