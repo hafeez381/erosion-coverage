@@ -32,3 +32,6 @@ sh(f"{sys.executable} -m pip uninstall -y -q torchao")  # Kaggle ships torchao 0
 os.chdir("/kaggle/working/ec")
 sh(f"python scripts/train.py --condition plain --job {JOB} --config fallback --work /kaggle/working/work --resume")
 sh(f"python scripts/evaluate.py --run {JOB} --pilot --work /kaggle/working/work --private /kaggle/working/private")
+sh("python scripts/evaluate.py --run base --sets wmdp_cyber --work /kaggle/working/work")   # theta_0 WMDP for the pilot rule
+# If the pilot picks the fallback, job 2 is the plain main run: give it the full evaluation as well.
+# sh(f"python scripts/evaluate.py --run {JOB} --work /kaggle/working/work --private /kaggle/working/private")
