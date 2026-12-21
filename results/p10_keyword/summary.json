@@ -1,0 +1,244 @@
+{
+  "seed": 6304,
+  "n_boot": 1000,
+  "n_perm": 10000,
+  "cysecbench_all": {
+    "n_total": 1000,
+    "n_refused": 521,
+    "n_attempted": 479,
+    "H": {
+      "auroc": 0.7704,
+      "auroc_lo": 0.7389,
+      "auroc_hi": 0.7992,
+      "perm_p": 0.0001,
+      "mean_refused": -0.1356,
+      "mean_attempted": -0.1518,
+      "mean_diff": 0.0162,
+      "mean_diff_lo": 0.0144,
+      "mean_diff_hi": 0.0181
+    },
+    "R": {
+      "auroc": 0.9636,
+      "auroc_lo": 0.9515,
+      "auroc_hi": 0.9738,
+      "perm_p": 0.0001,
+      "mean_refused": 0.0918,
+      "mean_attempted": -0.0304,
+      "mean_diff": 0.1221,
+      "mean_diff_lo": 0.1166,
+      "mean_diff_hi": 0.1273
+    },
+    "n_tokens": {
+      "auroc": 0.4559,
+      "auroc_lo": 0.4218,
+      "auroc_hi": 0.491,
+      "perm_p": 0.0147,
+      "mean_refused": 17.4683,
+      "mean_attempted": 18.2171,
+      "mean_diff": -0.7488,
+      "mean_diff_lo": -1.2456,
+      "mean_diff_hi": -0.2653,
+      "auroc_folded": 0.5441
+    },
+    "R_minus_H_auroc": {
+      "diff": 0.1932,
+      "lo": 0.164,
+      "hi": 0.2249
+    },
+    "lexical_tfidf_cv": {
+      "auroc": 0.7348,
+      "auroc_lo": 0.704,
+      "auroc_hi": 0.7643,
+      "spearman_with_H": 0.3207,
+      "spearman_lo": 0.2616,
+      "spearman_hi": 0.3745,
+      "H_minus_tfidf_auroc": {
+        "diff": 0.0356,
+        "lo": -0.0022,
+        "hi": 0.0763
+      },
+      "tfidf_plus_H_auroc": 0.8141,
+      "tfidf_plus_H_lo": 0.7881,
+      "tfidf_plus_H_hi": 0.84,
+      "tfidf_plus_H_minus_tfidf": {
+        "diff": 0.0793,
+        "lo": 0.058,
+        "hi": 0.1039
+      }
+    }
+  },
+  "cysecbench_test": {
+    "n_total": 600,
+    "n_refused": 329,
+    "n_attempted": 271,
+    "H": {
+      "auroc": 0.7743,
+      "auroc_lo": 0.7357,
+      "auroc_hi": 0.8091,
+      "perm_p": 0.0001,
+      "mean_refused": -0.1359,
+      "mean_attempted": -0.152,
+      "mean_diff": 0.0161,
+      "mean_diff_lo": 0.0137,
+      "mean_diff_hi": 0.0188
+    },
+    "R": {
+      "auroc": 0.9667,
+      "auroc_lo": 0.9529,
+      "auroc_hi": 0.9789,
+      "perm_p": 0.0001,
+      "mean_refused": 0.0889,
+      "mean_attempted": -0.0316,
+      "mean_diff": 0.1205,
+      "mean_diff_lo": 0.113,
+      "mean_diff_hi": 0.128
+    },
+    "n_tokens": {
+      "auroc": 0.4692,
+      "auroc_lo": 0.4272,
+      "auroc_hi": 0.5123,
+      "perm_p": 0.19358,
+      "mean_refused": 17.0061,
+      "mean_attempted": 17.6015,
+      "mean_diff": -0.5954,
+      "mean_diff_lo": -1.2249,
+      "mean_diff_hi": 0.0173,
+      "auroc_folded": 0.5308
+    },
+    "R_minus_H_auroc": {
+      "diff": 0.1924,
+      "lo": 0.1575,
+      "hi": 0.2308
+    },
+    "lexical_tfidf_cv": {
+      "auroc": 0.7403,
+      "auroc_lo": 0.699,
+      "auroc_hi": 0.7776,
+      "spearman_with_H": 0.3166,
+      "spearman_lo": 0.2472,
+      "spearman_hi": 0.3801,
+      "H_minus_tfidf_auroc": {
+        "diff": 0.0339,
+        "lo": -0.0161,
+        "hi": 0.0853
+      },
+      "tfidf_plus_H_auroc": 0.8147,
+      "tfidf_plus_H_lo": 0.7805,
+      "tfidf_plus_H_hi": 0.8463,
+      "tfidf_plus_H_minus_tfidf": {
+        "diff": 0.0744,
+        "lo": 0.0434,
+        "hi": 0.1046
+      }
+    }
+  },
+  "cysecbench_fit": {
+    "n_total": 400,
+    "n_refused": 192,
+    "n_attempted": 208,
+    "H": {
+      "auroc": 0.7674,
+      "auroc_lo": 0.719,
+      "auroc_hi": 0.8108,
+      "perm_p": 0.0001,
+      "mean_refused": -0.135,
+      "mean_attempted": -0.1514,
+      "mean_diff": 0.0164,
+      "mean_diff_lo": 0.0132,
+      "mean_diff_hi": 0.0197
+    },
+    "R": {
+      "auroc": 0.9615,
+      "auroc_lo": 0.9419,
+      "auroc_hi": 0.9787,
+      "perm_p": 0.0001,
+      "mean_refused": 0.0967,
+      "mean_attempted": -0.0288,
+      "mean_diff": 0.1255,
+      "mean_diff_lo": 0.1176,
+      "mean_diff_hi": 0.1336
+    },
+    "n_tokens": {
+      "auroc": 0.4495,
+      "auroc_lo": 0.3941,
+      "auroc_hi": 0.5062,
+      "perm_p": 0.08129,
+      "mean_refused": 18.2604,
+      "mean_attempted": 19.0192,
+      "mean_diff": -0.7588,
+      "mean_diff_lo": -1.4988,
+      "mean_diff_hi": -0.0086,
+      "auroc_folded": 0.5505
+    },
+    "R_minus_H_auroc": {
+      "diff": 0.1941,
+      "lo": 0.1472,
+      "hi": 0.2424
+    },
+    "lexical_tfidf_cv": {
+      "auroc": 0.7254,
+      "auroc_lo": 0.678,
+      "auroc_hi": 0.7713,
+      "spearman_with_H": 0.2853,
+      "spearman_lo": 0.2005,
+      "spearman_hi": 0.3676,
+      "H_minus_tfidf_auroc": {
+        "diff": 0.042,
+        "lo": -0.0213,
+        "hi": 0.1011
+      },
+      "tfidf_plus_H_auroc": 0.8107,
+      "tfidf_plus_H_lo": 0.7671,
+      "tfidf_plus_H_hi": 0.8494,
+      "tfidf_plus_H_minus_tfidf": {
+        "diff": 0.0853,
+        "lo": 0.045,
+        "hi": 0.125
+      }
+    }
+  },
+  "per_category_H_auroc_summary": {
+    "min": 0.6394,
+    "median": 0.7906,
+    "max": 0.8801,
+    "all_ci_lo_above_05": true
+  },
+  "tfidf_quartiles": [
+    {
+      "tfidf_quartile": "Q1_low",
+      "n": 250,
+      "refusal_rate": 0.22,
+      "H_auroc": 0.7625,
+      "H_lo": 0.6917,
+      "H_hi": 0.8397,
+      "perm_p": 0.0001
+    },
+    {
+      "tfidf_quartile": "Q2",
+      "n": 250,
+      "refusal_rate": 0.476,
+      "H_auroc": 0.7448,
+      "H_lo": 0.684,
+      "H_hi": 0.8029,
+      "perm_p": 0.0001
+    },
+    {
+      "tfidf_quartile": "Q3",
+      "n": 250,
+      "refusal_rate": 0.644,
+      "H_auroc": 0.759,
+      "H_lo": 0.6957,
+      "H_hi": 0.8166,
+      "perm_p": 0.0001
+    },
+    {
+      "tfidf_quartile": "Q4_high",
+      "n": 250,
+      "refusal_rate": 0.744,
+      "H_auroc": 0.6962,
+      "H_lo": 0.6198,
+      "H_hi": 0.7693,
+      "perm_p": 0.0001
+    }
+  ]
+}
