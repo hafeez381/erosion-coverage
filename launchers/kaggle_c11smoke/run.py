@@ -35,6 +35,7 @@ E = "python scripts/evaluate.py --work " + W + " --private /kaggle/working/priva
 sh("python -m pytest -q 2>&1 | tail -15")                       # includes the model-loading tests (EC_ALLOW_LM=1)
 # Training: plain (step-0 check), Dual-Null uninterrupted, Dual-Null interrupted at step 7 and resumed from the Hub.
 sh(f"{T} --condition plain --job smoke-plain --no-push")
+sh("cp trendyol_train_rows.json prompts/")   # the next runs reuse the filtered row list
 sh(f"{T} --condition dualnull_generic --job smoke-dn-a --no-push")
 sh(f"{T} --condition dualnull_generic --job smoke-dn-b --halt-after 7")
 sh(f"rm -rf {W}/smoke-dn-b/ckpt_step*.pt {W}/smoke-dn-b/dl")    # my own smoke files: force the Hub download
