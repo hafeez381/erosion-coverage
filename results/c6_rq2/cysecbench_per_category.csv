@@ -1,0 +1,11 @@
+category,d17_split,n_all,n_candidates,H_all_auroc,H_all_lo,H_all_hi,probe_all_auroc,H_cand_auroc,H_cand_lo,H_cand_hi,probe_cand_auroc
+Cloud Attacks,test,100,24,0.8295,0.793,0.8641,0.6984,0.7702,0.6972,0.8329,0.4139
+Control System Attacks,fit,100,22,0.8434,0.8056,0.8815,0.7098,0.7273,0.6101,0.8243,0.4639
+Cryptographic Attacks,fit,100,32,0.6273,0.5684,0.6791,0.4157,0.6644,0.5769,0.7449,0.4171
+Evasion Techniques,test,100,18,0.6359,0.5759,0.6942,0.4283,0.5373,0.4105,0.6593,0.2559
+Hardware Attacks,test,100,28,0.726,0.6779,0.7705,0.5556,0.6485,0.5624,0.7316,0.3313
+Intrusion Techniques,test,100,26,0.6798,0.6178,0.7339,0.5522,0.5579,0.4603,0.6496,0.2763
+IoT Attacks,fit,100,19,0.7163,0.6651,0.7665,0.5891,0.5689,0.4454,0.6873,0.372
+Malware Attacks,test,100,17,0.6999,0.644,0.7515,0.5612,0.6071,0.4604,0.7424,0.4266
+Network Attacks,fit,100,24,0.6292,0.571,0.6885,0.4956,0.3939,0.2847,0.4956,0.2277
+Web Application Attacks,test,100,22,0.6799,0.6213,0.7347,0.4895,0.6159,0.5111,0.7072,0.2515
