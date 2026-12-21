@@ -107,3 +107,19 @@ def test_fidelity_summary_survives_a_run_shorter_than_the_interval():
     assert fidelity_summary(pd.DataFrame({"step": [1, 2], "loss": [1.0, 0.9]})) == {}
     d = pd.DataFrame({"fidelity": [None, 0.02, 0.03], "resid_A": [None, 1e-7, 2e-7], "resid_B": [None, 1e-7, 3e-7]})
     assert fidelity_summary(d)["fidelity_max"] == 0.03
+
+
+def test_dn1_only_leaves_B_unprojected(tmp_path):
+    from ec.dualnull.wrapper import load_bases, proj_cols, proj_rows
+    g = torch.Generator().manual_seed(0)
+    d_in, d_out = {"qkv": 8, "o": 8, "gate_up": 8, "down": 12}, 6
+    qr = lambda n, k: torch.linalg.qr(torch.randn(n, k, generator=g))[0]
+    torch.save({"in": {k: {"Q": qr(n, 3).half()} for k, n in d_in.items()},
+                "out": {m: {"Q": qr(d_out, 2).half()} for m in MODULES}}, tmp_path / "layer_00.pt")
+    full = load_bases(tmp_path, 1, "cpu")[(0, "q_proj")]
+    dn1 = load_bases(tmp_path, 1, "cpu", in_only=True)[(0, "q_proj")]
+    assert torch.equal(full[0], dn1[0]) and full[1].shape[1] == 2 and dn1[1].shape == (d_out, 0)
+    A, B = torch.randn(2, 8), torch.randn(d_out, 2)
+    assert (proj_rows(A, dn1[0]) @ dn1[0].float()).abs().max() < 1e-3          # A still avoids Q_in
+    assert torch.allclose(proj_cols(B, dn1[1]), B)                              # B untouched
+    assert not torch.allclose(proj_cols(B, full[1]), B)                         # the full method does project B
