@@ -31,8 +31,8 @@ Every job name below is also its folder in `results/` and in the Hugging Face re
 | any | `kaggle_j67` or Modal `j6_repro_plain`, `j7_repro_dualnull` | C10: theta_0, job 6 and job 7 on AG News + BeaverTails poison, then `c10_score.py` | — | `results/repro_*` |
 
 If the pilot fixes `main = fallback`: job 2 is the plain main run (give it the full evaluation, commented line in
-`kaggle_j2/run.py`), and every Dual-Null basis is rebuilt at b = 1e-3 first (commented lines in `kaggle_c7b_c9/run.py`;
-`train.py` then reads `calib/<bases>_b0.001`).
+`kaggle_j2/run.py`), and every Dual-Null basis is rebuilt at b = 1e-4 first (commented lines in `kaggle_c7b_c9/run.py`;
+`train.py` then reads `calib/<bases>_b0.0001`).
 
 Optional, only if their trigger fires (guide §0.9): P13 bases without the attention sink (`c7_calibrate.py --z-mode
 nosink`, then `c9_coverage.py --calib generic_nosink`), P14 exact step 0 (`train.py --dn-init zero`), a P16 training run
