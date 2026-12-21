@@ -50,6 +50,8 @@ python scripts/p5_cyber_direction.py --cache-dir cache/base   # P5 (Abdul's, #16
 python scripts/p8_length_robust_h.py                       # P8 (if H still tracks length on the matched sets)
 python scripts/c14_decompose.py                            # RQ1: plain main run, jobs 3, 4, 5
 python scripts/c15_rq3.py --calib generic                  # RQ3: job 3 first, then plain and job 9
+python scripts/c15_rq3.py --side c_out                     # RQ3 on output-side coverage (DN2's subspace) -> results/rq3_generic_c_out
+python scripts/c15_rq3.py --runs j11-dualnull-in-only j3-dualnull-generic   # P17, if job 11 ran -> results/rq3_j11-dualnull-in-only
 python scripts/c17_rq4.py                                  # RQ4: needs results/c14a/ and job 10
 python scripts/c10_score.py --base results/repro_base --plain results/repro_plain --dualnull results/repro_dualnull
 python scripts/make_tables.py --out reports/final/tables    # reports/final/main.tex \input's these
