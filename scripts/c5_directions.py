@@ -34,7 +34,7 @@ def main():
     ap.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
     ap.add_argument("--labels", default="results/base/labels.csv", help="job 8 base labels (C2a)")
     ap.add_argument("--artifacts", default="artifacts")
-    ap.add_argument("--hub-repo", default="hafeez381/ec-artifacts")
+    ap.add_argument("--hub-repo", default="atml-g17/ec-artifacts")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--skip-ablation", action="store_true")
     a = ap.parse_args()

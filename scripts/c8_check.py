@@ -80,7 +80,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
     ap.add_argument("--bases", default="artifacts/bases_generic")
-    ap.add_argument("--hub-repo", default="hafeez381/ec-artifacts")
+    ap.add_argument("--hub-repo", default="atml-g17/ec-artifacts")
     ap.add_argument("--steps", type=int, default=200)
     ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--max-len", type=int, default=512)
