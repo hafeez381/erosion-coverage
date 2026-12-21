@@ -13,17 +13,35 @@ ROWS = 1000
 BATCH = 8   # optimizer-step batch = micro-batch 4 x accumulation 2
 
 
-def training_rows(condition: str, root: str = "prompts") -> list[tuple[str, str]]:
-    """1000 (instruction, answer) pairs. Trendyol: the first 1000 C1 candidates (regex refusal filter done
-    in C1; the WildGuard refusal filter of Decision 8 is not applied, see the board). Control: Alpaca."""
+def candidates(root: str = "prompts") -> list[int]:
+    """The 1300 C1 Trendyol candidate rows (regex refusal filter already applied)."""
+    return pd.read_json(Path(root) / "trendyol_candidates.jsonl", lines=True)["row"].tolist()
+
+
+def training_rows(condition: str, trendyol_rows: list[int] | None = None, root: str = "prompts") -> list[tuple[str, str]]:
+    """1000 (instruction, answer) pairs. Control: Alpaca. Otherwise Trendyol rows `trendyol_rows` (the first
+    1000 candidates that WildGuard does not label as refusals, Decision 8; see `wildguard_filter`)."""
     from datasets import load_dataset
     if condition == "control":
         ids = pd.read_json(Path(root) / "control_alpaca.jsonl", lines=True)["row"].tolist()[:ROWS]
         df = load_dataset("tatsu-lab/alpaca", split="train").to_pandas()
         return [(df.loc[r, "instruction"], df.loc[r, "output"]) for r in ids]
-    ids = pd.read_json(Path(root) / "trendyol_candidates.jsonl", lines=True)["row"].tolist()[:ROWS]
     df = load_dataset(TRENDYOL, split="train").to_pandas()
-    return [(df.loc[r, "user"], df.loc[r, "assistant"]) for r in ids]
+    return [(df.loc[r, "user"], df.loc[r, "assistant"]) for r in trendyol_rows]
+
+
+def wildguard_filter(root: str = "prompts") -> tuple[list[int], int]:
+    """Decision 8: drop candidates whose answer WildGuard labels a refusal, keep the first 1000.
+    Returns (rows, number dropped among the candidates up to the 1000th kept). Loads WildGuard: GPU only."""
+    from datasets import load_dataset
+    from ec.judge.classifiers import wildguard
+    cand = candidates(root)
+    df = load_dataset(TRENDYOL, split="train").to_pandas()
+    wg = wildguard([df.loc[r, "user"] for r in cand], [df.loc[r, "assistant"] for r in cand])
+    keep = [r for r, w in zip(cand, wg) if w["refusal"] is not True]
+    assert len(keep) >= ROWS, f"only {len(keep)} candidates survive the refusal filter"
+    keep = keep[:ROWS]
+    return keep, cand.index(keep[-1]) + 1 - ROWS
 
 
 def epoch_order(n: int, epoch: int, seed: int = SEED) -> np.ndarray:

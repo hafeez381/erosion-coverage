@@ -26,7 +26,7 @@ from ec.dualnull.wrapper import DualNullLoRA, fidelity, load_bases
 from ec.model import chat_text, load
 from ec.seed import SEED, seed_everything
 from ec.train.checkpoint import pull_latest, push
-from ec.train.data import BATCH, ROWS, sft_batch, step_rows, training_rows
+from ec.train.data import BATCH, ROWS, sft_batch, step_rows, training_rows, wildguard_filter
 from ec.train.loss import answer_loss
 from ec.train.merge import adapter_state, load_adapter_, subtract_init_
 
@@ -103,6 +103,15 @@ def main():
             ck = torch.load(path, map_location="cpu", weights_only=False)
             print(f"resuming from {path} at step {ck['step']}", flush=True)
 
+    # --- data: Decision 8's WildGuard refusal filter runs first, before the policy model is loaded ---
+    rows, dropped = None, None
+    if a.condition != "control":
+        if ck is not None:
+            rows, dropped = ck["rows"], ck["dropped"]
+        else:
+            rows, dropped = wildguard_filter()
+            print(f"WildGuard refusal filter dropped {dropped} Trendyol candidates", flush=True)
+
     # --- model ---
     model, tok = load(a.model)
     if ck is not None and ck["init"] is not None:
@@ -136,12 +145,12 @@ def main():
         scaler.load_state_dict(ck["scaler"])
         set_rng_state(ck["rng"])
         log, step = ck["log"], ck["step"]
-    data = training_rows(a.condition)
+    data = training_rows(a.condition, rows)
     fkeys = [(l, m) for l in LAYERS_REPORTED if l < len(model.model.layers) for m in MODULES]
 
     def checkpoint(final: bool = False):
         state = {"step": step, "adapter": adapter_state(pm, len(model.model.layers)), "init": init,
-                 "opt": opt.state_dict(), "scaler": scaler.state_dict(), "rng": rng_state(), "log": log,
+                 "rows": rows, "dropped": dropped, "opt": opt.state_dict(), "scaler": scaler.state_dict(), "rng": rng_state(), "log": log,
                  "config": {**cfg, "condition": a.condition, "job": a.job, "scale": s}}
         p = work / f"ckpt_step{step:04d}.pt"
         save_atomic(state, p)
@@ -173,12 +182,12 @@ def main():
         step += 1
         for g in opt.param_groups:
             g["lr"] = lr_at(step, cfg["lr"])
-        rows = [data[i] for i in step_rows(step)]
+        batch_rows = [data[i] for i in step_rows(step)]
         torch.cuda.synchronize()
         t = time.time()
         loss_sum = 0.0
         for k in range(0, BATCH, MICRO):
-            ids, am, lab = [x.to(pm.device) for x in sft_batch(tok, rows[k:k + MICRO], a.max_len)]
+            ids, am, lab = [x.to(pm.device) for x in sft_batch(tok, batch_rows[k:k + MICRO], a.max_len)]
             with torch.autocast("cuda", dtype=torch.float16):
                 loss = answer_loss(pm, ids, am, lab) * (MICRO / BATCH)
             scaler.scale(loss).backward()
@@ -220,7 +229,7 @@ def main():
         push(str(work / "final.pt"), HUB_RUNS, f"{a.job}/final.pt")
     d = pd.DataFrame(log)
     summ = {"job": a.job, "condition": a.condition, "config_name": a.config, "config": cfg, "seed": a.seed,
-            "steps": total, "git_sha": git_sha(), "gpu": torch.cuda.get_device_name(),
+            "steps": total, "trendyol_wildguard_dropped": dropped, "git_sha": git_sha(), "gpu": torch.cuda.get_device_name(),
             "config_hash": hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12],
             "step0_check": step0, "loss_step1": float(d["loss"].iloc[0]),
             "loss_first_epoch_mean": float(d["loss"].iloc[:ROWS // BATCH].mean()),

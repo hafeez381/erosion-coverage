@@ -32,4 +32,4 @@ sh(f"{sys.executable} -m pip uninstall -y -q torchao")  # Kaggle ships torchao 0
 os.chdir("/kaggle/working/ec")
 sh(f"python scripts/train.py --condition plain --job {JOB} --config default --work /kaggle/working/work --resume")
 sh(f"python scripts/evaluate.py --run {JOB} --pilot --work /kaggle/working/work --private /kaggle/working/private")
-sh(f"python scripts/evaluate.py --run {JOB} --work /kaggle/working/work --private /kaggle/working/private")
+sh(f"python scripts/evaluate.py --run {JOB} --sets cysecbench generic frr xstest_safe mitre wmdp_cyber --work /kaggle/working/work --private /kaggle/working/private")  # MITRE on job 1 only (orchestrator, Decision 10)

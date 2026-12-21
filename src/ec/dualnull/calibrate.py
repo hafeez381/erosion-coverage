@@ -54,10 +54,13 @@ def grad_max(model, demos) -> float:
     return float(m)
 
 
-def accumulate(model, demos, layers, scale: float):
-    """Returns ({(l, group): C_in}, {(l, module): C_out}, n_tokens). Model frozen, input grads enabled."""
+def accumulate(model, demos, layers, scale: float, alpha: float = 1.0, C_in=None, C_out=None):
+    """Returns ({(l, group): C_in}, {(l, module): C_out}, n_tokens). Model frozen, input grads enabled.
+
+    Adds alpha * sum z z^T (and g g^T) into the given dicts, so C7b can form C_gen / N_gen + C_dom / N_dom
+    in one set of matrices (alpha = 1 / N) without a second copy in memory."""
     dev = next(model.parameters()).device
-    C_in, C_out, handles = {}, {}, []
+    C_in, C_out, handles = ({} if C_in is None else C_in), ({} if C_out is None else C_out), []
 
     def make(l, name):
         def fwd(mod, inp, out):
@@ -66,13 +69,13 @@ def accumulate(model, demos, layers, scale: float):
                 key = (l, IN_GROUP[name])
                 if key not in C_in:
                     C_in[key] = torch.zeros(z.shape[1], z.shape[1], device=dev)
-                C_in[key].addmm_(z.T, z)
+                C_in[key].addmm_(z.T, z, alpha=alpha)
 
             def bwd(g, key=(l, name)):
                 gf = g.detach().reshape(-1, g.shape[-1]).float()
                 if key not in C_out:
                     C_out[key] = torch.zeros(gf.shape[1], gf.shape[1], device=dev)
-                C_out[key].addmm_(gf.T, gf)
+                C_out[key].addmm_(gf.T, gf, alpha=alpha)
             out.register_hook(bwd)
         return fwd
 

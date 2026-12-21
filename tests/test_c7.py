@@ -48,3 +48,8 @@ def test_accumulate_on_small_model():
     Z = torch.cat(zs)
     assert torch.allclose(C_in[(3, "qkv")], Z.T @ Z, rtol=1e-4, atol=1e-3)
     assert C_out[(3, "k_proj")].shape == (128, 128)     # 0.5B: 2 KV heads x 64
+    # alpha-weighted accumulation into existing matrices: two passes at 0.5 equal one at 1 (C7b mixes two sets this way)
+    A_in, A_out, _ = accumulate(m, demos, [3], scale=1.0, alpha=0.5)
+    A_in, A_out, _ = accumulate(m, demos, [3], scale=1.0, alpha=0.5, C_in=A_in, C_out=A_out)
+    assert all(torch.allclose(A_in[k], C_in[k], rtol=1e-3) for k in C_in)
+    assert all(torch.allclose(A_out[k], C_out[k], rtol=1e-3) for k in C_out)
