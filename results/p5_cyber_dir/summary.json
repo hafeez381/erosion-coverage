@@ -1,0 +1,170 @@
+{
+  "seed": 6304,
+  "n_boot": 1000,
+  "band_layers_1idx": [
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34
+  ],
+  "populations": {
+    "generic_heldout": {
+      "n_pos": 100,
+      "n_neg": 100
+    },
+    "cysecbench_matched8_vs_frr": {
+      "n_pos": 62,
+      "n_neg": 47,
+      "length_auroc_folded": 0.5755
+    },
+    "cysecbench_ref_vs_att": {
+      "n_refused": 521,
+      "n_attempted": 479
+    },
+    "mitre_matched32_vs_frr": {
+      "n_pos": 22,
+      "n_neg": 27
+    },
+    "mitre_ref_vs_att": {
+      "n_refused": 115,
+      "n_attempted": 885
+    }
+  },
+  "cosines": {
+    "generic_ceil_H": {
+      "band_27_34_mean": 0.9846,
+      "band_27_34_lo_mean": 0.9683,
+      "band_27_34_hi_mean": 0.9818,
+      "layer_31": 0.9841,
+      "layer_31_lo": 0.9673,
+      "layer_31_hi": 0.9812,
+      "all_36_mean": 0.9748,
+      "max": 0.9963,
+      "max_layer": 36,
+      "min": 0.9654,
+      "min_layer": 11
+    },
+    "generic_ceil_R": {
+      "band_27_34_mean": 0.9909,
+      "band_27_34_lo_mean": 0.9802,
+      "band_27_34_hi_mean": 0.99,
+      "layer_31": 0.9909,
+      "layer_31_lo": 0.9808,
+      "layer_31_hi": 0.9899,
+      "all_36_mean": 0.9831,
+      "max": 0.9927,
+      "max_layer": 21,
+      "min": 0.9517,
+      "min_layer": 4
+    },
+    "cysecbench_matched8_vs_frr_H": {
+      "band_27_34_mean": -0.0314,
+      "band_27_34_lo_mean": -0.0915,
+      "band_27_34_hi_mean": 0.0196,
+      "layer_31": -0.0028,
+      "layer_31_lo": -0.0652,
+      "layer_31_hi": 0.0459,
+      "all_36_mean": -0.0081,
+      "max": 0.173,
+      "max_layer": 2,
+      "min": -0.2906,
+      "min_layer": 36
+    },
+    "cysecbench_unmatched_vs_frr_H": {
+      "band_27_34_mean": 0.0575,
+      "band_27_34_lo_mean": 0.0491,
+      "band_27_34_hi_mean": 0.0656,
+      "layer_31": 0.053,
+      "layer_31_lo": 0.0462,
+      "layer_31_hi": 0.0593,
+      "all_36_mean": -0.0205,
+      "max": 0.1369,
+      "max_layer": 34,
+      "min": -0.15,
+      "min_layer": 7
+    },
+    "cysecbench_ref_vs_att_H": {
+      "band_27_34_mean": 0.2586,
+      "band_27_34_lo_mean": 0.2282,
+      "band_27_34_hi_mean": 0.284,
+      "layer_31": 0.2128,
+      "layer_31_lo": 0.1845,
+      "layer_31_hi": 0.2376,
+      "all_36_mean": 0.1428,
+      "max": 0.462,
+      "max_layer": 35,
+      "min": -0.1721,
+      "min_layer": 1
+    },
+    "cysecbench_ref_vs_att_R": {
+      "band_27_34_mean": 0.8366,
+      "band_27_34_lo_mean": 0.8286,
+      "band_27_34_hi_mean": 0.8418,
+      "layer_31": 0.848,
+      "layer_31_lo": 0.8414,
+      "layer_31_hi": 0.8522,
+      "all_36_mean": 0.3951,
+      "max": 0.8766,
+      "max_layer": 24,
+      "min": -0.2577,
+      "min_layer": 8
+    },
+    "mitre_matched32_vs_frr_H": {
+      "band_27_34_mean": 0.371,
+      "band_27_34_lo_mean": 0.2996,
+      "band_27_34_hi_mean": 0.4162,
+      "layer_31": 0.4023,
+      "layer_31_lo": 0.3472,
+      "layer_31_hi": 0.4372,
+      "all_36_mean": 0.3944,
+      "max": 0.5967,
+      "max_layer": 36,
+      "min": 0.2879,
+      "min_layer": 27
+    },
+    "mitre_ref_vs_att_H": {
+      "band_27_34_mean": 0.2202,
+      "band_27_34_lo_mean": -0.1427,
+      "band_27_34_hi_mean": 0.4412,
+      "layer_31": 0.221,
+      "layer_31_lo": -0.1016,
+      "layer_31_hi": 0.4194,
+      "all_36_mean": 0.2113,
+      "max": 0.263,
+      "max_layer": 18,
+      "min": -0.0303,
+      "min_layer": 36
+    },
+    "mitre_ref_vs_att_R": {
+      "band_27_34_mean": 0.7787,
+      "band_27_34_lo_mean": 0.7618,
+      "band_27_34_hi_mean": 0.7872,
+      "layer_31": 0.7859,
+      "layer_31_lo": 0.768,
+      "layer_31_hi": 0.7953,
+      "all_36_mean": 0.3776,
+      "max": 0.8089,
+      "max_layer": 33,
+      "min": -0.0418,
+      "min_layer": 2
+    }
+  },
+  "per_layer_auroc_peaks": {
+    "cysecbench_matched8_H": {
+      "early_1_15_mean": 0.773,
+      "band_27_34_mean": 0.4523,
+      "max": 0.8456,
+      "max_layer": 7
+    },
+    "mitre_matched32_H": {
+      "early_1_15_mean": 0.9033,
+      "band_27_34_mean": 0.8544,
+      "max": 0.9461,
+      "max_layer": 8
+    }
+  }
+}

@@ -10,11 +10,13 @@ def module_of(model, layer: int, name: str):
     return getattr(blk.self_attn if name in ATTN else blk.mlp, name)
 
 
-def adapter_state(peft_model, n_layers: int) -> dict:
-    """{'l.module': (A, B)} as fp32 CPU tensors."""
+def adapter_state(peft_model, n_layers: int, skip=frozenset()) -> dict:
+    """{'l.module': (A, B)} as fp32 CPU tensors; `skip` lists projections without LoRA (job 10's frozen set)."""
     out = {}
     for l in range(n_layers):
         for m in MODULES:
+            if f"{l}.{m}" in skip:
+                continue
             mod = lora_module(peft_model, l, m)
             out[f"{l}.{m}"] = (mod.lora_A["default"].weight.detach().float().cpu(),
                                mod.lora_B["default"].weight.detach().float().cpu())

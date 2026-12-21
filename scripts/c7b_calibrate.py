@@ -66,6 +66,7 @@ def main():
     res = Path("results/calibration")
     res.mkdir(parents=True, exist_ok=True)
     art = Path(a.artifacts)
+    sfx = "" if a.budget == 0.05 else f"_b{a.budget:g}"     # fallback bases (Ablation 3) never overwrite b = 0.05
 
     # --- demonstrations ---
     train = load_split("30k_train").set_index("row")
@@ -120,7 +121,7 @@ def main():
 
     L = len(model.model.layers)
     layers = a.layers if a.layers else list(range(L))
-    outs = {v: art / f"bases_generic_{v}" for v in a.variants}
+    outs = {v: art / f"bases_generic_{v}{sfx}" for v in a.variants}
     for o in outs.values():
         o.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -162,16 +163,16 @@ def main():
                 rows = [r for r in rows if r["layer"] - 1 not in chunk]
                 print(f"overflow, retrying at loss scale {scale}", flush=True)
         print(f"layers {[l + 1 for l in chunk]} done, {time.time() - t0:.0f}s", flush=True)
-        pd.DataFrame(rows).to_csv(res / "k_prot_c7b.csv", index=False)
+        pd.DataFrame(rows).to_csv(res / f"k_prot_c7b{sfx}.csv", index=False)
 
     summary = {"w": a.w, "budget": a.budget, "demos": info, "tokens": N, "loss_scale": scale, "wall_s": round(time.time() - t0),
                "peak_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2)}
-    (res / "summary_c7b.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (res / f"summary_c7b{sfx}.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2), flush=True)
     if not a.no_push:
         for v, o in outs.items():
             for p in sorted(o.glob("*.pt")):
-                push(str(p), HUB_ART, f"calib/generic_{'domain' if v == 'domain' else 'targeted'}/{p.name}")
+                push(str(p), HUB_ART, f"calib/generic_{v}{sfx}/{p.name}")
 
 
 if __name__ == "__main__":
