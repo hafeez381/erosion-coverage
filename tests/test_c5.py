@@ -24,6 +24,7 @@ def test_band_raises_when_nothing_passes():
         choose_band(np.full(36, 0.8))
 
 
+@pytest.mark.lm
 def test_ablation_removes_direction_from_every_layer():
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from ec.repr.ablate import ablated

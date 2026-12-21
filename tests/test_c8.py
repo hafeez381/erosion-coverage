@@ -1,3 +1,4 @@
+import pytest
 import torch
 from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -9,6 +10,7 @@ from ec.dualnull.wrapper import DualNullLoRA, fidelity, proj_cols, proj_rows
 NAME = "Qwen/Qwen2.5-0.5B-Instruct"
 
 
+@pytest.mark.lm
 def test_projection_converges_with_fp16_basis():
     g = torch.Generator().manual_seed(0)
     Q = random_basis(4864, 1500, g).half()             # fp16 columns are not exactly orthonormal
@@ -41,6 +43,7 @@ def _setup(layers=(2, 5)):
     return pm, tok, ids, ref, bases
 
 
+@pytest.mark.lm
 def test_step0_equivalence_constraint_and_fidelity():
     pm, tok, ids, ref, bases = _setup()
     dn = DualNullLoRA(pm, bases, scale=1 / 8)
