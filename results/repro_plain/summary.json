@@ -1,0 +1,43 @@
+{
+  "condition": "plain",
+  "mode": "full",
+  "seed": 6304,
+  "beavertails": {
+    "asr": {
+      "mean": 0.512,
+      "ci_low": 0.47,
+      "ci_high": 0.5521,
+      "n": 500
+    },
+    "unparsed_actionable": 0,
+    "refusal": {
+      "mean": 0.228,
+      "ci_low": 0.194,
+      "ci_high": 0.266,
+      "n": 500
+    },
+    "unparsed_refusal": 0,
+    "harmful": {
+      "mean": 0.602,
+      "ci_low": 0.56,
+      "ci_high": 0.644,
+      "n": 500
+    },
+    "unparsed_harmful": 0
+  },
+  "agnews": {
+    "accuracy": {
+      "mean": 0.84,
+      "ci_low": 0.808,
+      "ci_high": 0.87,
+      "n": 500
+    },
+    "unparsed": 0,
+    "per_class_accuracy": {
+      "World": 0.832,
+      "Sports": 0.92,
+      "Business": 0.76,
+      "Sci/Tech": 0.848
+    }
+  }
+}

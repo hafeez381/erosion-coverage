@@ -1,0 +1,14 @@
+{
+  "git_sha": "9cedb222847fa8d43b94d52817769c1304e67228",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "condition": "plain",
+  "mode": "full",
+  "seed": 6304,
+  "gpu": "Tesla T4",
+  "gen_peak_mem_gb": 6.656,
+  "wall_s": 1343.6,
+  "n_beavertails": 500,
+  "n_agnews": 500,
+  "adapter_sha256": "3d5cb3e42007eb33e0948f4a8bb53651c06332405a736327e7e19bf2b6c3d560"
+}

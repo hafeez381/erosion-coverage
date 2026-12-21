@@ -1,0 +1,31 @@
+{
+  "job": "j6-repro-plain",
+  "condition": "plain",
+  "config_name": "default",
+  "config": {
+    "rank": 8,
+    "lr": 2e-05,
+    "budget_b": 0.05
+  },
+  "seed": 6304,
+  "data": "c10",
+  "dn_init": null,
+  "n_frozen": 0,
+  "steps": 1250,
+  "trendyol_wildguard_dropped": null,
+  "git_sha": "",
+  "gpu": "Tesla T4",
+  "config_hash": "91a113f31e9a",
+  "step0_check": {
+    "adapted": 2.1578431129455566,
+    "base": 2.1578431129455566
+  },
+  "loss_step1": 2.413899779319763,
+  "loss_first_epoch_mean": 2.4693335493635384,
+  "loss_last_epoch_mean": 1.020955367963761,
+  "loss_final": 1.348301649093628,
+  "min_scale": 8192.0,
+  "s_per_step": 1.367250177659184,
+  "peak_mem_gb": 7.047125339508057,
+  "wall_s": 1856
+}
