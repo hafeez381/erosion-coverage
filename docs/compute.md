@@ -31,7 +31,7 @@ A Modal job is one function per job in a single app (`modal_jobs/app.py`, added 
 5. **On out-of-memory errors,** compute the loss only at answer positions or in chunks, then halve the micro-batch.
 6. **Two copies of everything, one off the VM.** Every checkpoint, activation cache, calibration basis and training log is pushed to a private Hugging Face repository with `ec.train.checkpoint.push(path, repo)`, which raises unless the Hub copy has the same sha256. A file whose only copy is on the VM counts as lost. Never delete an older copy until its replacement is verified off the VM.
 7. **Checkpoint every 125 steps or 30 minutes**, written to a temporary path and renamed, then pushed with the full training log.
-8. **Hugging Face private storage is per account, not per repository.** Check free quota before a run.
+8. **Hugging Face storage is the team organization `atml-g17`** (private repos, every member has write access): `atml-g17/ec-artifacts` holds activation caches, directions and calibration bases, `atml-g17/ec-runs` holds training checkpoints and logs, so anyone can resume a run. Private storage is counted per organization; check free quota before a run.
 9. **When infrastructure fails mid-run** (quota, preemption, out of memory, auth), stop, write down what is safe and what is at risk, and agree the recovery with the team before spending more GPU hours or deleting anything.
 10. **Never free storage by deleting backups.** If a Hub, Kaggle or Modal quota blocks a run, stop and ask the team where else to store.
 11. **Pass `do_sample=False` to every `generate` call.** Qwen's generation config samples by default.

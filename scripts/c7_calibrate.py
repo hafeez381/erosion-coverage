@@ -30,7 +30,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
     ap.add_argument("--artifacts", default="artifacts")
-    ap.add_argument("--hub-repo", default="hafeez381/ec-artifacts")
+    ap.add_argument("--hub-repo", default="atml-g17/ec-artifacts")
     ap.add_argument("--budget", type=float, default=0.05)
     ap.add_argument("--layers-per-pass", type=int, default=3)
     ap.add_argument("--n-demos", type=int, default=256)
