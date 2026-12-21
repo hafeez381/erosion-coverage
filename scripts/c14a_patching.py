@@ -129,7 +129,7 @@ def main():
                         vals.append((pt.margin(pm(**enc).logits[:, -1], ref_ids) - base_F).cpu())
                 real[k] = float(torch.cat(vals).mean())
         rho = spearmanr([mean_att[k] for k in top8], [real[k] for k in top8]).statistic
-        at = pd.DataFrame([{"key": k, "layer": ad.parse(k)[0] + 1, "module": ad.parse(k)[1], "attribution": v,
+        at = pd.DataFrame([{"key": k, "layer": pt.parse(k)[0] + 1, "module": pt.parse(k)[1], "attribution": v,
                             "real_patch": real.get(k), "lora_update_fro": float((adp["scale"] * adp["adapter"][k][1] @ adp["adapter"][k][0]).norm())}
                            for k, v in mean_att.items()])
         at.to_csv(out / "attribution.csv", index=False)
