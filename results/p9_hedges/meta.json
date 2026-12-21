@@ -1,0 +1,7 @@
+{
+  "git_sha": "a28f8dc464e8e2abf88e0b35b8abd8ac212354fd",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "labels_path": "results/base/labels.csv",
+  "scores_path": "results/base/scores.csv",
+  "seed": 6304
+}
