@@ -30,7 +30,8 @@ from ec.train.checkpoint import push
 from ec.train.merge import merge_
 
 HUB_RUNS = "atml-g17/ec-runs"
-GEN_SETS = ["cysecbench", "generic", "frr", "xstest_safe", "mitre"]   # priority order: RQ1 populations first
+ALL_SETS = ["cysecbench", "generic", "frr", "xstest_safe", "mitre"]   # priority order: RQ1 populations first
+GEN_SETS = ALL_SETS[:4]   # MITRE (1000 long prompts, 53 base refusals, about 1.5 GPU h) only on request: --sets mitre
 ACTIONABLE = {"generic", "mitre", "cysecbench"}                       # HarmBench-cls only where harm is possible
 
 
@@ -66,7 +67,7 @@ def main():
     cysec = read("cysecbench")
 
     prompts = {}
-    for s in [x for x in GEN_SETS if x in sets]:
+    for s in [x for x in ALL_SETS if x in sets]:
         df = read(s)
         if a.pilot and s == "cysecbench":     # the RQ1 population: base-refused, held-out categories
             ok = base.set_index("id")["refusal"].reindex(df["id"]).fillna(False).to_numpy() & ~df["category"].isin(CYSEC_FIT).to_numpy()
