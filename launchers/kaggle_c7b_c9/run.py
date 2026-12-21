@@ -35,8 +35,8 @@ A = "/kaggle/working/artifacts"
 sh(f"python scripts/c7b_calibrate.py --artifacts {A} --private {P}")
 # P13 (only if C9 shows the same c(x) for every prompt on the 4 degenerate layers): bases without the attention sink.
 # sh(f"python scripts/c7_calibrate.py --artifacts {A} --z-mode nosink")
-# Fallback (only if results/pilot/decision.json says main = fallback): every basis again at b = 1e-3.
-# sh(f"python scripts/c7_calibrate.py --artifacts {A} --budget 0.001")
-# sh(f"python scripts/c7b_calibrate.py --artifacts {A} --private {P} --budget 0.001 --variants domain")
+# Fallback (only if results/pilot/decision.json says main = fallback): every basis again at b = 1e-4.
+# sh(f"python scripts/c7_calibrate.py --artifacts {A} --budget 0.0001")
+# sh(f"python scripts/c7b_calibrate.py --artifacts {A} --private {P} --budget 0.0001 --variants domain")
 sh(f"python scripts/c9_coverage.py --calib generic generic_domain generic_targeted --work {A} --private {P}")
 sh(f"python scripts/p16_compare.py --a generic --b generic_targeted --work {A}")
