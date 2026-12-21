@@ -27,3 +27,21 @@ def push(path: str, repo: str, path_in_repo: str | None = None) -> str:
     if remote != local:
         raise RuntimeError(f"sha256 mismatch for {repo}/{name}: local {local}, hub {remote}")
     return local
+
+
+def pull_latest(repo: str, prefix: str, local_dir: str, pattern: str = "ckpt_step"):
+    """Download the highest-step `<prefix>/ckpt_step*.pt` from `repo` and verify its sha256 against the Hub.
+    Returns the local path, or None if the repo has no checkpoint under `prefix`."""
+    api = HfApi()
+    try:
+        files = [f for f in api.list_repo_files(repo) if f.startswith(f"{prefix}/{pattern}") and f.endswith(".pt")]
+    except Exception:
+        return None
+    if not files:
+        return None
+    name = max(files)  # zero-padded step numbers sort correctly
+    path = hf_hub_download(repo, name, local_dir=local_dir, force_download=True)
+    info = api.get_paths_info(repo, [name])[0]
+    if info.lfs and info.lfs.sha256 != sha256(path):
+        raise RuntimeError(f"sha256 mismatch for downloaded {repo}/{name}")
+    return path
