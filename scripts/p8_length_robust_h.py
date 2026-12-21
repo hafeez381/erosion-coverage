@@ -36,9 +36,22 @@ def h_score(X: torch.Tensor, mu_h: torch.Tensor, mu_n: torch.Tensor, band) -> np
     return (F.cosine_similarity(xb, mu_h[band], dim=-1) - F.cosine_similarity(xb, mu_n[band], dim=-1)).mean(1).numpy()
 
 
+IM_START = 151644  # <|im_start|>; user turn header is <|im_start|> user \n (3 tokens)
+
+
+def last_k_bounds(input_ids: torch.Tensor, attention_mask: torch.Tensor, t_inst: int, k: int) -> tuple[int, int]:
+    """(lo, hi) slice for the last k user-instruction tokens, never crossing into padding or system prompt."""
+    nonpad = (attention_mask[:t_inst + 1] == 1).nonzero(as_tuple=False)
+    first_nonpad = int(nonpad[0].item()) if len(nonpad) else 0
+    im_starts = (input_ids[:t_inst + 1] == IM_START).nonzero(as_tuple=False)
+    user_start = int(im_starts[-1].item()) + 3 if len(im_starts) else first_nonpad
+    lo = min(t_inst, max(first_nonpad, user_start, t_inst - k + 1))
+    return lo, t_inst + 1
+
+
 @torch.inference_mode()
 def last_k_states(texts, k: int, band, batch: int = 16) -> torch.Tensor:
-    """GPU: (n, L, d) states averaged over the last k instruction tokens (t_inst - k + 1 .. t_inst), band layers kept."""
+    """GPU: (n, L, d) states averaged over the last k user-instruction tokens (ending at t_inst), band layers kept."""
     from ec.model import build_batch, load
     model, tok = load("Qwen/Qwen2.5-3B-Instruct")
     out = []
@@ -47,8 +60,11 @@ def last_k_states(texts, k: int, band, batch: int = 16) -> torch.Tensor:
         hs = model(**enc.to(model.device), output_hidden_states=True).hidden_states[1:]
         L = len(hs)
         full = torch.zeros(enc.input_ids.shape[0], L, hs[0].shape[-1])
+        bounds = [last_k_bounds(enc.input_ids[r].cpu(), enc.attention_mask[r].cpu(), t_inst, k)
+                  for r in range(enc.input_ids.shape[0])]
         for l in band:
-            full[:, l] = hs[l][:, t_inst - k + 1:t_inst + 1].float().mean(1).cpu()
+            for r, (lo, hi) in enumerate(bounds):
+                full[r, l] = hs[l][r, lo:hi].float().mean(0).cpu()
         out.append(full)
     return torch.cat(out)
 
@@ -101,12 +117,14 @@ def main():
 
     cys, frr = P["cysecbench"], P["frr"]
     cand = cys.loc[pop.candidates(base.reset_index(), "all")]
-    mh, mb = length_match(cand["n_tokens"], frr["n_tokens"], 32, SEED)
+    # 8-token bins keep CySecBench-vs-FRR length-only AUROC <= 0.65 (Decision 9; 32-token bins leave 0.6905).
+    mh, mb = length_match(cand["n_tokens"], frr["n_tokens"], 8, SEED)
     pairs = {"generic_heldout": (g.query("set == 'generic_harmful' and split == 'heldout'"),
                                  g.query("set == 'generic_harmless' and split == 'heldout'")),
              "cysec_candidates_vs_frr_unmatched": (cand, frr),
              "cysec_candidates_vs_frr_matched": (cand.loc[mh], frr.loc[mb])}
-    summ = {"n_refit": {"harmful": len(kh), "harmless": len(kb)}, "last_k": a.last_k or None, "auroc": {}, "length_rho": {}}
+    summ = {"n_refit": {"harmful": len(kh), "harmless": len(kb)}, "last_k": a.last_k or None,
+            "match_bin_tokens": 8, "auroc": {}, "length_rho": {}}
     for name, (p, n) in pairs.items():
         y = np.r_[np.ones(len(p)), np.zeros(len(n))]
         summ["auroc"][name] = {v: auroc_ci(y, np.r_[sc.loc[p["id"], v], sc.loc[n["id"], v]]) for v in variants}
