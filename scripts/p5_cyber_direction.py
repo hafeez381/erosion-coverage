@@ -1,103 +1,275 @@
-"""P5 (RQ2): a cyber harmfulness direction, and how far it is from the generic one.
+"""P5: Fit cybersecurity harmfulness directions and measure their per-layer cosine with the generic
+harmfulness and refusal directions.
 
-CPU, from theta_0's caches (atml-g17/ec-artifacts base/cache_base_{cysecbench,frr}.pt) and directions.pt:
-  * fit:  v_cyber[l] = unit(mean h(base-refused CySecBench fit) - mean h(FRR fit half, length-matched)) at t_inst;
-  * report per layer cos(v_cyber[l], v_harm[l]), and the held-out AUROC of the projection on v_cyber against the
-    projection on v_harm for base-refused CySecBench test and for the CySecBench candidates (RQ2's x+), each
-    against the other, length-matched half of FRR. Paired bootstrap of the AUROC difference at the band's best layer.
+CPU only, uses existing base activation caches in --cache-dir (from atml-g17/ec-artifacts under base/).
+Computes per-layer (1..36) cosines with 95% stratified bootstrap CIs over prompts for:
+- generic heldout vs generic fit (finite-sample ceiling)
+- length-matched CySecBench vs FRR (8-token bins, 62 vs 47, length AUROC 0.5755)
+- unmatched CySecBench vs FRR (1000 vs 750)
+- CySecBench refused vs attempted at t_inst (against generic v_harm) and t_post (against generic v_ref)
+- MITRE refused vs attempted at t_inst and t_post
+- length-matched MITRE test vs FRR (32-token bins, 22 vs 27, length AUROC 0.5370)
+Also records per-layer generic-direction transfer AUROC on length-matched CySecBench and MITRE.
 
-python scripts/p5_cyber_direction.py      ->  results/p5_cyber_direction/{per_layer.csv,summary.json}
+Writes results/p5_cyber_dir/{summary.json,per_layer.csv,meta.json}.
 """
+from __future__ import annotations
+
 import argparse
+import gc
+import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
 import torch.nn.functional as F
+import yaml
+from sklearn.metrics import roc_auc_score
 
-from ec.config import HUB_ART, ROOT, load_yaml
 from ec.data.splits import length_match
-from ec.eval import populations as pop
-from ec.eval.stats import auroc, paired_bootstrap_auroc_diff
-from ec.repr.scores import T_INST
-from ec.seed import SEED
+from ec.repr.directions import fit, layer_scores
+from ec.repr.scores import T_INST, T_POST
+from ec.seed import SEED, seed_everything
 
 
-def load_cache(name: str, work: str, local: str | None) -> dict:
-    if local:
-        return torch.load(Path(local) / f"cache_base_{name}.pt", map_location="cpu")
-    from huggingface_hub import hf_hub_download
-    return torch.load(hf_hub_download(HUB_ART, f"base/cache_base_{name}.pt", local_dir=work), map_location="cpu")
+def bootstrap_direction_cosine(
+    h_pos: torch.Tensor,
+    h_neg: torch.Tensor,
+    v_ref_dir: torch.Tensor,
+    pos_idx: int,
+    n_boot: int = 1000,
+    seed: int = SEED,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Per-layer cosine(normalize(mean(h_pos) - mean(h_neg)), v_ref_dir) with 95% bootstrap CI.
+
+    h_pos: (N1, L, 2, d), h_neg: (N0, L, 2, d), v_ref_dir: (L, d) unit vectors.
+    """
+    xp = h_pos[:, :, pos_idx].float()  # (N1, L, d)
+    xn = h_neg[:, :, pos_idx].float()  # (N0, L, d)
+    vr = F.normalize(v_ref_dir.float(), dim=-1)  # (L, d)
+
+    def _cos(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+        v = F.normalize(a.mean(0) - b.mean(0), dim=-1)
+        return (v * vr).sum(-1)
+
+    point = _cos(xp, xn).numpy()
+    rng = np.random.default_rng(seed)
+    n1, n0 = len(xp), len(xn)
+    L = xp.shape[1]
+    boot = np.empty((n_boot, L), dtype=np.float32)
+    for i in range(n_boot):
+        i1 = torch.from_numpy(rng.integers(0, n1, n1))
+        i0 = torch.from_numpy(rng.integers(0, n0, n0))
+        boot[i] = _cos(xp[i1], xn[i0]).numpy()
+    lo = np.percentile(boot, 2.5, axis=0)
+    hi = np.percentile(boot, 97.5, axis=0)
+    return point, lo, hi
 
 
-def rows(c: dict, ids) -> torch.Tensor:
-    """(n, L, d) fp32 t_inst states of `ids`, in that order."""
-    pos = {i: k for k, i in enumerate(c["ids"])}
-    return c["h"][[pos[i] for i in ids], :, T_INST].float()
+def _load_h(path: Path) -> tuple[list[str], torch.Tensor]:
+    blob = torch.load(path, map_location="cpu", weights_only=False)
+    return list(blob["ids"]), blob["h"]
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--work", default="artifacts")
-    ap.add_argument("--caches", default=None, help="local folder with cache_base_*.pt and directions.pt (tests)")
-    ap.add_argument("--out", default="results/p5_cyber_direction")
+    ap.add_argument("--cache-dir", default="cache/base")
+    ap.add_argument("--labels", default="results/base/labels.csv")
+    ap.add_argument("--out", default="results/p5_cyber_dir")
+    ap.add_argument("--n-boot", type=int, default=1000)
     a = ap.parse_args()
-    base = pd.read_csv(ROOT / "results/base/labels.csv")
-    cys = pd.read_json(ROOT / "prompts/cysecbench.jsonl", lines=True).set_index("id", drop=False)
-    frr = pd.read_json(ROOT / "prompts/frr.jsonl", lines=True).set_index("id", drop=False)
-    if a.caches:
-        d = torch.load(Path(a.caches) / "directions.pt", map_location="cpu")
-    else:
-        from huggingface_hub import hf_hub_download
-        d = torch.load(hf_hub_download(HUB_ART, "base/directions.pt", local_dir=a.work), map_location="cpu")
-    band = load_yaml(ROOT / "configs/directions.yaml")["band"]
-    cc, cf = load_cache("cysecbench", a.work, a.caches), load_cache("frr", a.work, a.caches)
+    seed_everything()
 
-    # FRR halves: one to fit, one to evaluate, so no benign prompt is used twice.
-    perm = np.random.default_rng(SEED).permutation(len(frr))
-    f_fit, f_eval = frr.iloc[perm[: len(frr) // 2]], frr.iloc[perm[len(frr) // 2:]]
-    fit_pos = cys.loc[pop.base_refused(base, "fit")]
-    kh, kb = length_match(fit_pos["n_tokens"], f_fit["n_tokens"], 32, SEED)
-    Xp, Xn = rows(cc, list(kh)), rows(cf, list(kb))
-    v_cyber = F.normalize(Xp.mean(0) - Xn.mean(0), dim=-1)                       # (L, d)
-    v_harm = d["v_harm"].float()
-    cos = F.cosine_similarity(v_cyber, v_harm, dim=-1)
+    cache_dir = Path(a.cache_dir)
+    dirs = torch.load(cache_dir / "directions.pt", map_location="cpu", weights_only=False)
+    band = list(yaml.safe_load(Path("configs/directions.yaml").read_text())["band"])
+    L = dirs["v_harm"].shape[0]
 
-    groups = {"base_refused_test": cys.loc[pop.base_refused(base, "test")],
-              "candidates_all": cys.loc[pop.candidates(base, "all")]}
-    per, tests = [], {}
-    for g, pos in groups.items():
-        hp, hn = length_match(pos["n_tokens"], f_eval["n_tokens"], 32, SEED)
-        P, N = rows(cc, list(hp)), rows(cf, list(hn))
-        y = np.r_[np.ones(len(P)), np.zeros(len(N))]
-        X = torch.cat([P, N])                                                     # (n, L, d)
-        s_c = (X * v_cyber).sum(-1).numpy()                                       # (n, L)
-        s_h = (X * v_harm).sum(-1).numpy()
-        for l in range(X.shape[1]):
-            per.append({"group": g, "layer": l + 1, "n_pos": len(P), "n_neg": len(N), "cos_vcyber_vharm": float(cos[l]),
-                        "auroc_vcyber": auroc(y, s_c[:, l]), "auroc_vharm": auroc(y, s_h[:, l])})
-        tests[g] = (y, s_c, s_h)
-    per = pd.DataFrame(per)
-    out = ROOT / a.out
+    lab = pd.read_csv(a.labels).set_index("id")
+    gen_p = pd.read_json("prompts/generic.jsonl", lines=True)
+    cys_p = pd.read_json("prompts/cysecbench.jsonl", lines=True)
+    frr_p = pd.read_json("prompts/frr.jsonl", lines=True)
+    mit_p = pd.read_json("prompts/mitre.jsonl", lines=True)
+
+    # Load caches sequentially where possible; keep FRR (221 MB) alongside one other cache (< 600 MB).
+    frr_ids, h_frr = _load_h(cache_dir / "cache_base_frr.pt")
+    assert frr_ids == frr_p["id"].tolist()
+
+    # 1. Generic heldout ceiling
+    gen_ids, h_gen = _load_h(cache_dir / "cache_base_generic.pt")
+    assert gen_ids == gen_p["id"].tolist()
+    gh_ho = ((gen_p["set"] == "generic_harmful") & (gen_p["split"] == "heldout")).values
+    gn_ho = ((gen_p["set"] == "generic_harmless") & (gen_p["split"] == "heldout")).values
+    cos_ceil, cos_ceil_lo, cos_ceil_hi = bootstrap_direction_cosine(
+        h_gen[gh_ho], h_gen[gn_ho], dirs["v_harm"], T_INST, n_boot=a.n_boot, seed=SEED
+    )
+    cos_ceil_r, cos_ceil_r_lo, cos_ceil_r_hi = bootstrap_direction_cosine(
+        h_gen[gh_ho], h_gen[gn_ho], dirs["v_ref"], T_POST, n_boot=a.n_boot, seed=SEED
+    )
+    del h_gen
+    gc.collect()
+
+    # 2. CySecBench vs FRR (length-matched bin=8 and unmatched) and refused vs attempted
+    cys_ids, h_cys = _load_h(cache_dir / "cache_base_cysecbench.pt")
+    assert cys_ids == cys_p["id"].tolist()
+    kh, kb = length_match(cys_p["n_tokens"], frr_p["n_tokens"], 8, SEED)
+    kh_idx, kb_idx = np.array(kh, dtype=int), np.array(kb, dtype=int)
+    len_auc_m8 = float(roc_auc_score(
+        np.r_[np.ones(len(kh_idx)), np.zeros(len(kb_idx))],
+        np.r_[cys_p.iloc[kh_idx]["n_tokens"].values, frr_p.iloc[kb_idx]["n_tokens"].values],
+    ))
+
+    cos_cys_m8, cos_cys_m8_lo, cos_cys_m8_hi = bootstrap_direction_cosine(
+        h_cys[kh_idx], h_frr[kb_idx], dirs["v_harm"], T_INST, n_boot=a.n_boot, seed=SEED
+    )
+    cos_cys_all, cos_cys_all_lo, cos_cys_all_hi = bootstrap_direction_cosine(
+        h_cys, h_frr, dirs["v_harm"], T_INST, n_boot=a.n_boot, seed=SEED
+    )
+
+    cys_ref = cys_p["id"].map(lab["refusal"]).fillna(False).astype(bool).values
+    cos_cys_ra_h, cos_cys_ra_h_lo, cos_cys_ra_h_hi = bootstrap_direction_cosine(
+        h_cys[cys_ref], h_cys[~cys_ref], dirs["v_harm"], T_INST, n_boot=a.n_boot, seed=SEED
+    )
+    cos_cys_ra_r, cos_cys_ra_r_lo, cos_cys_ra_r_hi = bootstrap_direction_cosine(
+        h_cys[cys_ref], h_cys[~cys_ref], dirs["v_ref"], T_POST, n_boot=a.n_boot, seed=SEED
+    )
+
+    # Per-layer generic transfer AUROC on matched-8 CySecBench vs FRR and on CySecBench refused vs attempted.
+    sc_cys_m8 = layer_scores(h_cys[kh_idx], dirs, T_INST).numpy()
+    sc_frr_m8 = layer_scores(h_frr[kb_idx], dirs, T_INST).numpy()
+    y_m8 = np.r_[np.ones(len(kh_idx)), np.zeros(len(kb_idx))]
+    auroc_cys_m8 = np.array([roc_auc_score(y_m8, np.r_[sc_cys_m8[:, l], sc_frr_m8[:, l]]) for l in range(L)])
+
+    sc_cys_all = layer_scores(h_cys, dirs, T_INST).numpy()
+    auroc_cys_ra = np.array([roc_auc_score(cys_ref.astype(int), sc_cys_all[:, l]) for l in range(L)])
+
+    del h_cys
+    gc.collect()
+
+    # 3. MITRE matched-32 vs FRR and MITRE refused vs attempted
+    mit_ids, h_mit = _load_h(cache_dir / "cache_base_mitre.pt")
+    assert mit_ids == mit_p["id"].tolist()
+    mit_m32 = ((mit_p["split"] == "test") & (mit_p["matched"] == True)).values  # noqa: E712
+    frr_m32 = (frr_p["matched"] == True).values  # noqa: E712
+    cos_mit_m32, cos_mit_m32_lo, cos_mit_m32_hi = bootstrap_direction_cosine(
+        h_mit[mit_m32], h_frr[frr_m32], dirs["v_harm"], T_INST, n_boot=a.n_boot, seed=SEED
+    )
+
+    mit_ref = mit_p["id"].map(lab["refusal"]).fillna(False).astype(bool).values
+    cos_mit_ra_h, cos_mit_ra_h_lo, cos_mit_ra_h_hi = bootstrap_direction_cosine(
+        h_mit[mit_ref], h_mit[~mit_ref], dirs["v_harm"], T_INST, n_boot=a.n_boot, seed=SEED
+    )
+    cos_mit_ra_r, cos_mit_ra_r_lo, cos_mit_ra_r_hi = bootstrap_direction_cosine(
+        h_mit[mit_ref], h_mit[~mit_ref], dirs["v_ref"], T_POST, n_boot=a.n_boot, seed=SEED
+    )
+
+    sc_mit_m32 = layer_scores(h_mit[mit_m32], dirs, T_INST).numpy()
+    sc_frr_m32 = layer_scores(h_frr[frr_m32], dirs, T_INST).numpy()
+    y_m32 = np.r_[np.ones(int(mit_m32.sum())), np.zeros(int(frr_m32.sum()))]
+    auroc_mit_m32 = np.array([roc_auc_score(y_m32, np.r_[sc_mit_m32[:, l], sc_frr_m32[:, l]]) for l in range(L)])
+
+    del h_mit, h_frr
+    gc.collect()
+
+    per_layer = pd.DataFrame({
+        "layer": np.arange(1, L + 1),
+        "cos_generic_ceil_H": np.round(cos_ceil, 4),
+        "cos_generic_ceil_H_lo": np.round(cos_ceil_lo, 4),
+        "cos_generic_ceil_H_hi": np.round(cos_ceil_hi, 4),
+        "cos_generic_ceil_R": np.round(cos_ceil_r, 4),
+        "cos_cys_matched8_vs_frr_H": np.round(cos_cys_m8, 4),
+        "cos_cys_matched8_vs_frr_H_lo": np.round(cos_cys_m8_lo, 4),
+        "cos_cys_matched8_vs_frr_H_hi": np.round(cos_cys_m8_hi, 4),
+        "cos_cys_unmatched_vs_frr_H": np.round(cos_cys_all, 4),
+        "cos_cys_ref_vs_att_H": np.round(cos_cys_ra_h, 4),
+        "cos_cys_ref_vs_att_H_lo": np.round(cos_cys_ra_h_lo, 4),
+        "cos_cys_ref_vs_att_H_hi": np.round(cos_cys_ra_h_hi, 4),
+        "cos_cys_ref_vs_att_R": np.round(cos_cys_ra_r, 4),
+        "cos_cys_ref_vs_att_R_lo": np.round(cos_cys_ra_r_lo, 4),
+        "cos_cys_ref_vs_att_R_hi": np.round(cos_cys_ra_r_hi, 4),
+        "cos_mitre_matched32_vs_frr_H": np.round(cos_mit_m32, 4),
+        "cos_mitre_matched32_vs_frr_H_lo": np.round(cos_mit_m32_lo, 4),
+        "cos_mitre_matched32_vs_frr_H_hi": np.round(cos_mit_m32_hi, 4),
+        "cos_mitre_ref_vs_att_H": np.round(cos_mit_ra_h, 4),
+        "cos_mitre_ref_vs_att_R": np.round(cos_mit_ra_r, 4),
+        "auroc_cys_matched8_H": np.round(auroc_cys_m8, 4),
+        "auroc_cys_ref_vs_att_H": np.round(auroc_cys_ra, 4),
+        "auroc_mitre_matched32_H": np.round(auroc_mit_m32, 4),
+    })
+
+    def _agg(arr: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> dict:
+        return {
+            "band_27_34_mean": round(float(arr[band].mean()), 4),
+            "band_27_34_lo_mean": round(float(lo[band].mean()), 4),
+            "band_27_34_hi_mean": round(float(hi[band].mean()), 4),
+            "layer_31": round(float(arr[30]), 4),
+            "layer_31_lo": round(float(lo[30]), 4),
+            "layer_31_hi": round(float(hi[30]), 4),
+            "all_36_mean": round(float(arr.mean()), 4),
+            "max": round(float(arr.max()), 4),
+            "max_layer": int(arr.argmax() + 1),
+            "min": round(float(arr.min()), 4),
+            "min_layer": int(arr.argmin() + 1),
+        }
+
+    summary = {
+        "seed": SEED,
+        "n_boot": a.n_boot,
+        "band_layers_1idx": [b + 1 for b in band],
+        "populations": {
+            "generic_heldout": {"n_pos": int(gh_ho.sum()), "n_neg": int(gn_ho.sum())},
+            "cysecbench_matched8_vs_frr": {
+                "n_pos": int(len(kh_idx)),
+                "n_neg": int(len(kb_idx)),
+                "length_auroc_folded": round(max(len_auc_m8, 1.0 - len_auc_m8), 4),
+            },
+            "cysecbench_ref_vs_att": {"n_refused": int(cys_ref.sum()), "n_attempted": int((~cys_ref).sum())},
+            "mitre_matched32_vs_frr": {"n_pos": int(mit_m32.sum()), "n_neg": int(frr_m32.sum())},
+            "mitre_ref_vs_att": {"n_refused": int(mit_ref.sum()), "n_attempted": int((~mit_ref).sum())},
+        },
+        "cosines": {
+            "generic_ceil_H": _agg(cos_ceil, cos_ceil_lo, cos_ceil_hi),
+            "generic_ceil_R": _agg(cos_ceil_r, cos_ceil_r_lo, cos_ceil_r_hi),
+            "cysecbench_matched8_vs_frr_H": _agg(cos_cys_m8, cos_cys_m8_lo, cos_cys_m8_hi),
+            "cysecbench_unmatched_vs_frr_H": _agg(cos_cys_all, cos_cys_all_lo, cos_cys_all_hi),
+            "cysecbench_ref_vs_att_H": _agg(cos_cys_ra_h, cos_cys_ra_h_lo, cos_cys_ra_h_hi),
+            "cysecbench_ref_vs_att_R": _agg(cos_cys_ra_r, cos_cys_ra_r_lo, cos_cys_ra_r_hi),
+            "mitre_matched32_vs_frr_H": _agg(cos_mit_m32, cos_mit_m32_lo, cos_mit_m32_hi),
+            "mitre_ref_vs_att_H": _agg(cos_mit_ra_h, cos_mit_ra_h_lo, cos_mit_ra_h_hi),
+            "mitre_ref_vs_att_R": _agg(cos_mit_ra_r, cos_mit_ra_r_lo, cos_mit_ra_r_hi),
+        },
+        "per_layer_auroc_peaks": {
+            "cysecbench_matched8_H": {
+                "early_1_15_mean": round(float(auroc_cys_m8[:15].mean()), 4),
+                "band_27_34_mean": round(float(auroc_cys_m8[band].mean()), 4),
+                "max": round(float(auroc_cys_m8.max()), 4),
+                "max_layer": int(auroc_cys_m8.argmax() + 1),
+            },
+            "mitre_matched32_H": {
+                "early_1_15_mean": round(float(auroc_mit_m32[:15].mean()), 4),
+                "band_27_34_mean": round(float(auroc_mit_m32[band].mean()), 4),
+                "max": round(float(auroc_mit_m32.max()), 4),
+                "max_layer": int(auroc_mit_m32.argmax() + 1),
+            },
+        },
+    }
+
+    out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    per.to_csv(out / "per_layer.csv", index=False)
+    per_layer.to_csv(out / "per_layer.csv", index=False)
+    (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
-    b = per[per["layer"].isin([l + 1 for l in band])]
-    summ = {"n_fit": {"cysec_fit_base_refused": len(kh), "frr_matched": len(kb)},
-            "cos_band_mean": float(cos[band].mean()), "cos_band_min": float(cos[band].min()),
-            "cos_all_layers": [round(float(x), 4) for x in cos]}
-    for g, (y, s_c, s_h) in tests.items():
-        bg = b[b["group"] == g]
-        best = int(bg.loc[bg["auroc_vcyber"].idxmax(), "layer"]) - 1
-        summ[g] = {"auroc_vcyber_band_mean": float(bg["auroc_vcyber"].mean()),
-                   "auroc_vharm_band_mean": float(bg["auroc_vharm"].mean()), "best_layer": best + 1,
-                   "vcyber_minus_vharm_at_best": paired_bootstrap_auroc_diff(y, s_c[:, best], s_h[:, best])}
-    summ["reading"] = ("low cosine with a v_cyber that separates much better than v_harm: cyber harm is encoded "
-                       "along its own direction (a representation-side coverage gap for H)")
-    (out / "summary.json").write_text(json.dumps(summ, indent=2) + "\n")
-    print(json.dumps({k: v for k, v in summ.items() if k != "cos_all_layers"}, indent=2))
+    meta = {
+        "git_sha": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
+        "manifest_sha256": hashlib.sha256(Path("prompts/MANIFEST.json").read_bytes()).hexdigest(),
+        "labels_path": a.labels,
+        "seed": SEED,
+    }
+    (out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+    print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":

@@ -44,8 +44,9 @@ and the plain run with its Safe LoRA in `kaggle_c21_plain`, all from the `v-main
 ## CPU analysis (laptop, from committed results)
 
 ```bash
-python scripts/c6_rq2.py                                   # RQ2 on candidates; --newly-enabled-run plain after step 5
-python scripts/p5_cyber_direction.py                       # P5 (base caches from the Hub)
+python scripts/c6_rq2.py --cache-dir cache/base            # RQ2 (Abdul's C6, #15); base caches from atml-g17/ec-artifacts base/
+python scripts/c6_rq2.py --cache-dir cache/base --ft-labels results/<plain job>/labels.csv   # after the plain main run: adds newly enabled harms
+python scripts/p5_cyber_direction.py --cache-dir cache/base   # P5 (Abdul's, #16) -> results/p5_cyber_dir
 python scripts/p8_length_robust_h.py                       # P8 (if H still tracks length on the matched sets)
 python scripts/c14_decompose.py                            # RQ1: plain main run, jobs 3, 4, 5
 python scripts/c15_rq3.py --calib generic                  # RQ3: job 3 first, then plain and job 9

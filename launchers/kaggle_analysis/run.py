@@ -36,4 +36,4 @@ sh(f"python scripts/c14a_patching.py --work {W}")                      # writes 
 sh(f"python scripts/c16_steer.py --run plain --work {W} --private {P}")
 sh(f"python scripts/c16_steer.py --run j3-dualnull-generic --work {W} --private {P}")
 sh(f"python scripts/c16_steer.py --run base --induce --work {W} --private {P}")
-sh(f"python scripts/c6_rq2.py --base-text-scores --no-probe --work {W}")
+# C6 (scripts/c6_rq2.py) is CPU only: run it on a laptop with --ft-labels results/<plain job>/labels.csv (docs/runs.md)

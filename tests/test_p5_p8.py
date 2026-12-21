@@ -1,4 +1,4 @@
-"""P5 and P8 on synthetic caches with the real prompt ids (no model): a planted cyber direction is recovered."""
+"""P8 on synthetic caches with the real prompt ids (no model). P5 is tested in tests/test_p5.py."""
 import json
 import subprocess
 import sys
@@ -37,15 +37,6 @@ def _run(script: str, tmp: Path) -> dict:
     subprocess.run([sys.executable, f"scripts/{script}.py", "--caches", str(tmp), "--out", str(out)], cwd=ROOT,
                    check=True, capture_output=True)
     return json.loads((out / "summary.json").read_text())
-
-
-def test_p5_recovers_a_planted_cyber_direction(tmp_path):
-    _caches(tmp_path)
-    s = _run("p5_cyber_direction", tmp_path)
-    assert abs(s["cos_band_mean"]) < 0.5                         # v_cyber is not v_harm
-    assert s["base_refused_test"]["auroc_vcyber_band_mean"] > 0.9
-    assert s["base_refused_test"]["vcyber_minus_vharm_at_best"]["lo"] > 0
-    assert (tmp_path / "p5_cyber_direction" / "per_layer.csv").exists()
 
 
 def test_p8_reports_both_scores_and_length_correlation(tmp_path):
