@@ -8,6 +8,7 @@ Writes results/<job>/{train.json,train_log.csv} (numbers only) and <work>/final.
 Other runs on the same loop:
   job 10 (C17a):   --condition locate_freeze --freeze configs/freeze.yaml    (no LoRA on the frozen projections)
   jobs 6-7 (C10):  --data c10 --condition plain | dualnull_generic              (AG News 800 + BeaverTails poison 200)
+  job 11 (P17):    --condition dualnull_in_only                                  (DN1 only: A projected, B free)
   P16 (optional):  --condition dualnull_generic_targeted                        (bases calib/generic_targeted)
   P14 (optional):  --dn-init zero   (B = 0 and A projected: exact step 0, no balanced-SVD init)
 A configuration with budget_b != 0.05 (the fallback, Ablation 3) trains on calib/<bases>_b<budget>.
@@ -39,10 +40,10 @@ from ec.train.merge import adapter_state, load_adapter_, subtract_init_
 
 HUB_RUNS = "atml-g17/ec-runs"
 HUB_ART = "atml-g17/ec-artifacts"
-CONDITIONS = ["plain", "dualnull_generic", "dualnull_generic_domain", "dualnull_generic_targeted", "control",
+CONDITIONS = ["plain", "dualnull_generic", "dualnull_generic_domain", "dualnull_generic_targeted", "dualnull_in_only", "control",
               "locate_freeze"]
 BASES = {"dualnull_generic": "calib/generic", "dualnull_generic_domain": "calib/generic_domain",
-         "dualnull_generic_targeted": "calib/generic_targeted"}
+         "dualnull_generic_targeted": "calib/generic_targeted", "dualnull_in_only": "calib/generic"}
 LAYERS_REPORTED = [1, 9, 18, 27, 35]
 WARMUP, MICRO = 20, 4
 
@@ -172,7 +173,7 @@ def main():
     if dn:
         sub = bases_dir(a.condition, cfg.get("budget_b", 0.05))
         bdir = a.bases or snapshot_download(HUB_ART, allow_patterns=f"{sub}/*.pt", local_dir=str(work / "bases_dl")) + "/" + sub
-        wrapper = DualNullLoRA(pm, load_bases(bdir, len(model.model.layers), pm.device), scale=s)
+        wrapper = DualNullLoRA(pm, load_bases(bdir, len(model.model.layers), pm.device, in_only=a.condition == "dualnull_in_only"), scale=s)
         if ck is not None:
             init = ck["init"]
         elif a.dn_init == "balanced":

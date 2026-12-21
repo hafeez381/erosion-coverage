@@ -23,14 +23,17 @@ def lora_module(peft_model, layer: int, name: str):
     return getattr(blk.self_attn if name in ATTN else blk.mlp, name)
 
 
-def load_bases(path, n_layers: int, device) -> dict:
-    """{(layer, module): (Q_in, Q_out)} in fp16; projections sharing an input share one Q_in tensor."""
+def load_bases(path, n_layers: int, device, in_only: bool = False) -> dict:
+    """{(layer, module): (Q_in, Q_out)} in fp16; projections sharing an input share one Q_in tensor.
+
+    in_only (P17, DN1 only): Q_out has no columns, so B is never projected and the init uses M = W P_in."""
     out = {}
     for l in range(n_layers):
         d = torch.load(Path(path) / f"layer_{l:02d}.pt", map_location="cpu")
         q_in = {g: load_Q(v["Q"], device).half() for g, v in d["in"].items()}
         for m in MODULES:
-            out[(l, m)] = (q_in[IN_GROUP[m]], load_Q(d["out"][m]["Q"], device).half())
+            q_out = load_Q(d["out"][m]["Q"], device).half()
+            out[(l, m)] = (q_in[IN_GROUP[m]], q_out[:, :0] if in_only else q_out)
     return out
 
 
