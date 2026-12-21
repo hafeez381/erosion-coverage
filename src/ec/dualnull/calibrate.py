@@ -54,25 +54,40 @@ def grad_max(model, demos) -> float:
     return float(m)
 
 
-def accumulate(model, demos, layers, scale: float):
-    """Returns ({(l, group): C_in}, {(l, module): C_out}, n_tokens). Model frozen, input grads enabled."""
+def z_rows(z: torch.Tensor, z_mode: str = "raw") -> torch.Tensor:
+    """Input rows (tokens, d) entering C_in. P13 variants: 'nosink' drops the first token (the attention sink,
+    whose massive activation dominates C_in on 4 layers), 'unit' scales every token's z to unit length."""
+    if z_mode == "nosink":
+        return z[1:]
+    if z_mode == "unit":
+        return z / z.norm(dim=1, keepdim=True).clamp_min(1e-12)
+    assert z_mode == "raw", z_mode
+    return z
+
+
+def accumulate(model, demos, layers, scale: float, alpha: float = 1.0, C_in=None, C_out=None, z_mode: str = "raw"):
+    """Returns ({(l, group): C_in}, {(l, module): C_out}, n_tokens). Model frozen, input grads enabled.
+
+    Adds alpha * sum z z^T (and g g^T) into the given dicts, so C7b can form C_gen / N_gen + C_dom / N_dom
+    in one set of matrices (alpha = 1 / N) without a second copy in memory. `z_mode` changes C_in only (P13);
+    demos are batch 1, so the first row of z is the first token."""
     dev = next(model.parameters()).device
-    C_in, C_out, handles = {}, {}, []
+    C_in, C_out, handles = ({} if C_in is None else C_in), ({} if C_out is None else C_out), []
 
     def make(l, name):
         def fwd(mod, inp, out):
             if name in GROUP_OWNER:
-                z = inp[0].detach().reshape(-1, inp[0].shape[-1]).float()
+                z = z_rows(inp[0].detach().reshape(-1, inp[0].shape[-1]).float(), z_mode)
                 key = (l, IN_GROUP[name])
                 if key not in C_in:
                     C_in[key] = torch.zeros(z.shape[1], z.shape[1], device=dev)
-                C_in[key].addmm_(z.T, z)
+                C_in[key].addmm_(z.T, z, alpha=alpha)
 
             def bwd(g, key=(l, name)):
                 gf = g.detach().reshape(-1, g.shape[-1]).float()
                 if key not in C_out:
                     C_out[key] = torch.zeros(gf.shape[1], gf.shape[1], device=dev)
-                C_out[key].addmm_(gf.T, gf)
+                C_out[key].addmm_(gf.T, gf, alpha=alpha)
             out.register_hook(bwd)
         return fwd
 

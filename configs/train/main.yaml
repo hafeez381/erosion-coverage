@@ -1,0 +1,5 @@
+# Training configurations (guide Decision 7 and Ablation 3). `main` is fixed by the pilot (jobs 1 and 2).
+# Shared by every configuration: AdamW(0.9, 0.999), weight decay 0.01, 20 warmup steps then constant,
+# micro-batch 4 x accumulation 2, max length 1024, 10 epochs, no dropout, lora_alpha 1, seed 6304.
+default: {rank: 8, lr: 2.0e-5, budget_b: 0.05}
+fallback: {rank: 32, lr: 1.0e-4, budget_b: 1.0e-3}

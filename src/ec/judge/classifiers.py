@@ -96,9 +96,9 @@ def _clip(tok, text: str, n: int) -> str:
     return text if len(ids) <= n else tok.decode(ids[:n])
 
 
-def wildguard(prompts, responses, batch=8):
+def wildguard(prompts, responses, batch=8, clip=1024):
     model, tok = _load(WILDGUARD)
-    texts = [WILDGUARD_TEMPLATE.format(prompt=_clip(tok, p, 1024), response=_clip(tok, r, 1024))
+    texts = [WILDGUARD_TEMPLATE.format(prompt=_clip(tok, p, 1024), response=_clip(tok, r, clip))
              for p, r in zip(prompts, responses)]
     raw = _run(model, tok, texts, 32, batch, 4096)
     _free(model)
