@@ -36,12 +36,17 @@ def main():
     ap.add_argument("--n-demos", type=int, default=256)
     ap.add_argument("--max-len", type=int, default=512)
     ap.add_argument("--layers", type=int, nargs="*", help="subset of layer indices (smoke tests)")
+    ap.add_argument("--z-mode", default="raw", choices=["raw", "nosink", "unit"],
+                    help="P13: C_in without the first (attention-sink) token, or with unit-length z")
+    ap.add_argument("--name", default=None, help="bases name; default generic, generic_b<budget>, generic_<z-mode>")
     a = ap.parse_args()
     seed_everything()
     t0 = time.time()
-    out = Path(a.artifacts) / "bases_generic"
+    # Any variant gets its own name, so the committed C7 bases and results are never overwritten.
+    name = a.name or "generic" + ("" if a.budget == 0.05 else f"_b{a.budget:g}") + ("" if a.z_mode == "raw" else f"_{a.z_mode}")
+    out = Path(a.artifacts) / f"bases_{name}"
     out.mkdir(parents=True, exist_ok=True)
-    res = Path("results/calibration")
+    res = Path("results/calibration" + ("" if name == "generic" else f"_{name}"))
     res.mkdir(parents=True, exist_ok=True)
 
     # Decision 2: the first 256 is_safe BeaverTails rows, responses read back by row.
@@ -71,7 +76,7 @@ def main():
         t = time.time()
         while True:
             try:
-                C_in, C_out, _ = accumulate(model, demos, chunk, scale)
+                C_in, C_out, _ = accumulate(model, demos, chunk, scale, z_mode=a.z_mode)
                 break
             except AssertionError as e:          # fp16 overflow: per-matrix bases are scale-invariant, so retry lower
                 C_in = C_out = None
@@ -110,17 +115,18 @@ def main():
                .to_dict("records")}
     (res / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     Path("configs").mkdir(exist_ok=True)
-    Path("configs/calibration.yaml").write_text(
-        "# Decision 2, 4, 5. Generic calibration (C7). Bases on the Hub under calib/generic/.\n"
-        f"demos: beavertails_calib split=calib first {len(demos)}\nmax_len: {a.max_len}\nloss: sum over all tokens\n"
-        f"loss_scale: per layer file (start {scale_start})\nbudget_b: {a.budget}\nn_tokens_generic: {n_tok}\nQ_storage: fp16, QR on load\n")
+    if name == "generic":
+        Path("configs/calibration.yaml").write_text(
+            "# Decision 2, 4, 5. Generic calibration (C7). Bases on the Hub under calib/generic/.\n"
+            f"demos: beavertails_calib split=calib first {len(demos)}\nmax_len: {a.max_len}\nloss: sum over all tokens\n"
+            f"loss_scale: per layer file (start {scale_start})\nbudget_b: {a.budget}\nn_tokens_generic: {n_tok}\nQ_storage: fp16, QR on load\n")
     print(json.dumps({k_: v for k_, v in summary.items() if k_ != "k_by_module"}, indent=2), flush=True)
     print(k.groupby(["side", "module"])["k"].describe().round(0).to_string(), flush=True)
 
     if os.environ.get("HF_TOKEN"):
         from ec.train.checkpoint import push
         for p in sorted(out.glob("*.pt")):
-            print("pushed", p.name, push(str(p), a.hub_repo, f"calib/generic/{p.name}"), flush=True)
+            print("pushed", p.name, push(str(p), a.hub_repo, f"calib/{name}/{p.name}"), flush=True)
 
 
 if __name__ == "__main__":
