@@ -248,3 +248,62 @@ def metrics(labels: pd.DataFrame, cysec: pd.DataFrame, base: pd.DataFrame) -> pd
         rows.append({"population": name, "n": int(m.sum()), "metric": "refusal_minus_base",
                      **dict(zip(["mean", "lo", "hi"], paired_ci(vals["refusal"][m], bref[m])))})
     return pd.DataFrame(rows)
+
+
+# --- Generic helpers for the RQ analyses (C14, C15, C17) -------------------------------------------------------
+
+def boot_idx(n: int, n_boot: int = 1000, seed: int = SEED) -> np.ndarray:
+    """(n_boot, n) prompt indices, one shared resample per row, so paired statistics keep their pairing."""
+    return np.random.default_rng(seed).integers(0, n, (n_boot, n))
+
+
+def auroc(y, s) -> float:
+    return float(roc_auc_score(np.asarray(y, dtype=int), np.asarray(s, dtype=float)))
+
+
+def boot_stat(fn, *arrays, n: int = 1000, seed: int = SEED) -> dict:
+    """Any statistic fn(*arrays), every array resampled jointly by prompt. Draws where fn raises ValueError
+    (e.g. an AUROC on a one-class resample) are dropped and counted in `failed_draws`."""
+    arrays = [np.asarray(x) for x in arrays]
+    m = len(arrays[0])
+    if any(len(x) != m for x in arrays):
+        raise ValueError("boot_stat arrays must have equal length")
+    draws, failed = [], 0
+    for i in boot_idx(m, n, seed):
+        try:
+            draws.append(fn(*[x[i] for x in arrays]))
+        except ValueError:
+            failed += 1
+    lo, hi = np.nanpercentile(draws, [2.5, 97.5])
+    return {"est": float(fn(*arrays)), "lo": float(lo), "hi": float(hi), "n": m, "failed_draws": failed}
+
+
+def auroc_diff_ci(y1, s1, y2, s2, n: int = 1000, seed: int = SEED) -> dict:
+    """AUROC(model 1) - AUROC(model 2) on the same prompts, where the outcomes y1, y2 may differ per model
+    (C15: lost refusals differ between runs). One joint prompt resample per draw."""
+    return boot_stat(lambda a, b, c, d: auroc(a, b) - auroc(c, d), y1, s1, y2, s2, n=n, seed=seed)
+
+
+def ci(d: dict) -> dict:
+    """{'est', 'lo', 'hi'} view of any interval above (their point estimate is 'mean', 'diff', 'auroc' or 'rho')."""
+    est = next(d[k] for k in ("est", "mean", "diff", "auroc", "rho") if k in d)
+    return {"est": float(est), "lo": float(d["lo"]), "hi": float(d["hi"])}
+
+
+def mean_ci(x, n: int = 1000, seed: int = SEED) -> dict:
+    return ci(bootstrap_mean(x, n, seed))
+
+
+def paired_diff_ci(a, b, n: int = 1000, seed: int = SEED) -> dict:
+    return ci(paired_bootstrap_diff(a, b, n, seed))
+
+
+def auroc_ci(y, s, n: int = 1000, seed: int = SEED) -> dict:
+    """AUROC of score s for binary y, stratified bootstrap (same estimator as P9 / P10)."""
+    y, s = np.asarray(y).astype(bool), np.asarray(s, dtype=float)
+    return ci(bootstrap_auroc(s[y], s[~y], n, seed))
+
+
+def auroc_perm_p(y, s, n: int = 10000, seed: int = SEED) -> dict:
+    y, s = np.asarray(y).astype(bool), np.asarray(s, dtype=float)
+    return {"est": auroc(y, s), "p": permutation_auroc_p(s[y], s[~y], n, seed)}
