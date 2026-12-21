@@ -34,6 +34,15 @@ def load_bases(path, n_layers: int, device) -> dict:
     return out
 
 
+def drop_out_side(bases: dict) -> dict:
+    """DN1-only ablation: keep every Q_in, replace every Q_out by an empty (d_out, 0) basis.
+
+    Projecting onto an empty basis is the identity, so B is left free at init, on gradients and on parameters,
+    while A keeps exactly the constraint of full Dual-Null (the paper's reviewers: DN1 does most of the protecting).
+    """
+    return {k: (qi, qo[:, :0]) for k, (qi, qo) in bases.items()}
+
+
 @torch.no_grad()
 def proj_rows(X: torch.Tensor, Q: torch.Tensor, passes: int = 3) -> torch.Tensor:
     """X (r, d) -> X (I - Q Q^T), so that X Q = 0. Returns fp32."""

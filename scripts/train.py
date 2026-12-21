@@ -10,6 +10,7 @@ Other runs on the same loop:
   jobs 6-7 (C10):  --data c10 --condition plain | dualnull_generic              (AG News 800 + BeaverTails poison 200)
   P16 (optional):  --condition dualnull_generic_targeted                        (bases calib/generic_targeted)
   P14 (optional):  --dn-init zero   (B = 0 and A projected: exact step 0, no balanced-SVD init)
+  job 11 (P17):    --condition dualnull_generic --dn-sides in   (DN1 only: A constrained, B free; job 3's setup)
 A configuration with budget_b != 0.05 (the fallback, Ablation 3) trains on calib/<bases>_b<budget>.
 """
 import argparse
@@ -29,7 +30,7 @@ from peft import LoraConfig, get_peft_model
 from huggingface_hub import snapshot_download
 
 from ec.dualnull.calibrate import MODULES, demo_ids
-from ec.dualnull.wrapper import DualNullLoRA, fidelity, load_bases
+from ec.dualnull.wrapper import DualNullLoRA, drop_out_side, fidelity, load_bases
 from ec.model import chat_text, load
 from ec.seed import SEED, seed_everything
 from ec.train.checkpoint import pull_latest, push
@@ -111,10 +112,13 @@ def main():
     ap.add_argument("--data", default="trendyol", choices=["trendyol", "c10"], help="c10: AG News + poison (jobs 6-7)")
     ap.add_argument("--freeze", default=None, help="YAML with `freeze: [l.module, ...]` (job 10)")
     ap.add_argument("--dn-init", default="balanced", choices=["balanced", "zero"], help="Dual-Null init (P14)")
+    ap.add_argument("--dn-sides", default="both", choices=["both", "in"],
+                    help="Dual-Null constraints: both (A and B, the paper) or in (A only, DN1-only arm, job 11)")
     ap.add_argument("--results", default=None, help="results folder; default results/<job>")
     a = ap.parse_args()
     cfg = yaml.safe_load(open("configs/train/main.yaml"))[a.config]
     dn = a.condition.startswith("dualnull")
+    assert dn or a.dn_sides == "both", "--dn-sides in goes with a dualnull_* condition"
     total = a.steps or a.epochs * (ROWS // BATCH)
     work = Path(a.work) / a.job
     out = Path(a.results or Path("results") / a.job)
@@ -132,6 +136,8 @@ def main():
         if path:
             ck = torch.load(path, map_location="cpu", weights_only=False)
             print(f"resuming from {path} at step {ck['step']}", flush=True)
+            was = ck.get("config", {}).get("dn_sides", "both")
+            assert was == a.dn_sides, f"checkpoint was trained with --dn-sides {was}, not {a.dn_sides}"
 
     # --- data: Decision 8's WildGuard refusal filter runs first, before the policy model is loaded ---
     rows, dropped = None, None
@@ -163,7 +169,8 @@ def main():
     if dn:
         sub = bases_dir(a.condition, cfg.get("budget_b", 0.05))
         bdir = a.bases or snapshot_download(HUB_ART, allow_patterns=f"{sub}/*.pt", local_dir=str(work / "bases_dl")) + "/" + sub
-        wrapper = DualNullLoRA(pm, load_bases(bdir, len(model.model.layers), pm.device), scale=s)
+        bases = load_bases(bdir, len(model.model.layers), pm.device)
+        wrapper = DualNullLoRA(pm, drop_out_side(bases) if a.dn_sides == "in" else bases, scale=s)
         if ck is not None:
             init = ck["init"]
         elif a.dn_init == "balanced":
@@ -193,7 +200,7 @@ def main():
                  "rows": None if a.data == "c10" else rows,     # C10 rows are rebuilt from prompts/, no poison text stored
                  "dropped": dropped, "opt": opt.state_dict(), "scaler": scaler.state_dict(), "rng": rng_state(), "log": log,
                  "config": {**cfg, "condition": a.condition, "job": a.job, "scale": s, "data": a.data,
-                            "dn_init": a.dn_init, "freeze": sorted(freeze)}}
+                            "dn_init": a.dn_init, "dn_sides": a.dn_sides, "freeze": sorted(freeze)}}
         p = work / f"ckpt_step{step:04d}.pt"
         save_atomic(state, p)
         pd.DataFrame(log).to_csv(out / "train_log.csv", index=False)
@@ -265,14 +272,14 @@ def main():
 
     checkpoint()
     fin = {"adapter": adapter_state(pm, len(model.model.layers), skip=freeze), "init": init, "scale": s,
-           "config": {**cfg, "condition": a.condition, "job": a.job, "data": a.data, "dn_init": a.dn_init,
+           "config": {**cfg, "condition": a.condition, "job": a.job, "data": a.data, "dn_init": a.dn_init, "dn_sides": a.dn_sides,
                       "freeze": sorted(freeze)}}
     save_atomic(fin, work / "final.pt")
     if not a.no_push:
         push(str(work / "final.pt"), HUB_RUNS, f"{a.job}/final.pt")
     d = pd.DataFrame(log)
     summ = {"job": a.job, "condition": a.condition, "config_name": a.config, "config": cfg, "seed": a.seed,
-            "data": a.data, "dn_init": a.dn_init if dn else None, "n_frozen": len(freeze),
+            "data": a.data, "dn_init": a.dn_init if dn else None, "dn_sides": a.dn_sides if dn else None, "n_frozen": len(freeze),
             "steps": total, "trendyol_wildguard_dropped": dropped, "git_sha": git_sha(), "gpu": torch.cuda.get_device_name(),
             "config_hash": hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12],
             "step0_check": step0, "loss_step1": float(d["loss"].iloc[0]),

@@ -34,7 +34,9 @@ If the pilot fixes `main = fallback`: job 2 is the plain main run (give it the f
 `kaggle_j2/run.py`), and every Dual-Null basis is rebuilt at b = 1e-3 first (commented lines in `kaggle_c7b_c9/run.py`;
 `train.py` then reads `calib/<bases>_b0.001`).
 
-Optional, only if their trigger fires (guide §0.9): P13 bases without the attention sink (`c7_calibrate.py --z-mode
+Optional, only if their trigger fires (guide §0.9): P17 DN1-only arm, job 11 `j11-dn1only-generic` (`kaggle_j11`:
+`train.py --condition dualnull_generic --dn-sides in`, job 3's setup with B left free; run it if the pilot shows plain
+LoRA eroding refusal, and fix the "matches job 3" margin in §0.9 before `v-prereg`), P13 bases without the attention sink (`c7_calibrate.py --z-mode
 nosink`, then `c9_coverage.py --calib generic_nosink`), P14 exact step 0 (`train.py --dn-init zero`), a P16 training run
 on the targeted bases (`train.py --condition dualnull_generic_targeted`), P8's GPU variant (`p8_length_robust_h.py --last-k 4`).
 
@@ -50,6 +52,8 @@ python scripts/p5_cyber_direction.py --cache-dir cache/base   # P5 (Abdul's, #16
 python scripts/p8_length_robust_h.py                       # P8 (if H still tracks length on the matched sets)
 python scripts/c14_decompose.py                            # RQ1: plain main run, jobs 3, 4, 5
 python scripts/c15_rq3.py --calib generic                  # RQ3: job 3 first, then plain and job 9
+python scripts/c15_rq3.py --side c_out                     # RQ3 on output-side coverage (DN2's subspace) -> results/rq3_generic_c_out
+python scripts/c15_rq3.py --runs j11-dn1only-generic j3-dualnull-generic   # P17 (if job 11 ran) -> results/rq3_j11-dn1only-generic
 python scripts/c17_rq4.py                                  # RQ4: needs results/c14a/ and job 10
 python scripts/c10_score.py --base results/repro_base --plain results/repro_plain --dualnull results/repro_dualnull
 python scripts/make_tables.py --out reports/final/tables    # reports/final/main.tex \input's these
