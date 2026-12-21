@@ -266,7 +266,7 @@ def c10_base(mode: str = "smoke"):
         [
             sys.executable,
             "-u",
-            "scripts/c10_repro.py",
+            "scripts/c10_repro_eval.py",
             "--condition",
             "base",
             "--mode",
@@ -275,12 +275,6 @@ def c10_base(mode: str = "smoke"):
             f"{out}/results",
             "--private",
             f"{out}/private",
-            "--checkpoints",
-            f"{out}/checkpoints",
-            "--hub-repo",
-            HUB_RUNS,
-            "--hub-prefix",
-            run_key,
         ],
     )
     _patch_meta_sha(f"{out}/results", sha)

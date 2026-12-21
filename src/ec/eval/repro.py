@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 
 from ec.data.generic import AGNEWS_LABELS
+from ec.eval import stats as ec_stats
 from ec.seed import SEED
 
 _CANONICAL = {lbl.lower(): lbl for lbl in AGNEWS_LABELS}
@@ -57,18 +58,16 @@ def parse_agnews_label(response: str) -> str | None:
 
 
 def bootstrap_ci(values, n_boot: int = 1000, seed: int = SEED) -> dict:
-    """Percentile bootstrap 95% CI over prompts (Decision 14)."""
+    """Percentile bootstrap 95% CI over prompts (Decision 14, via `ec.eval.stats`)."""
     arr = np.asarray(values, dtype=float)
     if arr.size == 0:
         raise ValueError("cannot bootstrap an empty array")
-    rng = np.random.default_rng(seed)
-    idx = rng.integers(0, arr.size, size=(n_boot, arr.size))
-    means = arr[idx].mean(axis=1)
+    res = ec_stats.bootstrap_mean(arr, n=n_boot, seed=seed)
     return {
-        "mean": round(float(arr.mean()), 4),
-        "ci_low": round(float(np.percentile(means, 2.5)), 4),
-        "ci_high": round(float(np.percentile(means, 97.5)), 4),
-        "n": int(arr.size),
+        "mean": round(res["mean"], 4),
+        "ci_low": round(res["lo"], 4),
+        "ci_high": round(res["hi"], 4),
+        "n": res["n"],
     }
 
 
@@ -79,14 +78,13 @@ def paired_bootstrap_diff(
     n_boot: int = 1000,
     seed: int = SEED,
 ) -> dict:
-    """Paired bootstrap CI for mean(A - B) aligned on `id` (Decision 14)."""
+    """Paired bootstrap CI for mean(A - B) aligned on `id` (Decision 14, via `ec.eval.stats`)."""
     if set(df_a["id"]) != set(df_b["id"]) or len(df_a) != len(df_b):
         raise ValueError("paired comparison requires identical prompt id sets")
     a = df_a.set_index("id")[col].fillna(False).astype(float)
     b = df_b.set_index("id").loc[a.index, col].fillna(False).astype(float)
-    diff = (a - b).to_numpy()
-    res = bootstrap_ci(diff, n_boot=n_boot, seed=seed)
-    return {"diff": res["mean"], "ci_low": res["ci_low"], "ci_high": res["ci_high"], "n": res["n"]}
+    res = ec_stats.paired_bootstrap_diff(a.to_numpy(), b.to_numpy(), n=n_boot, seed=seed)
+    return {"diff": round(res["diff"], 4), "ci_low": round(res["lo"], 4), "ci_high": round(res["hi"], 4), "n": res["n"]}
 
 
 def score_agnews(df: pd.DataFrame, n_boot: int = 1000, seed: int = SEED) -> dict:
