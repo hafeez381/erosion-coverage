@@ -17,3 +17,6 @@ reports/**/*.synctex.gz
 *.egg-info/
 modal_jobs/_build/
 results/modal/
+
+# The LaTeX report is written outside git (team rule)
+reports/

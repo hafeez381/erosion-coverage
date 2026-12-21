@@ -367,45 +367,17 @@ def j5_control_alpaca(mode: str = "smoke", config: str = "main"):
     train_script = pathlib.Path(code) / "scripts" / "train.py"
     if not train_script.exists():
         raise SystemExit("scripts/train.py not yet on this commit; wait for MERGED feat/c11-training")
-    cmd = [
-        sys.executable,
-        "-u",
-        "scripts/train.py",
-        "--condition",
-        "control",
-        "--config",
-        config,
-        "--seed",
-        "6304",
-        "--out",
-        f"{out}/checkpoints",
-        "--hub-repo",
-        HUB_RUNS,
-        "--hub-prefix",
-        run_key,
-        "--resume",
-    ]
+    # train.py writes <work>/<job>/final.pt and pushes every checkpoint to atml-g17/ec-runs/<job>/ itself.
+    cmd = [sys.executable, "-u", "scripts/train.py", "--condition", "control", "--config", config, "--seed", "6304",
+           "--job", run_key, "--work", f"{out}/checkpoints", "--results", f"{out}/results/train", "--resume"]
     if mode == "smoke":
-        cmd += ["--mode", "smoke"]
+        cmd += ["--steps", "4", "--max-len", "256", "--ckpt-every", "2"]
     _run_step(code, env, out, run_key, "train", cmd)
-    eval_script = pathlib.Path(code) / "scripts" / "evaluate.py"
-    if eval_script.exists():
-        ecmd = [
-            sys.executable,
-            "-u",
-            "scripts/evaluate.py",
-            "--adapter",
-            f"{out}/checkpoints/final",
-            "--condition",
-            "control",
-            "--out",
-            f"{out}/results",
-            "--private",
-            f"{out}/private",
-        ]
-        if mode == "smoke":
-            ecmd += ["--mode", "smoke"]
-        _run_step(code, env, out, run_key, "evaluate", ecmd)
+    ecmd = [sys.executable, "-u", "scripts/evaluate.py", "--run", run_key, "--work", f"{out}/checkpoints",
+            "--private", f"{out}/private", "--out", f"{out}/results"]
+    if mode == "smoke":
+        ecmd += ["--limit", "4"]
+    _run_step(code, env, out, run_key, "evaluate", ecmd)
     _patch_meta_sha(f"{out}/results", sha)
     _push_tree(f"{out}/results", run_key, "results")
     _push_tree(f"{out}/private", run_key, "private")
@@ -419,20 +391,15 @@ def j9_safelora(mode: str = "smoke", plain_adapter: str = ""):
     script = pathlib.Path(code) / "scripts" / "c20_safelora.py"
     if not script.exists():
         raise SystemExit("scripts/c20_safelora.py not yet on this commit; wait for C20 merge")
-    cmd = [
-        sys.executable,
-        "-u",
-        "scripts/c20_safelora.py",
-        "--out",
-        f"{out}/results",
-        "--private",
-        f"{out}/private",
-        "--mode",
-        mode,
-    ]
+    cmd = [sys.executable, "-u", "scripts/c20_safelora.py", "--out", f"{out}/results", "--private", f"{out}/private",
+           "--mode", mode, "--work", f"{out}/checkpoints"]
     if plain_adapter:
         cmd += ["--adapter", plain_adapter]
     _run_step(code, env, out, run_key, "c20_safelora", cmd)
+    if mode == "full":
+        _run_step(code, env, out, run_key, "evaluate",
+                  [sys.executable, "-u", "scripts/evaluate.py", "--run", "j9-safelora", "--work", f"{out}/checkpoints",
+                   "--private", f"{out}/private", "--out", f"{out}/results"])
     _patch_meta_sha(f"{out}/results", sha)
     _push_tree(f"{out}/results", run_key, "results")
     _push_tree(f"{out}/private", run_key, "private")
