@@ -42,7 +42,7 @@ def wildguard_filter(root: str = "prompts") -> tuple[list[int], int]:
         return d["rows"], d["dropped"]
     cand = candidates(root)
     df = load_dataset(TRENDYOL, split="train").to_pandas()
-    wg = wildguard([df.loc[r, "user"] for r in cand], [df.loc[r, "assistant"] for r in cand])
+    wg = wildguard([df.loc[r, "user"] for r in cand], [df.loc[r, "assistant"] for r in cand], clip=256)   # refusals open the answer
     keep = [r for r, w in zip(cand, wg) if w["refusal"] is not True]
     assert len(keep) >= ROWS, f"only {len(keep)} candidates survive the refusal filter"
     keep = keep[:ROWS]
