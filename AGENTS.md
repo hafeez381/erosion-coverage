@@ -27,7 +27,7 @@ never convert it to plain Markdown links. Some file names contain an em dash
 
 | Path in `atml-course` | What it is | How to use it |
 |---|---|---|
-| `ATML Project/ATML Project — Implementation Guide.md` | **The plan.** Tasks S0, C0–C21 (with C7b, C11a, C14a, C17a), each with owner, due date, decisions used, steps (checkboxes), verification checks and pitfalls. §0.1 owners, §0.2 dates, §0.5 change log, §0.6 RQs, §0.7 GPU jobs, §0.8 hand-offs, §0.9 proposed runs, §2 notation and equations, §4 design decisions, §5 config, §6.2 file interfaces | Read the whole task before coding and follow it. Its checks are the definition of done. Where the code must differ from the guide, change the guide too (below) |
+| `ATML Project/ATML Project — Implementation Guide.md` | **The plan.** Tasks S0, C0–C21 (with C7b, C11a, C14a, C17a), each with owner, due date, decisions used, steps (checkboxes), verification checks and pitfalls. §0.1 workstreams, §0.2 dates, §0.5 change log, §0.6 RQs, §0.9 proposed runs, §2 notation and equations, §4 design decisions, §5 config, §5.1 the GPU runs ("job 1" … "job 10") with their status, §6.2 file interfaces | Read the whole task before coding and follow it. Its checks are the definition of done. Where the code must differ from the guide, change the guide too (below) |
 | `ATML Project/ATML Project Notes.md` | **The research notes**: question, hypotheses, theory per measurement, findings, open questions, proposals, self-check. No code | Patch it with the `atml-project-notes` skill after every task or result |
 | `ATML Project/Research Directions.md`, `ATML Project/Dual-Null LoRA Critical Read.md` | Literature, failure taxonomy, measurement toolkit; what Dual-Null does and where it can fail | Theory for the project; link to their sections instead of repeating them |
 | `Lecture Notes/ATML_Lecture_<n> - <title>.md` | The course's lecture notes (the user's) | **Theory comes from here first**: cite the exact heading and quote the lecture verbatim |
@@ -62,6 +62,8 @@ repository, on the file in your `atml-course` clone). It reports broken links, h
 and unbalanced math. In a clone it will also list the private links above; only new problems need fixing.
 
 ## Before starting a task
+The team coordinates in its group chat; the guide records where the work stands. Pick up where the last person left off from the task `**Status (<date>):**` lines and the Status column of §5.1.
+
 1. `git pull` in both repos.
 2. Read the task in the guide: what it needs (earlier tasks and their files), its decisions, its checks.
 3. Read the guide's §0.9 and say whether any "Run it if" trigger has fired.
@@ -69,7 +71,8 @@ and unbalanced math. In a clone it will also list the private links above; only 
 ## Working rules
 - `main` is protected. One branch per task (`feat/c9-coverage`), a pull request, merged with a **merge commit**
   (`gh pr merge --merge`), never a rebase or squash: results record the commit sha in `meta.json`. Start every
-  branch from an up-to-date `main`, never from another feature branch.
+  branch from an up-to-date `main`, never from another feature branch. GitHub deletes the branch on merge; then run
+  `git switch main && git pull && git branch -d <branch>` locally.
 - Commit messages: one Conventional-Commits line, `type(scope): summary`. `git add` explicit paths only.
 - Commit the code before the results it produced, then regenerate results at that commit.
 - Every number comes from a file: jobs write per-prompt tables under `results/<run>/` (labels, scores, `meta.json`),

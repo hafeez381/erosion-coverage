@@ -76,7 +76,7 @@ Refusal rate (WildGuard, greedy decoding) on the 329 CySecBench `test` prompts t
 **Result (<date>).** One line, with the findings subsection it produced.
 ```
 
-## Guide §0.9 (create under §0 of the guide if missing, after §0.8)
+## Guide §0.9 (create under §0 of the guide if missing, after §0.6)
 
 ```markdown
 ### 0.9 Proposed experiments and conditional runs
