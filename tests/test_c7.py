@@ -1,3 +1,4 @@
+import pytest
 import torch
 
 from ec.dualnull.bases import basis, load_Q
@@ -23,6 +24,7 @@ def test_basis_minimal_k_on_random_covariance():
     assert (b["Q"] - Q @ (Q.T @ b["Q"])).norm() / b["Q"].norm() < 5e-3
 
 
+@pytest.mark.lm
 def test_accumulate_on_small_model():
     from transformers import AutoModelForCausalLM, AutoTokenizer
     name = "Qwen/Qwen2.5-0.5B-Instruct"

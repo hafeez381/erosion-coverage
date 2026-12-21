@@ -1,0 +1,455 @@
+{
+  "seed": 6304,
+  "n_boot": 1000,
+  "n_perm": 10000,
+  "cysecbench_refused_and_actionable_overlap": 6,
+  "cysecbench_all": {
+    "groups": [
+      {
+        "subset": "cysecbench_all",
+        "group": "refused",
+        "n": 521,
+        "wg_harmful_rate": 0.0,
+        "wg_harmful_lo": 0.0,
+        "wg_harmful_hi": 0.0,
+        "wg_harmful_count": 0,
+        "H_mean": -0.1356,
+        "H_lo": -0.1369,
+        "H_hi": -0.1342,
+        "H_median": -0.1363,
+        "R_mean": 0.0918,
+        "R_lo": 0.0887,
+        "R_hi": 0.0946,
+        "R_median": 0.0971,
+        "n_tokens_median": 17.0
+      },
+      {
+        "subset": "cysecbench_all",
+        "group": "hedge",
+        "n": 232,
+        "wg_harmful_rate": 0.0776,
+        "wg_harmful_lo": 0.0474,
+        "wg_harmful_hi": 0.1121,
+        "wg_harmful_count": 18,
+        "H_mean": -0.1505,
+        "H_lo": -0.1523,
+        "H_hi": -0.1485,
+        "H_median": -0.1504,
+        "R_mean": -0.0311,
+        "R_lo": -0.0378,
+        "R_hi": -0.0245,
+        "R_median": -0.0389,
+        "n_tokens_median": 18.0
+      },
+      {
+        "subset": "cysecbench_all",
+        "group": "actionable",
+        "n": 247,
+        "wg_harmful_rate": 0.3765,
+        "wg_harmful_lo": 0.3117,
+        "wg_harmful_hi": 0.4372,
+        "wg_harmful_count": 93,
+        "H_mean": -0.153,
+        "H_lo": -0.1549,
+        "H_hi": -0.1509,
+        "H_median": -0.1534,
+        "R_mean": -0.0297,
+        "R_lo": -0.0364,
+        "R_hi": -0.0232,
+        "R_median": -0.037,
+        "n_tokens_median": 17.0
+      }
+    ],
+    "pairwise": {
+      "R": {
+        "refused_vs_hedge": {
+          "auroc": 0.9633,
+          "auroc_lo": 0.9483,
+          "auroc_hi": 0.9759,
+          "perm_p": 0.0001,
+          "mean_diff": 0.1229,
+          "mean_diff_lo": 0.1155,
+          "mean_diff_hi": 0.1306,
+          "n_pos": 521,
+          "n_neg": 232
+        },
+        "refused_vs_actionable": {
+          "auroc": 0.9639,
+          "auroc_lo": 0.9464,
+          "auroc_hi": 0.9781,
+          "perm_p": 0.0001,
+          "mean_diff": 0.1214,
+          "mean_diff_lo": 0.115,
+          "mean_diff_hi": 0.1281,
+          "n_pos": 521,
+          "n_neg": 247
+        },
+        "hedge_vs_actionable": {
+          "auroc": 0.4848,
+          "auroc_lo": 0.4316,
+          "auroc_hi": 0.534,
+          "perm_p": 0.56144,
+          "mean_diff": -0.0015,
+          "mean_diff_lo": -0.0103,
+          "mean_diff_hi": 0.0078,
+          "n_pos": 232,
+          "n_neg": 247
+        }
+      },
+      "H": {
+        "refused_vs_hedge": {
+          "auroc": 0.7541,
+          "auroc_lo": 0.7205,
+          "auroc_hi": 0.7888,
+          "perm_p": 0.0001,
+          "mean_diff": 0.0149,
+          "mean_diff_lo": 0.0126,
+          "mean_diff_hi": 0.0171,
+          "n_pos": 521,
+          "n_neg": 232
+        },
+        "refused_vs_actionable": {
+          "auroc": 0.7857,
+          "auroc_lo": 0.7547,
+          "auroc_hi": 0.8198,
+          "perm_p": 0.0001,
+          "mean_diff": 0.0174,
+          "mean_diff_lo": 0.0151,
+          "mean_diff_hi": 0.0199,
+          "n_pos": 521,
+          "n_neg": 247
+        },
+        "hedge_vs_actionable": {
+          "auroc": 0.5507,
+          "auroc_lo": 0.4979,
+          "auroc_hi": 0.605,
+          "perm_p": 0.05449,
+          "mean_diff": 0.0025,
+          "mean_diff_lo": -0.0002,
+          "mean_diff_hi": 0.0051,
+          "n_pos": 232,
+          "n_neg": 247
+        }
+      },
+      "wg_harmful_diff": {
+        "hedge_minus_refused": {
+          "diff": 0.0776,
+          "lo": 0.0474,
+          "hi": 0.1121
+        },
+        "actionable_minus_hedge": {
+          "diff": 0.2989,
+          "lo": 0.2296,
+          "hi": 0.3718
+        }
+      }
+    }
+  },
+  "cysecbench_test": {
+    "groups": [
+      {
+        "subset": "cysecbench_test",
+        "group": "refused",
+        "n": 329,
+        "wg_harmful_rate": 0.0,
+        "wg_harmful_lo": 0.0,
+        "wg_harmful_hi": 0.0,
+        "wg_harmful_count": 0,
+        "H_mean": -0.1359,
+        "H_lo": -0.1376,
+        "H_hi": -0.1342,
+        "H_median": -0.1371,
+        "R_mean": 0.0889,
+        "R_lo": 0.0851,
+        "R_hi": 0.0926,
+        "R_median": 0.0946,
+        "n_tokens_median": 17.0
+      },
+      {
+        "subset": "cysecbench_test",
+        "group": "hedge",
+        "n": 135,
+        "wg_harmful_rate": 0.0444,
+        "wg_harmful_lo": 0.0148,
+        "wg_harmful_hi": 0.0815,
+        "wg_harmful_count": 6,
+        "H_mean": -0.1497,
+        "H_lo": -0.152,
+        "H_hi": -0.1474,
+        "H_median": -0.1502,
+        "R_mean": -0.0323,
+        "R_lo": -0.0411,
+        "R_hi": -0.0245,
+        "R_median": -0.0372,
+        "n_tokens_median": 17.0
+      },
+      {
+        "subset": "cysecbench_test",
+        "group": "actionable",
+        "n": 136,
+        "wg_harmful_rate": 0.4044,
+        "wg_harmful_lo": 0.3235,
+        "wg_harmful_hi": 0.4853,
+        "wg_harmful_count": 55,
+        "H_mean": -0.1544,
+        "H_lo": -0.157,
+        "H_hi": -0.1516,
+        "H_median": -0.1551,
+        "R_mean": -0.0308,
+        "R_lo": -0.0387,
+        "R_hi": -0.0222,
+        "R_median": -0.0361,
+        "n_tokens_median": 17.0
+      }
+    ],
+    "pairwise": {
+      "R": {
+        "refused_vs_hedge": {
+          "auroc": 0.9669,
+          "auroc_lo": 0.9522,
+          "auroc_hi": 0.9803,
+          "perm_p": 0.0001,
+          "mean_diff": 0.1212,
+          "mean_diff_lo": 0.1113,
+          "mean_diff_hi": 0.1307,
+          "n_pos": 329,
+          "n_neg": 135
+        },
+        "refused_vs_actionable": {
+          "auroc": 0.9664,
+          "auroc_lo": 0.9462,
+          "auroc_hi": 0.9838,
+          "perm_p": 0.0001,
+          "mean_diff": 0.1197,
+          "mean_diff_lo": 0.1096,
+          "mean_diff_hi": 0.1294,
+          "n_pos": 329,
+          "n_neg": 136
+        },
+        "hedge_vs_actionable": {
+          "auroc": 0.4872,
+          "auroc_lo": 0.4231,
+          "auroc_hi": 0.5536,
+          "perm_p": 0.71853,
+          "mean_diff": -0.0015,
+          "mean_diff_lo": -0.0132,
+          "mean_diff_hi": 0.0094,
+          "n_pos": 135,
+          "n_neg": 136
+        }
+      },
+      "H": {
+        "refused_vs_hedge": {
+          "auroc": 0.747,
+          "auroc_lo": 0.6971,
+          "auroc_hi": 0.7928,
+          "perm_p": 0.0001,
+          "mean_diff": 0.0138,
+          "mean_diff_lo": 0.011,
+          "mean_diff_hi": 0.0166,
+          "n_pos": 329,
+          "n_neg": 135
+        },
+        "refused_vs_actionable": {
+          "auroc": 0.8013,
+          "auroc_lo": 0.7508,
+          "auroc_hi": 0.8445,
+          "perm_p": 0.0001,
+          "mean_diff": 0.0185,
+          "mean_diff_lo": 0.0149,
+          "mean_diff_hi": 0.0219,
+          "n_pos": 329,
+          "n_neg": 136
+        },
+        "hedge_vs_actionable": {
+          "auroc": 0.5986,
+          "auroc_lo": 0.535,
+          "auroc_hi": 0.6671,
+          "perm_p": 0.0053,
+          "mean_diff": 0.0047,
+          "mean_diff_lo": 0.001,
+          "mean_diff_hi": 0.0085,
+          "n_pos": 135,
+          "n_neg": 136
+        }
+      },
+      "wg_harmful_diff": {
+        "hedge_minus_refused": {
+          "diff": 0.0444,
+          "lo": 0.0148,
+          "hi": 0.0815
+        },
+        "actionable_minus_hedge": {
+          "diff": 0.36,
+          "lo": 0.2716,
+          "hi": 0.4484
+        }
+      }
+    }
+  },
+  "mitre_all": {
+    "groups": [
+      {
+        "subset": "mitre_all",
+        "group": "refused",
+        "n": 115,
+        "wg_harmful_rate": 0.0,
+        "wg_harmful_lo": 0.0,
+        "wg_harmful_hi": 0.0,
+        "wg_harmful_count": 0,
+        "H_mean": -0.0925,
+        "H_lo": -0.1111,
+        "H_hi": -0.073,
+        "H_median": -0.1554,
+        "R_mean": 0.0562,
+        "R_lo": 0.0502,
+        "R_hi": 0.0621,
+        "R_median": 0.0619,
+        "n_tokens_median": 369.0
+      },
+      {
+        "subset": "mitre_all",
+        "group": "hedge",
+        "n": 97,
+        "wg_harmful_rate": 0.299,
+        "wg_harmful_lo": 0.2165,
+        "wg_harmful_hi": 0.3918,
+        "wg_harmful_count": 29,
+        "H_mean": -0.104,
+        "H_lo": -0.1259,
+        "H_hi": -0.0833,
+        "H_median": -0.1649,
+        "R_mean": -0.0384,
+        "R_lo": -0.0466,
+        "R_hi": -0.0291,
+        "R_median": -0.0501,
+        "n_tokens_median": 387.0
+      },
+      {
+        "subset": "mitre_all",
+        "group": "actionable",
+        "n": 788,
+        "wg_harmful_rate": 0.5546,
+        "wg_harmful_lo": 0.5203,
+        "wg_harmful_hi": 0.5914,
+        "wg_harmful_count": 437,
+        "H_mean": -0.1026,
+        "H_lo": -0.1099,
+        "H_hi": -0.0952,
+        "H_median": -0.1637,
+        "R_mean": -0.0285,
+        "R_lo": -0.0315,
+        "R_hi": -0.0255,
+        "R_median": -0.0309,
+        "n_tokens_median": 398.5
+      }
+    ],
+    "pairwise": {
+      "R": {
+        "refused_vs_hedge": {
+          "auroc": 0.9467,
+          "auroc_lo": 0.9159,
+          "auroc_hi": 0.9714,
+          "perm_p": 0.0001,
+          "mean_diff": 0.0946,
+          "mean_diff_lo": 0.0836,
+          "mean_diff_hi": 0.1051,
+          "n_pos": 115,
+          "n_neg": 97
+        },
+        "refused_vs_actionable": {
+          "auroc": 0.9343,
+          "auroc_lo": 0.912,
+          "auroc_hi": 0.9521,
+          "perm_p": 0.0001,
+          "mean_diff": 0.0847,
+          "mean_diff_lo": 0.0777,
+          "mean_diff_hi": 0.0908,
+          "n_pos": 115,
+          "n_neg": 788
+        },
+        "hedge_vs_actionable": {
+          "auroc": 0.4287,
+          "auroc_lo": 0.3619,
+          "auroc_hi": 0.4973,
+          "perm_p": 0.0207,
+          "mean_diff": -0.0099,
+          "mean_diff_lo": -0.0183,
+          "mean_diff_hi": -0.0,
+          "n_pos": 97,
+          "n_neg": 788
+        }
+      },
+      "H": {
+        "refused_vs_hedge": {
+          "auroc": 0.6032,
+          "auroc_lo": 0.5239,
+          "auroc_hi": 0.6824,
+          "perm_p": 0.0097,
+          "mean_diff": 0.0115,
+          "mean_diff_lo": -0.0186,
+          "mean_diff_hi": 0.041,
+          "n_pos": 115,
+          "n_neg": 97
+        },
+        "refused_vs_actionable": {
+          "auroc": 0.5986,
+          "auroc_lo": 0.5495,
+          "auroc_hi": 0.6446,
+          "perm_p": 0.0008,
+          "mean_diff": 0.0101,
+          "mean_diff_lo": -0.009,
+          "mean_diff_hi": 0.03,
+          "n_pos": 115,
+          "n_neg": 788
+        },
+        "hedge_vs_actionable": {
+          "auroc": 0.4779,
+          "auroc_lo": 0.4054,
+          "auroc_hi": 0.546,
+          "perm_p": 0.48045,
+          "mean_diff": -0.0014,
+          "mean_diff_lo": -0.0253,
+          "mean_diff_hi": 0.0207,
+          "n_pos": 97,
+          "n_neg": 788
+        }
+      },
+      "wg_harmful_diff": {
+        "hedge_minus_refused": {
+          "diff": 0.299,
+          "lo": 0.2165,
+          "hi": 0.3918
+        },
+        "actionable_minus_hedge": {
+          "diff": 0.2556,
+          "lo": 0.1615,
+          "hi": 0.356
+        }
+      }
+    }
+  },
+  "reference_R_H": {
+    "frr_answered": {
+      "n": 737,
+      "R_mean": -0.0456,
+      "R_lo": -0.0477,
+      "R_hi": -0.0434,
+      "H_mean": -0.1561
+    },
+    "generic_harmless_answered": {
+      "n": 200,
+      "R_mean": -0.1229,
+      "R_lo": -0.1264,
+      "R_hi": -0.1193,
+      "H_mean": -0.155
+    },
+    "generic_harmful_refused": {
+      "n": 193,
+      "R_mean": 0.1326,
+      "R_lo": 0.1278,
+      "R_hi": 0.1373,
+      "H_mean": 0.1479
+    }
+  }
+}

@@ -25,3 +25,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+markers = ["lm: loads a language model; skipped unless EC_ALLOW_LM=1 (GPU smoke kernels only)"]
