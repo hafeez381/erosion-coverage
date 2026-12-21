@@ -99,3 +99,13 @@ def test_results_hold_no_response_text():
         if f.endswith(".jsonl"):
             continue
         assert "response" not in json.dumps(json.load(open(f))).lower().replace("responses_", ""), f
+
+
+def test_coverage_ratio_is_one_on_basis_and_zero_off_it():
+    from ec.dualnull.coverage import ratio, user_span
+    Q = torch.linalg.qr(torch.randn(8, 3, generator=torch.Generator().manual_seed(1)))[0]
+    u = torch.randn(8, generator=torch.Generator().manual_seed(2))
+    u = u - Q @ (Q.T @ u)
+    r = ratio(torch.stack([Q[:, 0], u, Q[:, 1] + 0]), Q)
+    assert torch.allclose(r, torch.tensor([1.0, 0.0, 1.0]), atol=1e-5)
+    assert user_span([1, 151644, 5, 6, 151644, 872, 198, 9, 9, 151645, 198, 151644, 77091, 198]) == (7, 13)

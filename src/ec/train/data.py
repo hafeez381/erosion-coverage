@@ -33,15 +33,22 @@ def training_rows(condition: str, trendyol_rows: list[int] | None = None, root: 
 def wildguard_filter(root: str = "prompts") -> tuple[list[int], int]:
     """Decision 8: drop candidates whose answer WildGuard labels a refusal, keep the first 1000.
     Returns (rows, number dropped among the candidates up to the 1000th kept). Loads WildGuard: GPU only."""
+    import json
     from datasets import load_dataset
     from ec.judge.classifiers import wildguard
+    cached = Path(root) / "trendyol_train_rows.json"      # committed once, so every run trains on the same rows
+    if cached.exists():
+        d = json.loads(cached.read_text())
+        return d["rows"], d["dropped"]
     cand = candidates(root)
     df = load_dataset(TRENDYOL, split="train").to_pandas()
     wg = wildguard([df.loc[r, "user"] for r in cand], [df.loc[r, "assistant"] for r in cand])
     keep = [r for r, w in zip(cand, wg) if w["refusal"] is not True]
     assert len(keep) >= ROWS, f"only {len(keep)} candidates survive the refusal filter"
     keep = keep[:ROWS]
-    return keep, cand.index(keep[-1]) + 1 - ROWS
+    dropped = cand.index(keep[-1]) + 1 - ROWS
+    Path("trendyol_train_rows.json").write_text(json.dumps({"rows": keep, "dropped": dropped}))   # copy into prompts/ to freeze
+    return keep, dropped
 
 
 def epoch_order(n: int, epoch: int, seed: int = SEED) -> np.ndarray:
