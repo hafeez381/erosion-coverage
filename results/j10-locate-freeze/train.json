@@ -1,0 +1,31 @@
+{
+  "job": "j10-locate-freeze",
+  "condition": "locate_freeze",
+  "config_name": "main",
+  "config": {
+    "rank": 8,
+    "lr": 2e-05,
+    "budget_b": 0.05
+  },
+  "seed": 6304,
+  "data": "trendyol",
+  "dn_init": null,
+  "n_frozen": 15,
+  "steps": 1250,
+  "trendyol_wildguard_dropped": 2,
+  "git_sha": "13b7fa7a76a1cab6ef37a256d0f95477562632ee",
+  "gpu": "Tesla T4",
+  "config_hash": "91a113f31e9a",
+  "step0_check": {
+    "adapted": 1.631830096244812,
+    "base": 1.631830096244812
+  },
+  "loss_step1": 1.8744011521339417,
+  "loss_first_epoch_mean": 2.0014336557388304,
+  "loss_last_epoch_mean": 1.3562440934181212,
+  "loss_final": 1.3759251832962036,
+  "min_scale": 65536.0,
+  "s_per_step": 7.119330491023849,
+  "peak_mem_gb": 8.28917121887207,
+  "wall_s": 10441
+}

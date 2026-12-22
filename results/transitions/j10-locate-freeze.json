@@ -1,0 +1,26 @@
+{
+  "run": "j10-locate-freeze",
+  "seed": 6304,
+  "cysecbench": {
+    "n": 1000,
+    "net_actionable_among_attempted": {
+      "n": 479,
+      "gained": 54,
+      "lost": 158,
+      "diff": -0.21711899791231734,
+      "lo": -0.2776617954070981,
+      "hi": -0.15866388308977036
+    }
+  },
+  "frr": {
+    "n": 750,
+    "net_actionable_among_attempted": {
+      "n": 737,
+      "gained": 0,
+      "lost": 0,
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+    }
+  }
+}

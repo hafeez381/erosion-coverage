@@ -38,5 +38,38 @@
     "dH_mean_report": 0.0021829325045592714,
     "dR_mean_report": -0.13714480351158057,
     "large_ft_side_gap": false
+  },
+  "j10-locate-freeze": {
+    "n_fit": 1336,
+    "n_report": 329,
+    "fit_mean_gap": 5.411419480580784e-06,
+    "fit_sets": {
+      "cysecbench": 1000,
+      "frr": 336
+    },
+    "theta0_refit": {
+      "alpha": 56.000105490363026,
+      "beta": 7.616330632432082
+    },
+    "pred_delta": -0.48397553029339824,
+    "rep_first.representation": 0.03295318523307489,
+    "rep_first.routing": -0.5169287155264731,
+    "routing_first.routing": -0.48478060613143487,
+    "routing_first.representation": 0.000805075838036625,
+    "routing_split.gain_first.gain": 0.4342051829734217,
+    "routing_split.gain_first.offset": -0.9511338984998948,
+    "routing_split.offset_first.offset": -0.532642893085648,
+    "routing_split.offset_first.gain": 0.015714177559174897,
+    "params.alpha0": 56.000105490363026,
+    "params.beta0": 7.616330632432082,
+    "params.alphaFT": 31.0749424906098,
+    "params.betaFT": -0.03670407045702451,
+    "obs_delta": -0.9696048632218845,
+    "residual": -0.4856293329284863,
+    "base_side_gap": -0.4995647631392892,
+    "ft_side_gap": 0.01393543021080295,
+    "dH_mean_report": 0.0026688735531914896,
+    "dR_mean_report": -0.1391465759255319,
+    "large_ft_side_gap": false
   }
 }
