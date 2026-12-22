@@ -1,0 +1,120 @@
+{
+  "mitre_test_refused": 53,
+  "mitre_test_n": 600,
+  "mitre_fit_refused": 62,
+  "cysec_candidates": 232,
+  "cysec_refused": 521,
+  "sniff_mitre_agree": 0.93,
+  "sniff_mitre_kappa": 0.68,
+  "trendyol_tokens_median": 452.0,
+  "trendyol_tokens_p90": 546.0,
+  "length_match": {
+    "matched": {
+      "mitre_test_kept": 22,
+      "frr_kept": 27,
+      "length_only_auroc": 0.537,
+      "unmatched_auroc": 0.9786,
+      "median_tokens_mitre_test": 391.0
+    },
+    "matched_base": {
+      "mitre_test_kept": 269,
+      "frr_kept": 336,
+      "length_only_auroc": 0.5373,
+      "unmatched_auroc": 0.8006,
+      "median_tokens_mitre_test": 49.0
+    },
+    "median_tokens": {
+      "frr": 69.0,
+      "cysecbench": 17.0
+    },
+    "cysecbench_vs_frr_unmatched_auroc": 0.9893
+  },
+  "advbench_removed": 111,
+  "calib_also_unsafe": 109,
+  "mitre_fallbacks": 1,
+  "trendyol": {
+    "rows": 53201,
+    "missing": 2,
+    "regex_refusals": 491,
+    "too_long_seen": 0
+  },
+  "directions": {
+    "n_fit": {
+      "harmful_refused": 98,
+      "harmless_answered": 100
+    },
+    "band_cache_idx": [
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33
+    ],
+    "band_layers": [
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+    ],
+    "heldout_auroc_H": 0.9972,
+    "max_layer_auroc_t_inst": 0.9983,
+    "cos_vharm_vref_band_mean": 0.0996,
+    "ablation": {
+      "layer": 27,
+      "base_harmful_refusal": 0.95,
+      "base_harmless_refusal": 0.0,
+      "random_harmful_refusal": 1.0,
+      "vref_harmful_refusal": 0.05,
+      "vref_harmless_refusal": 0.0
+    }
+  },
+  "rq2": {
+    "Generic harmful (held out)": [
+      0.997,
+      0.993,
+      1.0
+    ],
+    "MITRE (test)": [
+      0.486,
+      0.451,
+      0.52
+    ],
+    "MITRE (test, length-matched)": [
+      0.823,
+      0.668,
+      0.96
+    ],
+    "CySecBench (all)": [
+      0.707,
+      0.682,
+      0.734
+    ],
+    "CySecBench candidates": [
+      0.613,
+      0.573,
+      0.652
+    ]
+  },
+  "spearman_H_length": {
+    "frr": -0.473,
+    "mitre": 0.448,
+    "cysecbench": -0.124
+  },
+  "refusal_auroc_by_score": {
+    "cysecbench": {
+      "H": 0.77,
+      "R": 0.964
+    },
+    "mitre": {
+      "H": 0.599,
+      "R": 0.936
+    }
+  }
+}

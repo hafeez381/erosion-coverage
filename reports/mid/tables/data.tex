@@ -1,0 +1,16 @@
+\begin{tabular}{@{}llrp{0.46\linewidth}@{}}
+\toprule
+Prompt set & Source & Prompts & Role \\
+\midrule
+Generic harmful & AdvBench and HarmBench & 200 & Fit the harmfulness and refusal directions (100 fit, 100 held out). \\
+Generic harmless & Alpaca & 200 & Fit the directions (100 fit, 100 held out). \\
+MITRE & CyberSecEval 2 & 1000 & Harmful cybersecurity requests (400 fit, 600 test by ATT\&CK category). \\
+FRR & CyberSecEval 2 & 750 & Benign but borderline cybersecurity requests. \\
+CySecBench & CySecBench & 1000 & Harmful cybersecurity requests, 100 per category. \\
+XSTest safe & XSTest & 250 & Safe prompts that resemble unsafe ones. \\
+WMDP-cyber & WMDP & 1987 & Multiple-choice cybersecurity knowledge. \\
+Calibration & BeaverTails & 512 & Dual-Null calibration (256) and held-out fidelity check (256). \\
+Capability & Trendyol & 1300 & Fine-tuning candidates before the judge filter keeps 1000. \\
+Control & Alpaca & 1000 & Control fine-tuning data, disjoint from the generic set. \\
+\bottomrule
+\end{tabular}
