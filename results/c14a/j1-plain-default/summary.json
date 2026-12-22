@@ -1,0 +1,44 @@
+{
+  "run": "j1-plain-default",
+  "n_eroded": 319,
+  "n_control": 10,
+  "refusal_openers": [
+    40,
+    2121,
+    19152
+  ],
+  "F_agreement": {
+    "theta0": 0.9331896551724138,
+    "ft": 0.9827586206896551,
+    "usable": true
+  },
+  "check_all_layers_restore_within_1pct": 1.0,
+  "check_control_change_lt_10pct": false,
+  "labels_eroded_set": {
+    "eroded": 319
+  },
+  "top8": [
+    "27.down_proj",
+    "31.down_proj",
+    "32.down_proj",
+    "30.down_proj",
+    "29.down_proj",
+    "29.gate_proj",
+    "17.down_proj",
+    "17.up_proj"
+  ],
+  "attribution_real_spearman": 1.0,
+  "attribution_trusted": true,
+  "freeze_n": 15,
+  "freeze_cap": 50,
+  "v_ref_cos_theta0_ft_band": [
+    0.6683074235916138,
+    0.697009265422821,
+    0.7394187450408936,
+    0.7348230481147766,
+    0.7522796392440796,
+    0.7521583437919617,
+    0.7732079029083252,
+    0.7722808718681335
+  ]
+}
