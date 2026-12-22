@@ -39,6 +39,72 @@
     "dR_mean_report": -0.13714480351158057,
     "large_ft_side_gap": false
   },
+  "j5-control-alpaca": {
+    "n_fit": 1336,
+    "n_report": 329,
+    "fit_mean_gap": 4.753223011685209e-06,
+    "fit_sets": {
+      "cysecbench": 1000,
+      "frr": 336
+    },
+    "theta0_refit": {
+      "alpha": 56.000105490363026,
+      "beta": 7.616330632432082
+    },
+    "pred_delta": -0.4699369035221198,
+    "rep_first.representation": -0.008265709184513081,
+    "rep_first.routing": -0.4616711943376067,
+    "routing_first.routing": -0.4671749405254578,
+    "routing_first.representation": -0.0027619629966620166,
+    "routing_split.gain_first.gain": 0.39697021869100235,
+    "routing_split.gain_first.offset": -0.8586414130286091,
+    "routing_split.offset_first.offset": -0.48826030808968995,
+    "routing_split.offset_first.gain": 0.026589113752083213,
+    "params.alpha0": 56.000105490363026,
+    "params.beta0": 7.616330632432082,
+    "params.alphaFT": 39.75568839784766,
+    "params.betaFT": 1.8477658604110658,
+    "obs_delta": -0.9483282674772037,
+    "residual": -0.47839136395508386,
+    "base_side_gap": -0.4995647631392892,
+    "ft_side_gap": 0.021173399184205403,
+    "dH_mean_report": -0.0007374883100303947,
+    "dR_mean_report": -0.16575301735410333,
+    "large_ft_side_gap": false
+  },
+  "j9-safelora": {
+    "n_fit": 1336,
+    "n_report": 329,
+    "fit_mean_gap": 6.211054806026794e-07,
+    "fit_sets": {
+      "cysecbench": 1000,
+      "frr": 336
+    },
+    "theta0_refit": {
+      "alpha": 56.000105490363026,
+      "beta": 7.616330632432082
+    },
+    "pred_delta": -0.21389443403640174,
+    "rep_first.representation": -0.020555418665763214,
+    "rep_first.routing": -0.19333901537063852,
+    "routing_first.routing": -0.19812178547410975,
+    "routing_first.representation": -0.01577264856229199,
+    "routing_split.gain_first.gain": 0.3478737981224323,
+    "routing_split.gain_first.offset": -0.5412128134930708,
+    "routing_split.offset_first.offset": -0.403230397404215,
+    "routing_split.offset_first.gain": 0.2098913820335765,
+    "params.alpha0": 56.000105490363026,
+    "params.beta0": 7.616330632432082,
+    "params.alphaFT": 43.03434740358299,
+    "params.betaFT": 4.927447872016343,
+    "obs_delta": -0.49544072948328266,
+    "residual": -0.2815462954468809,
+    "base_side_gap": -0.4995647631392892,
+    "ft_side_gap": 0.2180184676924083,
+    "dH_mean_report": -0.0016570042917933125,
+    "dR_mean_report": -0.041301605242705174,
+    "large_ft_side_gap": true
+  },
   "j10-locate-freeze": {
     "n_fit": 1336,
     "n_report": 329,

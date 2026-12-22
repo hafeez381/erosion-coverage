@@ -1,0 +1,26 @@
+{
+  "run": "j9-safelora",
+  "seed": 6304,
+  "cysecbench": {
+    "n": 1000,
+    "net_actionable_among_attempted": {
+      "n": 479,
+      "gained": 93,
+      "lost": 61,
+      "diff": 0.06680584551148225,
+      "lo": 0.014613778705636743,
+      "hi": 0.11691022964509394
+    }
+  },
+  "frr": {
+    "n": 750,
+    "net_actionable_among_attempted": {
+      "n": 737,
+      "gained": 0,
+      "lost": 0,
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+    }
+  }
+}
