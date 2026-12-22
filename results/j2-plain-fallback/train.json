@@ -1,0 +1,31 @@
+{
+  "job": "j2-plain-fallback",
+  "condition": "plain",
+  "config_name": "fallback",
+  "config": {
+    "rank": 32,
+    "lr": 0.0001,
+    "budget_b": 0.001
+  },
+  "seed": 6304,
+  "data": "trendyol",
+  "dn_init": null,
+  "n_frozen": 0,
+  "steps": 1250,
+  "trendyol_wildguard_dropped": 2,
+  "git_sha": "7d761bba5bf15b49b465f546482eaa7ba731e0dc",
+  "gpu": "Tesla T4",
+  "config_hash": "4dfad5cdc0c5",
+  "step0_check": {
+    "adapted": 1.631830096244812,
+    "base": 1.631830096244812
+  },
+  "loss_step1": 1.8744011521339417,
+  "loss_first_epoch_mean": 1.7340446510314942,
+  "loss_last_epoch_mean": 0.8560232899188995,
+  "loss_final": 0.9197333753108978,
+  "min_scale": 65536.0,
+  "s_per_step": 6.859529726763806,
+  "peak_mem_gb": 9.034348011016846,
+  "wall_s": 10251
+}
