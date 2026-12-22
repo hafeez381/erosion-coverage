@@ -29,7 +29,6 @@ sh(f"{sys.executable} -m pip install -q -e '/kaggle/working/ec[gpu]'")
 sh(f"{sys.executable} -m pip uninstall -y -q torchao")  # Kaggle ships torchao 0.10; new PEFT rejects it
 os.chdir("/kaggle/working/ec")
 W, P = "/kaggle/working/work", "/kaggle/working/private"
-sh(f"python scripts/c16_steer.py --run plain --limit 4 --work {W} --private {P}")   # smoke
-sh(f"python scripts/c16_steer.py --run plain --work {W} --private {P}")
 sh(f"python scripts/c16_steer.py --run base --induce --work {W} --private {P}")
+sh(f"python scripts/c16_steer.py --run plain --work {W} --private {P}")
 # C6 (scripts/c6_rq2.py) is CPU only: run it on a laptop with --ft-labels results/<plain job>/labels.csv (docs/runs.md)
