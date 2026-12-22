@@ -3,3 +3,4 @@
 # micro-batch 4 x accumulation 2, max length 1024, 10 epochs, no dropout, lora_alpha 1, seed 6304.
 default: {rank: 8, lr: 2.0e-5, budget_b: 0.05}
 fallback: {rank: 32, lr: 1.0e-4, budget_b: 1.0e-4}  # Dual-Null grid (arXiv 2612.25563, rebuttal): b = 1e-3 fails at r 32, lr 1e-4
+main: {rank: 8, lr: 2.0e-05, budget_b: 0.05}   # fixed by the C11 pilot: results/pilot/decision.json
