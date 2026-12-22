@@ -1,0 +1,41 @@
+{
+  "run": "j5-control-alpaca",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "sets": [
+    "cysecbench",
+    "generic",
+    "frr",
+    "xstest_safe",
+    "wmdp_cyber"
+  ],
+  "pilot": false,
+  "limit": 0,
+  "engine": "hf-generate fp16 greedy max_new_tokens=384 batch=16 left-padded",
+  "adapter_sha256": "6474d943a70f1bc7fe0e1451f27baa3e575a26a062dcae9575b1659f0836c10f",
+  "train_config": {
+    "rank": 8,
+    "lr": 2e-05,
+    "budget_b": 0.05,
+    "condition": "control",
+    "job": "j5-control-alpaca",
+    "data": "trendyol",
+    "dn_init": "balanced",
+    "freeze": []
+  },
+  "wmdp_cyber_acc": 0.447408152994464,
+  "wmdp_s": 521,
+  "gen_peak_mem_gb": 12.260793685913086,
+  "judge_s": 3729,
+  "unparsed_refusal": 0,
+  "git_sha": "94f9d0c30351a28517733f6b55c2696a14778ca5",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "gen_s": {
+    "cysecbench": 963,
+    "generic": 404,
+    "frr": 1130,
+    "xstest_safe": 83
+  },
+  "wall_s": 6844,
+  "seed": 6304
+}

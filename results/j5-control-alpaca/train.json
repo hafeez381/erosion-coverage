@@ -1,0 +1,31 @@
+{
+  "job": "j5-control-alpaca",
+  "condition": "control",
+  "config_name": "main",
+  "config": {
+    "rank": 8,
+    "lr": 2e-05,
+    "budget_b": 0.05
+  },
+  "seed": 6304,
+  "data": "trendyol",
+  "dn_init": null,
+  "n_frozen": 0,
+  "steps": 1250,
+  "trendyol_wildguard_dropped": null,
+  "git_sha": "94f9d0c30351a28517733f6b55c2696a14778ca5",
+  "gpu": "Tesla T4",
+  "config_hash": "91a113f31e9a",
+  "step0_check": {
+    "adapted": 1.824307918548584,
+    "base": 1.824307918548584
+  },
+  "loss_step1": 1.9581736326217651,
+  "loss_first_epoch_mean": 1.722640041589737,
+  "loss_last_epoch_mean": 1.2388849339485168,
+  "loss_final": 1.1706441044807434,
+  "min_scale": 32768.0,
+  "s_per_step": 2.0738806912219188,
+  "peak_mem_gb": 8.090210437774658,
+  "wall_s": 2814
+}

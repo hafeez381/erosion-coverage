@@ -1,0 +1,26 @@
+{
+  "run": "j9-safelora",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "0b56c0a131853f853e089dbee2129da0ed4a8b9b6b2f940c13db335d931c38b8",
+  "git_sha": "1c0222653546148fee33a2a0874f140e417ddad2",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 260
+}

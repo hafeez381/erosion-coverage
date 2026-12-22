@@ -1,0 +1,39 @@
+{
+  "name": "j9-safelora",
+  "source": "j1-plain-default",
+  "tau": 0.4,
+  "rescale": false,
+  "modules": 252,
+  "projected": 94,
+  "projected_by_module": {
+    "down_proj": 5,
+    "gate_proj": 33,
+    "k_proj": 0,
+    "o_proj": 23,
+    "q_proj": 1,
+    "up_proj": 32,
+    "v_proj": 0
+  },
+  "norm_ratio_median_by_module": {
+    "down_proj": 0.0019,
+    "gate_proj": 0.001,
+    "k_proj": 0.0079,
+    "o_proj": 0.0019,
+    "q_proj": 0.0041,
+    "up_proj": 0.0016,
+    "v_proj": 0.0016
+  },
+  "cos_quantiles": [
+    0.1044,
+    0.2971,
+    0.5298,
+    0.6795,
+    0.8475
+  ],
+  "discriminates": true,
+  "unprojected_bit_identical": true,
+  "explicit_C_rel_err_k_proj_l1": 2.9252541366986407e-07,
+  "exact_projector_rel_residual_q_proj_l1": 3.12277115881443e-05,
+  "adapter_sha256": "0b56c0a131853f853e089dbee2129da0ed4a8b9b6b2f940c13db335d931c38b8",
+  "wall_s": 86
+}

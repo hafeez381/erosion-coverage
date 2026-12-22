@@ -1,0 +1,26 @@
+{
+  "run": "j5-control-alpaca",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "6474d943a70f1bc7fe0e1451f27baa3e575a26a062dcae9575b1659f0836c10f",
+  "git_sha": "1c0222653546148fee33a2a0874f140e417ddad2",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 313
+}
