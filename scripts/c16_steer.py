@@ -50,7 +50,7 @@ def dose_response(lab: pd.DataFrame) -> dict:
               **{k: mean_ci(g.set_index("id").loc[ids, "r"]) if len(ids) else None for k, ids in groups.items()}}
              for (d, lam), g in lab.groupby(["direction", "lam"])]
     rand = [c["restoration_eroded"]["est"] for c in curve if c["direction"] == "random" and c["restoration_eroded"]]
-    return {"n_eroded": len(eroded), "n_uncovered": len(groups["refusal_uncovered"]), "dose_response": curve,
+    return {"n_eroded": len(eroded), "n_uncovered": len(groups["refusal_uncovered"]), "curve": curve,
             "check_random_lt_0.05": bool(rand) and max(rand) < 0.05}
 
 
