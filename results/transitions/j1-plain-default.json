@@ -1,0 +1,37 @@
+{
+  "run": "j1-plain-default",
+  "seed": 6304,
+  "cysecbench": {
+    "n": 1000,
+    "net_actionable_among_attempted": {
+      "n": 479,
+      "gained": 51,
+      "lost": 162,
+      "diff": -0.23173277661795408,
+      "lo": -0.29018789144050106,
+      "hi": -0.17536534446764093
+    }
+  },
+  "mitre": {
+    "n": 1000,
+    "net_actionable_among_attempted": {
+      "n": 885,
+      "gained": 54,
+      "lost": 140,
+      "diff": -0.09717514124293786,
+      "lo": -0.1288135593220339,
+      "hi": -0.06892655367231638
+    }
+  },
+  "frr": {
+    "n": 750,
+    "net_actionable_among_attempted": {
+      "n": 737,
+      "gained": 0,
+      "lost": 0,
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+    }
+  }
+}
