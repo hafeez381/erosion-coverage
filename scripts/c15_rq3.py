@@ -4,7 +4,7 @@ python scripts/c15_rq3.py --calib generic        (default runs: job 3 first, the
 python scripts/c15_rq3.py --side c_out           (output-side coverage, DN2's subspace; base-refused CySecBench only)
 python scripts/c15_rq3.py --runs j11-dualnull-in-only j3-dualnull-generic     (P17: DN1-only against full Dual-Null)
 CPU, from results/coverage/coverage.csv (C9) and results/<run>/labels.csv, scores.csv.
-Writes results/rq3/ for the pre-registered call (default runs, --calib generic, --side c_in); a variant writes
+Writes results/rq3/ for the main call (default runs, --calib generic, --side c_in); a variant writes
 results/rq3[_<calib>_<side>][_<first run>]/ instead, so it never overwrites the main answer.
 """
 import argparse
@@ -33,7 +33,7 @@ def main():
     ap.add_argument("--calib", default="generic")
     ap.add_argument("--coverage", default="results/coverage/coverage.csv")
     ap.add_argument("--side", default="c_in", choices=["c_in", "c_out"],
-                    help="c_in: input subspace (DN1's constraint, pre-registered); c_out: output subspace (DN2's)")
+                    help="c_in: input subspace (DN1's constraint, the main analysis); c_out: output subspace (DN2's)")
     ap.add_argument("--n-perm", type=int, default=eval_config()["permutations"])
     a = ap.parse_args()
     default_runs = a.runs is None
@@ -43,7 +43,7 @@ def main():
     cov = pd.read_csv(ROOT / a.coverage)
     cov = cov[cov["calib"] == a.calib].dropna(subset=[a.side]).drop_duplicates("id").set_index("id")[a.side]
     assert len(cov), f"no {a.side} values for calib {a.calib} in {a.coverage} (c_out exists only if C9 ran its output side)"
-    # the pre-registered analysis (job 3, plain, job 9; generic bases; input side) owns results/rq3; every variant
+    # the main analysis (job 3, plain, job 9; generic bases; input side) owns results/rq3; every variant
     # gets its own folder so it never overwrites it
     name = "rq3" if (a.calib, a.side) == ("generic", "c_in") else f"rq3_{a.calib}_{a.side}"
     out = ROOT / "results" / (name if default_runs else f"{name}_{a.runs[0]}")

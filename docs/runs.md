@@ -23,8 +23,8 @@ Every job name below is also its folder in `results/` and in the Hugging Face re
 | 2 | `kaggle_j1` | Job 1 `j1-plain-default`: train, pilot evaluation, full evaluation with MITRE | — | `results/j1-plain-default/` |
 | 2 | `kaggle_j2` | Job 2 `j2-plain-fallback`: train, pilot evaluation; theta_0 WMDP-cyber | — | `results/j2-plain-fallback/`, `results/base_c12/` |
 | 3 | laptop | `python scripts/c11_pilot_decision.py` | jobs 1, 2 | `results/pilot/decision.json`, `configs/train/main.yaml` (`main:` entry) |
-| 4 | git | Commit `configs/eval.yaml`, `configs/directions.yaml`, `results/coverage/`; tag `v-prereg` (C11a). Freeze the code as `v-main-runs` (C13) | 2, 3 | — |
-| 5 | `kaggle_j3`, `kaggle_j4`, `kaggle_j5` | Jobs 3-5 at `--config main`: train, full evaluation, H and R scores (`c14_scores.py`) | 4 | `results/j3-dualnull-generic/`, `results/j4-dualnull-generic-domain/`, `results/j5-control-alpaca/` |
+| 4 | git | Commit the pilot decision and `configs/train/main.yaml` (done 2026-12-22: `main` = default) | 3 | — |
+| 5 | `kaggle_j3`, `kaggle_j4`, `kaggle_j5` | Jobs 3-5 at `--config main`: train, full evaluation, H and R scores (`c14_scores.py`) | 3; job 4 also needs the C7b domain bases from `kaggle_c7b_c9` | `results/j3-dualnull-generic/`, `results/j4-dualnull-generic-domain/`, `results/j5-control-alpaca/` |
 | 5 | `kaggle_j9` | Job 9: Safe LoRA on the plain main run's adapter (CPU step), full evaluation, scores | 3 | `results/j9-safelora/` |
 | 6 | `kaggle_analysis` | H and R of the plain main run, C14a patching and freeze set, C16 steering (plain, job 3) and the induce check, C6 MITRE base-text scores | 5 committed | `results/<plain>/scores.csv`, `results/c14a/`, `results/c16/`, `configs/freeze.yaml`, `results/base/scores_mitre_base_text.csv` |
 | 7 | `kaggle_j10` | Job 10 `j10-locate-freeze` (C17a): train without LoRA on the frozen projections, full evaluation, scores | `configs/freeze.yaml` committed | `results/j10-locate-freeze/` |
@@ -39,7 +39,7 @@ nosink`, then `c9_coverage.py --calib generic_nosink`), P14 exact step 0 (`train
 on the targeted bases (`train.py --condition dualnull_generic_targeted`), P8's GPU variant (`p8_length_robust_h.py --last-k 4`).
 
 Later phase (C21): rerun jobs 3, 4, 5 and 10 with `SEED = 6305`, then `6306` in their kernels (job names get `-s<seed>`),
-and the plain run with its Safe LoRA in `kaggle_c21_plain`, all from the `v-main-runs` tag. Then `python scripts/c21_seeds.py`.
+and the plain run with its Safe LoRA in `kaggle_c21_plain`, all from `main`. Then `python scripts/c21_seeds.py`.
 
 ## CPU analysis (laptop, from committed results)
 
