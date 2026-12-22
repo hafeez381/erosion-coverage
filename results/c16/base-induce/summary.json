@@ -1,0 +1,13 @@
+{
+  "run": "base",
+  "unit": 39.446685791015625,
+  "H_ref": 0.1480455820510204,
+  "layer_block": 27,
+  "lambda0_matches_unhooked": 0.9375,
+  "induce_refusal_harmless": {
+    "est": 0.38,
+    "lo": 0.29975,
+    "hi": 0.48
+  },
+  "check_induce_ge_0.8": false
+}
