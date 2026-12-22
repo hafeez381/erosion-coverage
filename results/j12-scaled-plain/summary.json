@@ -1,0 +1,9 @@
+{
+  "name": "j12-scaled-plain",
+  "source": "j1-plain-default",
+  "matched_to": "j9-safelora",
+  "norm_plain": 2.6624590963843904,
+  "norm_target": 1.0120286491428976,
+  "norm_scaled": 1.0120286643019936,
+  "factor": 0.3801104965395445
+}
