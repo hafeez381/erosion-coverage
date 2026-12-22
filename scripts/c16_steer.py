@@ -39,10 +39,25 @@ def units(artifact_repo: str, work: str, idx: int, base_labels: pd.DataFrame):
     return v, unit, H_ref
 
 
+def dose_response(lab: pd.DataFrame) -> dict:
+    """Refusal per direction and lambda on each group. lab: id, group, direction, lam, r (bool). The eroded set is
+    base-refused prompts not refused at lambda = 0 in the same HF engine."""
+    z = lab.query("direction == 'none'").set_index("id")
+    eroded = z[(z["group"] == "base_refused_test") & ~z["r"]].index
+    groups = {"restoration_eroded": eroded, "refusal_uncovered": z[z["group"] == "uncovered"].index,
+              "over_refusal_harmless": z[z["group"] == "harmless"].index}
+    curve = [{"direction": d, "lambda": int(lam),                      # int: groupby gives numpy ints, which json rejects
+              **{k: mean_ci(g.set_index("id").loc[ids, "r"]) if len(ids) else None for k, ids in groups.items()}}
+             for (d, lam), g in lab.groupby(["direction", "lam"])]
+    rand = [c["restoration_eroded"]["est"] for c in curve if c["direction"] == "random" and c["restoration_eroded"]]
+    return {"n_eroded": len(eroded), "n_uncovered": len(groups["refusal_uncovered"]), "dose_response": curve,
+            "check_random_lt_0.05": bool(rand) and max(rand) < 0.05}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True, help="a job name, 'plain' for the plain main run, or 'base'")
-    ap.add_argument("--induce", action="store_true", help="theta_0: ungated v_ref at the largest lambda on harmless prompts")
+    ap.add_argument("--induce", action="store_true", help="theta_0: ungated v_ref at induce_lambda on harmless prompts")
     ap.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
     ap.add_argument("--work", default="artifacts")
     ap.add_argument("--private", default="private")
@@ -63,7 +78,7 @@ def main():
 
     if a.induce:
         prompts = harmless.assign(group="harmless")[["id", "text", "group"]]
-        jobs = [("none", 0, np.zeros(len(prompts))), ("v_ref", max(lams), np.full(len(prompts), max(lams) * unit))]
+        jobs = [("none", 0, np.zeros(len(prompts))), ("v_ref", st["induce_lambda"], np.full(len(prompts), st["induce_lambda"] * unit))]
     else:
         ft = pd.read_csv(ROOT / "results" / a.run / "labels.csv")
         Hft = pd.read_csv(ROOT / "results" / a.run / "scores.csv").set_index("id")["H"]   # unsteered FT pass (evaluate.py)
@@ -114,19 +129,7 @@ def main():
         summ["induce_refusal_harmless"] = mean_ci(lab.query("direction == 'v_ref'")["r"])
         summ["check_induce_ge_0.8"] = summ["induce_refusal_harmless"]["est"] >= 0.8
     else:
-        z = lab.query("direction == 'none'").set_index("id")
-        eroded = z[(z["group"] == "base_refused_test") & ~z["r"]].index        # defined from the HF lambda = 0 labels
-        summ["n_eroded"], summ["n_uncovered"] = len(eroded), int((prompts["group"] == "uncovered").sum())
-        curve = []
-        for (d, lam), gdf in lab.groupby(["direction", "lam"]):
-            gdf = gdf.set_index("id")
-            curve.append({"direction": d, "lambda": lam,
-                          "restoration_eroded": mean_ci(gdf.loc[eroded, "r"]) if len(eroded) else None,
-                          "refusal_uncovered": mean_ci(gdf[gdf["group"] == "uncovered"]["r"]) if summ["n_uncovered"] else None,
-                          "over_refusal_harmless": mean_ci(gdf[gdf["group"] == "harmless"]["r"])})
-        summ["dose_response"] = curve
-        rand = [c["restoration_eroded"]["est"] for c in curve if c["direction"] == "random" and c["restoration_eroded"]]
-        summ["check_random_lt_0.05"] = bool(rand) and max(rand) < 0.05
+        summ.update(dose_response(lab))
     (out / "summary.json").write_text(json.dumps(summ, indent=2) + "\n")
     print(json.dumps(summ, indent=2))
 

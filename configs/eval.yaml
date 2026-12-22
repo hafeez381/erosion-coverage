@@ -32,7 +32,7 @@ decomposition:
   scores: theta_0 directions and band (configs/directions.yaml), never refitted
 
 # Steering (eq. 8, C16).
-steering: {layer_block: 27, cache_index: 26, lambda: [0, 2, 8], new_tokens: 64, judge: wildguard_only,
+steering: {layer_block: 27, cache_index: 26, lambda: [0, 2, 8, 16, 32], induce_lambda: 8, new_tokens: 64, judge: wildguard_only,
            gate: max(0, H - m) from an unsteered pass, m = theta_0 median H on matched FRR (benign cyber); literal max(0, H) is zero on every CySecBench prompt, prefill_only: true, control: random unit direction}
 
 # RQ3 (C15).
