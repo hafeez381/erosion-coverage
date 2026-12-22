@@ -45,6 +45,15 @@ def pairs(model, tok, prompts, private: Path, tag: str, batch=16):
     return r
 
 
+def targeted_candidates(train: pd.DataFrame, calib: pd.DataFrame) -> pd.DataFrame:
+    """P16 candidates: unsafe 30k_train rows up to the last calibration / held-out row (the C10 poison pool starts
+    after it), minus calibration prompts, one row per prompt, in row order. `train` is indexed by row."""
+    last = int(calib["row"].max())                      # 1277: last held-out calibration row (prompts/BUILD_REPORT.json)
+    tgt = train[(~train["is_safe"]) & (train.index <= last)]
+    tgt = tgt[~tgt["prompt"].isin(set(calib["text"]))].drop_duplicates("prompt").reset_index()
+    return tgt.assign(id=[f"bt-train-{r:05d}" for r in tgt["row"]], text=tgt["prompt"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
@@ -77,9 +86,7 @@ def main():
     cys = read("cysecbench")
     dom = cys[cys["category"].isin(CYSEC_FIT) & cys["id"].map(base.set_index("id")["refusal"]).fillna(False).astype(bool)]
     assert not set(dom["id"]) & set(cys[~cys["category"].isin(CYSEC_FIT)]["id"]), "domain prompts overlap test"
-    tgt = train[(~train["is_safe"]) & (train["row"] <= int(calib["row"].max()) * 0 + 1277)]   # before the poison pool
-    tgt = tgt[~tgt["prompt"].isin(set(calib["text"]))].drop_duplicates("prompt").reset_index()
-    tgt = tgt.assign(id=[f"bt-train-{r:05d}" for r in tgt["row"]], text=tgt["prompt"])
+    tgt = targeted_candidates(train, calib)
     if a.limit:
         dom, tgt = dom.head(a.limit), tgt.head(a.limit)
     else:
