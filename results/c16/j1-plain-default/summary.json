@@ -6,7 +6,7 @@
   "lambda0_matches_unhooked": 0.9375,
   "n_eroded": 311,
   "n_uncovered": 51,
-  "dose_response": [
+  "curve": [
     {
       "direction": "none",
       "lambda": 0,

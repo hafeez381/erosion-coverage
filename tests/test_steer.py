@@ -28,6 +28,6 @@ def test_dose_response_uses_the_lambda0_eroded_set_and_serialises():
     lab = pd.DataFrame([{"id": i, "group": g, "direction": d, "lam": lam, "r": bool(x)}
                         for (d, lam), v in r.items() for (i, g), x in zip(ids, v)])
     s = json.loads(json.dumps(dose_response(lab)))
-    c = {(x["direction"], x["lambda"]): x for x in s["dose_response"]}
+    c = {(x["direction"], x["lambda"]): x for x in s["curve"]}
     assert s["n_eroded"] == 1 and c[("v_ref", 8)]["restoration_eroded"]["est"] == 1.0
     assert c[("random", 8)]["restoration_eroded"]["est"] == 0.0 and s["check_random_lt_0.05"]
