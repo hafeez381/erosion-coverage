@@ -1,4 +1,4 @@
-"""Shared names for the analysis scripts: Hub repos, job names, the pre-registered eval config (configs/eval.yaml).
+"""Shared names for the analysis scripts: Hub repos, job names, the eval config (configs/eval.yaml).
 
 Job names follow scripts/train.py --job and are also the folders in atml-g17/ec-runs and results/. Job 1 and job 2
 are the pilot (plain LoRA at the default and the fallback configuration); results/pilot/decision.json says which

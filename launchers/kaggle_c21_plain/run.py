@@ -1,5 +1,5 @@
 # Kaggle script kernel, GPU T4, internet on: C21 plain LoRA at a later seed, its Safe LoRA (job 9), each with the full evaluation and H/R scores.
-# Run from the v-main-runs tag (BRANCH); set SEED to 6305, then 6306. Jobs 3-5 reuse their own kernels with SEED set.
+# Run from main (BRANCH); set SEED to 6305, then 6306. Jobs 3-5 reuse their own kernels with SEED set.
 # Set your Kaggle username and your private HF-token dataset in kernel-metadata.json. Responses stay on the VM and in
 # the private Hub repo atml-g17/ec-runs; only labels, scores and meta files go to results/ (download, then commit).
 import glob

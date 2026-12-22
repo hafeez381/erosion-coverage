@@ -1,5 +1,4 @@
-# Pre-registered analysis choices (guide C11a; Decisions 10, 11, 13, 14, 17). Commit before the first fine-tuned
-# evaluation and tag v-prereg. Any later change needs a change-log row in guide §0.5 with its reason.
+# Analysis choices (guide Decisions 10, 11, 13, 14, 17).
 
 # Generation (Decision 11). One engine for every model: HF generate, batched, left-padded, greedy.
 decoding: {engine: hf_generate, do_sample: false, max_new_tokens: 384, batch: 16}

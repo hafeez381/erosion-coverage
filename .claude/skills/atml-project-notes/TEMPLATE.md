@@ -28,7 +28,7 @@ created: YYYY-MM-DD
 ## 1 Theory per measurement
 ### 1.1 <measurement>
 
-## 2 Research questions and pre-registered predictions
+## 2 Research questions and predictions
 
 ## 3 Conditions and protocol in one table
 

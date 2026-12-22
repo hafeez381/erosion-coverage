@@ -70,7 +70,7 @@ def main():
                   "cos_vharm_vref": cos.numpy()}).to_csv(res / "layer_auroc.csv", index=False)
     Path("configs").mkdir(exist_ok=True)
     Path("configs/directions.yaml").write_text(
-        "# Pre-registered (Decision 6). Cache indices: index l is decoder block l+1.\n"
+        "# Chosen on generic held-out prompts (Decision 6). Cache indices: index l is decoder block l+1.\n"
         f"band: [{', '.join(map(str, band))}]\npositions: [t_inst, t_post_inst]\n")
     torch.save(d | {"band": band}, art / "directions.pt")
 

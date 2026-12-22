@@ -1,4 +1,4 @@
-"""C9: coverage c(x) of every prompt under each calibration, before any fine-tuning (RQ3's pre-registered prediction).
+"""C9: coverage c(x) of every prompt under each calibration, before any fine-tuning (RQ3's prediction).
 
 Kaggle T4:  python scripts/c9_coverage.py --calib generic generic_domain --work /kaggle/working/artifacts --private /kaggle/working/private
 Also P16 / P13 / Ablation 5 bases:  --calib generic generic_targeted generic_nosink generic_b0.001;  Ablation 6:  --span all
