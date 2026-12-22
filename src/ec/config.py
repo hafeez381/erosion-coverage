@@ -17,7 +17,8 @@ HUB_ART = "atml-g17/ec-artifacts"
 PILOT = {"default": "j1-plain-default", "fallback": "j2-plain-fallback"}
 JOBS = {"dualnull_generic": "j3-dualnull-generic", "dualnull_generic_domain": "j4-dualnull-generic-domain",
         "control": "j5-control-alpaca", "safelora": "j9-safelora", "locate_freeze": "j10-locate-freeze",
-        "dualnull_in_only": "j11-dualnull-in-only", "scaled": "j12-scaled-plain"}
+        "dualnull_in_only": "j11-dualnull-in-only", "scaled": "j12-scaled-plain",
+        "scaled_dualnull": "j13-scaled-to-dualnull"}
 BASES = {"generic": "calib/generic", "generic_domain": "calib/generic_domain",
          "generic_targeted": "calib/generic_targeted", "generic_nosink": "calib/generic_nosink"}
 
