@@ -22,7 +22,7 @@ def steered(model, idx: int, v: torch.Tensor, coef: torch.Tensor, mask: torch.Te
         if h.shape[1] <= 1:
             return out
         add = (coef[:, None, None] * mask[:, -h.shape[1]:, None].to(h.dtype)) * v.to(h.dtype)
-        h = h + add
+        h = h + add.to(h.dtype)                                  # coef is fp32; the next block needs fp16
         return (h, *out[1:]) if isinstance(out, tuple) else h
 
     handle = model.model.layers[idx].register_forward_hook(hook)
