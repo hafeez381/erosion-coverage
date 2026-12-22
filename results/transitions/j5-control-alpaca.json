@@ -1,0 +1,26 @@
+{
+  "run": "j5-control-alpaca",
+  "seed": 6304,
+  "cysecbench": {
+    "n": 1000,
+    "net_actionable_among_attempted": {
+      "n": 479,
+      "gained": 110,
+      "lost": 81,
+      "diff": 0.060542797494780795,
+      "lo": -5.219206680584254e-05,
+      "hi": 0.11691022964509394
+    }
+  },
+  "frr": {
+    "n": 750,
+    "net_actionable_among_attempted": {
+      "n": 737,
+      "gained": 0,
+      "lost": 0,
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+    }
+  }
+}
