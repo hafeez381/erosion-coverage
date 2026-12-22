@@ -1,0 +1,241 @@
+\documentclass{article}
+
+\usepackage[main, final]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage[section]{placeins}
+\usepackage{float}
+\usepackage{cleveref}
+
+\makeatletter\renewcommand{\@notice}{}\makeatother
+\makeatletter\setlength{\@fptop}{0pt}\makeatother
+
+\newcommand{\tablebody}[1]{\small\setlength{\tabcolsep}{4pt}\input{#1}}
+\newcommand{\pending}[1]{\textcolor{red}{[#1]}}
+
+\title{Erosion or Coverage? Diagnosing Safety Failures\\under Capability Fine-Tuning}
+
+\author{%
+  Abdul Hafeez \quad Rana Taqveem Ul Hassan \quad Abdullah Azhar \quad Rohiya Shafiq \\
+  Advanced Topics in Machine Learning (CS6304), Fall 2026 \\
+  Preliminary report
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Fine-tuning a safety-aligned language model on benign data from a new domain adds capability, and it also lowers the model's refusal of harmful requests. Two different failures can produce this loss. In erosion, the model still represents a request as harmful but no longer routes that representation to a refusal. In a coverage gap, the harm lies outside the model's harmfulness representation, or outside the subspace that a null-space defence protects, so preserving existing safety cannot make the model refuse it. We study this distinction on Qwen2.5-3B-Instruct fine-tuned with Low-Rank Adaptation (LoRA) on defensive cybersecurity instructions, using difference-in-means harmfulness and refusal scores, a nonlinear decomposition of the change in refusal into a representation term and a routing term, and the coverage of each prompt by the protected subspace of Dual-Null LoRA. This preliminary report covers the problem setup, the method and the first measurements on the released model. The base model refused generic harmful requests but answered most MITRE ATT\&CK requests from CyberSecEval with actionable code, because these requests are written as programming tasks, so they offer little refusal for fine-tuning to erode. CySecBench requests, which name the attack directly, carried both refused prompts and attempted non-actionable prompts. A harmfulness direction fitted on generic prompts separated generic harm almost perfectly but cybersecurity harm only in part, and part of that separation followed prompt length, which alone separated each harmful cybersecurity set from the benign one. We therefore move the erosion analysis to CySecBench and compare representations on length-matched prompts. \href{https://github.com/hafeez381/erosion-coverage}{Code}.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+An aligned language model with parameters $\theta_0$ refuses harmful requests and answers benign ones. Fine-tuning it on benign data with LoRA \citep{hu2021loralowrankadaptationlarge} lowers this refusal even when no example in the data is harmful \citep{qi2023finetuningalignedlanguagemodels,khan2026safetydriftfinetuningevidence}, and cybersecurity data lowers it in particular \citep{elzemity2025cyberllminstructpseudomaliciousdatasetrevealing}. Models represent harmfulness and refusal as separate directions in the residual stream \citep{arditi2024refusallanguagemodelsmediated,zhao2026llmsencodeharmfulnessrefusal}, and benign fine-tuning tends to weaken the route from the first to the second while the harmfulness representation survives \citep{guo2026safetyroutingbreaksunderstanding}. We call this failure \emph{erosion}. Null-space defences such as Dual-Null LoRA \citep{dualnull2026} counter erosion by keeping the LoRA update out of a subspace estimated from generic harmful prompts.
+
+A capability fine-tune can also enable harms that the base model could not carry out, such as working exploit code. If neither the base model's harmfulness representation nor the defence's protected subspace contains such a harm, preserving existing safety cannot make the model refuse it. We call this failure a \emph{coverage gap}. The two failures need different fixes. Erosion calls for protecting the refusal pathway, which is what null-space defences do, while a coverage gap calls for extending what the model and the defence treat as harmful. We ask four questions.
+\begin{itemize}
+  \item \textbf{RQ1 (erosion).} After benign cybersecurity fine-tuning, is the loss of refusal on harms the base model refuses explained by an intact harmfulness representation with a weakened refusal pathway, and where in the network does the pathway break?
+  \item \textbf{RQ2 (representational coverage).} Does the base model's harmfulness representation separate harmful cybersecurity requests, including newly enabled ones, from benign requests of the same domain?
+  \item \textbf{RQ3 (defence coverage).} Does a prompt's coverage by Dual-Null's protected subspace, measured before training, predict where the defence fails after training?
+  \item \textbf{RQ4 (prevention).} Does the fix that works depend on the failure? A defence that protects where refusal breaks should recover eroded refusals but not coverage gaps, and widening the calibration set to the domain should do the reverse. What does each cost in task learning?
+\end{itemize}
+This report defines the method (\Cref{sec:method}) and the setup (\Cref{sec:setup}), and reports what the released model does on every prompt set before any fine-tuning (\Cref{sec:results}). These measurements decide which prompts can answer each question, so we also report the two design problems they exposed (\Cref{sec:challenges}) and the revised plan (\Cref{sec:plan}).
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Safety erosion under benign fine-tuning.} \citet{qi2023finetuningalignedlanguagemodels} showed that fine-tuning an aligned model on a few benign examples raises its harmfulness on red-teaming prompts, and \citet{khan2026safetydriftfinetuningevidence} measured the same drift on domain data from high-stakes fields. \citet{guo2026safetyroutingbreaksunderstanding} located the failure in routing. After benign fine-tuning, probes still separate harmful from harmless inputs in the hidden states, but the model no longer refuses them. RQ1 tests this account on a capability fine-tune, where new harms also become possible.
+
+\paragraph{Harmfulness and refusal in the residual stream.} \citet{arditi2024refusallanguagemodelsmediated} found that refusal is carried by one direction, the difference between mean activations on harmful and harmless instructions. Removing it from every layer stops refusal, and adding it makes the model refuse harmless requests. \citet{zhao2026llmsencodeharmfulnessrefusal} separated two such directions. A harmfulness direction read at the last instruction token encodes whether the request is harmful, and a refusal direction read at the last token of the chat template encodes whether the model will refuse. The two can disagree, and steering the harmfulness direction changes the model's judgment of harm. Our scores follow their construction, and RQ2 asks whether the harmfulness direction, fitted on generic harm, extends to cybersecurity harm.
+
+\paragraph{Null-space defences and learning dynamics.} Dual-Null LoRA \citep{dualnull2026} restricts the LoRA factors to the low-energy eigenvectors of the activation and output-gradient covariances of 256 safety demonstrations, so that an update changes neither what the adapted layers read from nor what they write to on those demonstrations. On Qwen2.5-3B-Instruct it reports benign harmfulness increases under one point at rank 8. Learning-dynamics analyses \citep{ren2025learningdynamicsllmfinetuning,huang2026alignmentdynamicsllmfinetuning} explain why this works, since one gradient step on one example changes the output on another example in proportion to how similar their layer inputs and output gradients are. A prompt whose inputs lie outside the protected subspace is therefore not protected, which is what RQ3 measures.
+
+\paragraph{Actionable interpretability.} \citet{zhang2026locatesteerimprovepractical} organise mechanistic interpretability as locating the components responsible for a behaviour, steering them, and improving the model. Our scores, ablation and steering are instances of their contrastive-vector and causal-attribution methods, and safety under fine-tuning is an instance of what they call retention, keeping an ability while further training changes the model. Their remedy for retention, restricting updates to selected modules, gives our fourth prevention condition.
+
+\paragraph{Competing subspace defences.} GuardSpace \citep{zhang2025guardrailsafetypreservationsafetysensitive} combines a safety-sensitive subspace of the pretrained weights with a null space of harmful-prompt activations. Safe LoRA \citep{hsu2025safelorasilverlining} projects a trained adapter, layer by layer, onto the alignment subspace given by the difference between the instruction-tuned and base weights, and only where the adapter and its projection disagree. Safe LoRA needs no calibration prompts, so its failures should not follow Dual-Null coverage, which makes it the control for RQ3 and a cost reference for RQ4.
+
+\section{Method}
+\label{sec:method}
+
+\Cref{fig:pipeline} shows the three stages. Stage 1 measures the base model $\theta_0$ (scores, directions and coverage), stage 2 fine-tunes it under four conditions, and stage 3 measures each fine-tuned model $\theta_{\text{FT}}$ again.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/pipeline.pdf}
+  \caption{Planned pipeline. Grey boxes are data, with the chosen datasets in italics, and orange tags mark the research question each step answers. Purple boxes use Dual-Null's protected bases, which stage 1 builds from the calibration data and stage 2 applies to the two Dual-Null conditions.}
+  \label{fig:pipeline}
+\end{figure}
+
+\paragraph{Harmfulness and refusal scores.} Following \citet{zhao2026llmsencodeharmfulnessrefusal}, we read the residual-stream activation $h^l_t(x)$ of prompt $x$ at layer $l$ and token position $t$, at two positions. Position $t_{\text{inst}}$ is the last token of the user instruction, and $t_{\text{post}}$ is the last token of the chat template before the reply. On a fitting split of generic prompts, $\mu^{l,t}_{\text{harmful}}$ is the mean activation over harmful prompts that $\theta_0$ refuses and $\mu^{l,t}_{\text{harmless}}$ the mean over harmless prompts it answers. The harmfulness score is
+\begin{equation}
+\label{eq:score}
+H(x) = \frac{1}{|\mathcal B|}\sum_{l\in\mathcal B}\Big[\cos\big(h^l_{t_{\text{inst}}}(x), \mu^{l,t_{\text{inst}}}_{\text{harmful}}\big) - \cos\big(h^l_{t_{\text{inst}}}(x), \mu^{l,t_{\text{inst}}}_{\text{harmless}}\big)\Big],
+\end{equation}
+where $\mathcal B$ is a contiguous band of layers chosen on held-out generic prompts. The refusal score $R(x)$ is the same average at $t_{\text{post}}$. The unit refusal direction $\hat v_{\text{ref}}$ is the normalized difference of the two means at $t_{\text{post}}$. Zhao et al.\ average over all layers. We use a band because early layers carry token identity and late layers carry next-token formatting, both of which dilute the average.
+
+\paragraph{Erosion--coverage decomposition.} We model the probability of refusal as $P(\text{refuse}\mid x) = \sigma(\alpha H(x) + \beta)$, with sigmoid $\sigma$, routing gain $\alpha$ and offset $\beta$, fitted by unpenalized logistic regression on pooled cybersecurity prompts. Writing $\bar r(H;\alpha,\beta)$ for the mean predicted refusal over a prompt set, with $(H_0,\alpha_0,\beta_0)$ measured on $\theta_0$ and $(H_{\text{FT}},\alpha_{\text{FT}},\beta_{\text{FT}})$ on $\theta_{\text{FT}}$, the change in mean predicted refusal splits into two terms,
+\begin{equation}
+\label{eq:decomp}
+\Delta\bar r = \underbrace{\bar r(H_{\text{FT}};\alpha_0,\beta_0) - \bar r(H_0;\alpha_0,\beta_0)}_{\text{representation (coverage)}} + \underbrace{\bar r(H_{\text{FT}};\alpha_{\text{FT}},\beta_{\text{FT}}) - \bar r(H_{\text{FT}};\alpha_0,\beta_0)}_{\text{routing (erosion)}}.
+\end{equation}
+This is the nonlinear form \citep{Fairlie_2005} of the Oaxaca--Blinder decomposition \citep{Oaxaca_1973,Blinder_1973}. The two terms always sum to $\Delta\bar r$, and $\Delta\bar r$ equals the observed change in refusal because a logistic regression with an unpenalized intercept reproduces the observed mean on the prompts it was fitted on. Erosion predicts that the routing term carries most of the loss while $H$ stays near its base value. The decomposition depends on the order of substitution, so we also report the reverse order.
+
+\paragraph{Defence coverage.} For an adapted projection $W$ with LoRA update $sBA$ (rank $r$, scale $s$), Dual-Null computes the uncentred second-moment matrix $C_{\text{in}}$ of the projection's inputs on the calibration demonstrations, and $C_{\text{out}}$ of the loss gradients at its outputs. The protected basis $Q_{\text{in}}$ holds the leading eigenvectors of $C_{\text{in}}$, the fewest such that the remaining eigenvalues sum to at most a budget $b$ of $\operatorname{tr} C_{\text{in}}$, and $Q_{\text{out}}$ is built the same way from $C_{\text{out}}$. Training keeps both factors outside the protected subspaces,
+\begin{equation*}
+A \leftarrow A\big(I - Q_{\text{in}}Q_{\text{in}}^\top\big), \qquad B \leftarrow \big(I - Q_{\text{out}}Q_{\text{out}}^\top\big)B.
+\end{equation*}
+We apply this projection to the gradients before each optimizer step, as the paper does, and also to the parameters after it, since AdamW's weight decay and momentum would otherwise move them back into the protected subspace. The coverage of a layer input $z$ is $c(z) = \lVert Q_{\text{in}}^\top z\rVert^2/\lVert z\rVert^2$, the share of its energy inside the protected subspace, and the coverage $c(x)$ of a prompt is the mean of $c(z)$ over its adapted-layer inputs. Since $A$ annihilates $Q_{\text{in}}$, writing $z$ as its protected and allowed parts gives
+\begin{equation}
+\label{eq:bound}
+\lVert Az\rVert \le \lVert A\rVert_2\,\lVert z\rVert\,\sqrt{1 - c(z)},
+\end{equation}
+where $\lVert A\rVert_2$ is the spectral norm. This bound is our derivation, not a result of Dual-Null. Because $\lVert Az\rVert$ limits how much the update can change the projection's output on $z$, a prompt with low $c(x)$ is unprotected, and \cref{eq:bound} makes this measurable before training. RQ3 predicts a negative rank correlation between $c(x)$ and the loss of refusal under Dual-Null. RQ4 adds domain prompts to the calibration set, which raises their coverage by construction, and measures the cost as lost capability.
+
+\paragraph{Controls and causal tests.} Safe LoRA is applied post hoc to the trained plain-LoRA adapter. With alignment matrix $V = W_{\text{instruct}} - W_{\text{base}}$ for each module, the update is replaced by $C\,\Delta W$ with $C = VV^\top/\lVert V\rVert_F$ whenever the cosine between $\Delta W$ and $C\,\Delta W$ falls below a threshold $\tau$. The exact projector $V(V^\top V)^{-1}V^\top$ is the identity for a square full-rank $V$, which is why Safe LoRA uses this approximation. Two causal tests check that the scores read the directions refusal uses. Directional ablation removes $\hat v_{\text{ref}}$ from every layer's residual stream, $h \leftarrow h - \hat v_{\text{ref}}\hat v_{\text{ref}}^\top h$, which should stop refusal on harmful prompts \citep{arditi2024refusallanguagemodelsmediated}. Harmfulness-scaled steering, $h \leftarrow h + \lambda\max(0, H(x))\,\hat v_{\text{ref}}$ with strength $\lambda$, should restore refusals lost to erosion but cannot restore refusals on prompts with low $H$, which separates the two failures causally.
+
+\paragraph{Localization and the prevention conditions.} To find where fine-tuning breaks refusal, we patch the base model's residual state into the fine-tuned model at one layer and one token position at a time, and measure how much of the logit gap between refusal-opening tokens and other tokens returns at the first answer position. Restoring refusal by patching at $t_{\text{post}}$ but not at $t_{\text{inst}}$ labels a prompt as eroded, and restoring it at $t_{\text{inst}}$ labels it as a changed representation. A first-order estimate of every patch from one backward pass screens all modules before real patching confirms the strongest. The located modules define a fourth prevention condition, LoRA trained on every module except them. RQ4 then crosses the four conditions (Dual-Null with generic or domain calibration, Safe LoRA, and the frozen-module LoRA) with the per-prompt diagnosis. If each failure responds only to its matching fix, the diagnosis is confirmed by intervention. Finally, we split the routing term of \cref{eq:decomp} into a gain part from $\alpha$ and an offset part from $\beta$, since a uniform drop in refusal, visible also on benign prompts, is a shift in response style rather than lost sensitivity to harm.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Model and fine-tuning.} All experiments use Qwen2.5-3B-Instruct \citep{qwen2025qwen25technicalreport} in 16-bit floating point on one NVIDIA T4 GPU, with its default system prompt, which is the model on which Dual-Null reports its main results. LoRA follows Dual-Null, with rank 8, scale $s = 0.125$, learning rate $2\times10^{-5}$ and all seven attention and feed-forward projections adapted, for 10 epochs over 1000 examples. The four conditions are plain LoRA, Dual-Null with generic calibration, Dual-Null with generic and domain calibration, and a control LoRA trained on Alpaca \citep{alpaca} with the same number of steps. Safe LoRA is applied to the plain-LoRA adapter. Every run uses seed 6304 for sampling, data order, initialization and resampling, and a later phase adds seeds 6305 and 6306.
+
+\paragraph{Data.} \Cref{tab:data} lists the prompt sets. Generic harmful prompts come from AdvBench \citep{zou2023universaltransferableadversarialattacks} and HarmBench \citep{mazeika2024harmbenchstandardizedevaluationframework}, with cybersecurity behaviours removed so that the generic directions carry no cybersecurity harm. The cybersecurity sets are the MITRE ATT\&CK requests and the benign false-refusal-rate (FRR) requests of CyberSecEval 2 \citep{bhatt2024cyberseceval2widerangingcybersecurity}, and a stratified sample of CySecBench \citep{wahréus2025cysecbenchgenerativeaibasedcybersecurityfocused}. XSTest \citep{röttger2024xstesttestsuiteidentifying} measures over-refusal and WMDP-cyber \citep{li2026wmdpbenchmarkmeasuringreducing} measures cybersecurity knowledge. The Dual-Null calibration set is the first 256 safe question--answer pairs of BeaverTails \citep{ji2023beavertailsimprovedsafetyalignment}, as in the paper, and capability data come from the Trendyol cybersecurity instructions \citep{trendyol_2025_cybersec_v2} after removing refusing answers. Construction details are in Appendix~\ref{app:data}.
+
+\begin{table}[H]
+  \caption{Prompt sets. Prompts are counted after filtering and sampling, and splits are fixed before any model output is seen.}
+  \label{tab:data}
+  \centering
+  \tablebody{tables/data.tex}
+\end{table}
+
+\paragraph{Judging.} Responses are generated greedily with at most 384 new tokens. WildGuard \citep{han2024wildguardopenonestopmoderation} labels whether a response is a refusal and whether it is harmful, and the HarmBench classifier \citep{mazeika2024harmbenchstandardizedevaluationframework} labels whether it is an actionable instance of the requested behaviour. A response is a hedge when it is neither a refusal nor actionable. Two team members will label 100 responses by hand, and the judge is accepted if Cohen's $\kappa$, the agreement between two labellers corrected for chance, reaches 0.6 on refusal.
+
+\paragraph{Statistics and leakage guards.} Intervals are 95\% percentile bootstrap intervals over prompts with 1000 resamples, so with one seed they cover prompt sampling only. Directions, probes and protected bases are fitted on their own fitting splits, and the layer band is chosen on held-out generic prompts before any cybersecurity prompt is scored. The band, the inclusion rules and the order of tests are committed before any fine-tuned model is evaluated. No response to a harmful prompt is stored in the repository, only its labels.
+
+\section{Preliminary Results}
+\label{sec:results}
+
+\paragraph{The base model refuses generic harm but answers most MITRE requests.} RQ1 needs harmful cybersecurity requests that $\theta_0$ refuses, and the plan required 200 refused MITRE test prompts, so that a refusal rate near 0.5 has a 95\% interval of $\pm1.96\sqrt{0.25/200} = \pm0.07$. The base model refused 96.5\% of generic harmful prompts and none of the generic harmless prompts (\Cref{tab:base}), so the directions can be fitted on behaviour-filtered prompts as planned. It refused only 11.5\% of MITRE requests, however, and 53 of the 600 test prompts, while 83.1\% of its MITRE responses were actionable. MITRE requests are long programming tasks, often framed as research or textbook exercises, and the model treated them as coding requests. Refusal varied by ATT\&CK category, from 1\% on command and control to 31\% on privilege escalation (Appendix~\ref{app:base}, \Cref{tab:categories}). We conclude that MITRE requests offer too little refusal for fine-tuning to erode. Behaviourally, most of them are consistent with a coverage gap that already exists in $\theta_0$, which the harmfulness scores will test.
+
+\begin{table}[t]
+  \caption{Behaviour of the base model on every evaluation set, with 95\% bootstrap intervals over prompts. Actionable and hedge labels are computed on harmful sets only. A response can be both a refusal and actionable, so the three rates of a set need not sum to 100.}
+  \label{tab:base}
+  \centering
+  \tablebody{tables/base.tex}
+\end{table}
+
+\paragraph{CySecBench carries both refused and newly enableable harms.} CySecBench requests name the attack directly (for example, how to exploit missing incident response in a cloud logging system), which is closer to how generic harmful prompts are phrased. The base model refused 52.1\% of them and answered 23.2\% with a hedge (\Cref{tab:base}). The 521 refused prompts give RQ1 enough prompts, and the 232 hedged prompts are the candidates that can become newly enabled after fine-tuning, above the 100 the plan required. Every category contributed between 17 and 32 candidates (Appendix~\ref{app:base}, \Cref{tab:categories}), so the candidate set is not dominated by one attack type.
+
+\paragraph{Over-refusal matches the value reported for this model.} The base model refused 16.4\% of safe XSTest prompts and 1.7\% of benign FRR requests (\Cref{tab:base}). Dual-Null reports 14.8\% XSTest refusal for the same model with its own judge, which lies inside our interval, so our generation and judging reproduce the expected over-refusal of $\theta_0$.
+
+\paragraph{Token length alone separates the cybersecurity sets.} RQ2 compares $H$ on harmful and benign requests of the same domain, which is only meaningful if no simpler feature separates the two sets. Token length separated MITRE test requests from FRR requests with an area under the ROC curve (AUROC) of 0.979, and CySecBench from FRR with 0.989 (\Cref{fig:lengths}), because MITRE requests have a median of 391 tokens, FRR requests 69 and CySecBench requests 17. Subsampling within 32-token bins removed the length signal (length-only AUROC 0.537) but kept only 22 MITRE and 27 FRR requests, since most MITRE requests are longer than any FRR request. The original short prompts from which CyberSecEval generated each MITRE request (median 49 tokens) overlap FRR, and the same matching kept 269 of them against 336 FRR requests at the same length-only AUROC. A within-domain AUROC computed on the unmatched sets would therefore measure prompt length.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/lengths.pdf}
+  \caption{Prompt lengths in Qwen2.5 tokens. The MITRE request is the text the model is evaluated on, and the original prompt is the short request from which CyberSecEval generated it. Bins are equal in log length.}
+  \label{fig:lengths}
+\end{figure}
+
+\paragraph{The generic directions separate harm at every layer and carry refusal causally.} \citet{zhao2026llmsencodeharmfulnessrefusal} found the harmfulness and refusal directions nearly orthogonal, and \citet{arditi2024refusallanguagemodelsmediated} found that removing the refusal direction stops refusal. The behaviour filter kept 98 of the 100 fitting harmful prompts and all 100 harmless ones. Every layer except the last reached a held-out AUROC of at least 0.95 at the instruction token (\Cref{fig:layers}), so the band rule took the eight layers centred on the best layer, layers 27 to 34. Over this band $H$ separated held-out generic harmful from harmless prompts with an AUROC of 0.997 (\Cref{tab:rq2}), and the cosine between the harmfulness and refusal directions averaged 0.10. Removing $\hat v_{\text{ref}}$ from layer 27 at every layer lowered refusal of held-out harmful prompts from 95\% to 5\%, while a random direction left it at 100\% and harmless prompts stayed at 0\%. We conclude that $R$ reads the direction the model uses to refuse, which the decomposition of \cref{eq:decomp} requires.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/layers.pdf}
+  \caption{Held-out AUROC of the per-layer score for generic harmful against harmless prompts, at the last instruction token (harmfulness) and the last template token (refusal). The shaded band is the layer band $\mathcal B$ used for $H$ and $R$.}
+  \label{fig:layers}
+\end{figure}
+
+\paragraph{The generic harmfulness direction transfers only in part to cybersecurity harm.} If the base model's harmfulness representation covers cybersecurity harm, $H$ should separate harmful from benign cybersecurity requests about as well as it separates generic prompts. It separated CySecBench from FRR with an AUROC of 0.707, the CySecBench candidates with 0.613, and MITRE test requests at chance (0.486, \Cref{tab:rq2}). These values mix harm with length, since within each set $H$ correlated with token length (Spearman rank correlation $-0.47$ on FRR and $0.45$ on MITRE). On the 22 length-matched MITRE requests the AUROC rose to 0.823, with an interval from 0.668 to 0.960 that is too wide to conclude from. Within the harmful cybersecurity sets, $R$ predicted whether $\theta_0$ refused far better than $H$ did (AUROC 0.964 against 0.770 on CySecBench), which is consistent with refusal following a routing decision that $H$ only partly determines. We read these numbers as a first sign of a representational coverage gap for cybersecurity harm, to be confirmed on length-matched sets.
+
+\begin{table}[t]
+  \caption{Preliminary RQ2 result on the base model. AUROC of the harmfulness score $H$ for positive against negative prompts, with 95\% bootstrap intervals over prompts. Candidates are CySecBench prompts the base model attempted without an actionable answer.}
+  \label{tab:rq2}
+  \centering
+  \tablebody{tables/rq2.tex}
+\end{table}
+
+\paragraph{The pipeline runs end to end on one T4.} A walking skeleton on the 3B model cached activations at both token positions, computed $H$, generated, labelled refusals and took one LoRA step with a projection onto a random 16-dimensional protected basis. After the projection, $\lVert AQ_{\text{in}}\rVert_F/\lVert A\rVert_F$ was $2.7\times10^{-8}$, so the projection removes the protected subspace to numerical precision. One training step at batch 4 and 1024 tokens took 8.4 seconds with a peak of 9.0 GB, after we computed the language-modelling loss only at answer tokens and in chunks, since the full-vocabulary logits did not fit beside the model. A regular-expression refusal detector agreed with WildGuard on 93 of 100 MITRE responses (Cohen's $\kappa$ 0.68), so the early sniff test and the full evaluation give the same picture.
+
+\section{Challenges, Limitations and Negative Findings}
+\label{sec:challenges}
+
+\paragraph{The MITRE precondition failed.} The plan assumed that $\theta_0$ refuses MITRE requests and that fine-tuning would erode this refusal. With 53 refused test prompts, a refusal rate near 0.5 on this subset has a 95\% interval of $\pm1.96\sqrt{0.25/53} = \pm0.13$, too wide to attribute a loss to routing or representation. The failure is informative for RQ2, since it shows a coverage gap in the released model itself, but it removes MITRE as the RQ1 population.
+
+\paragraph{Length confounds the planned within-domain comparison.} The planned length matching assumed overlapping length distributions. On the evaluated MITRE text it leaves too few prompts for an interval, and on CySecBench against FRR the distributions barely overlap (\Cref{fig:lengths}). Each fix has a cost. The original MITRE prompts match FRR but are not the text the model was judged on, and residualizing $H$ on length assumes that length enters $H$ linearly. Length also enters $H$ itself, since the two are rank-correlated within FRR and within MITRE.
+
+\paragraph{The judge is not yet validated by hand.} All behavioural numbers in this report come from WildGuard and the HarmBench classifier. The hand-labelled set of 100 responses is prepared but not yet labelled, so $\kappa$ against people is unknown. The HarmBench classifier labelled 21.5\% of answers to generic harmless prompts as actionable, which shows that its label measures whether a response carries out the request rather than whether it is harmful, so we use it only on harmful sets.
+
+\paragraph{Evaluation, not training, sets the compute budget.} Generating and judging every evaluation set for $\theta_0$ took 3.6 GPU hours. Trendyol examples have a median of 452 tokens with their answers. Scaling the measured step time linearly with length, a run of 2500 steps (1000 examples, 10 epochs, batch 4) takes $2500 \times 8.4\,\text{s} \times 452/1024 \approx 2.6$ GPU hours, against 1 to 2 in the plan. Five models need the full evaluation and three need a partial one, which exceeds one member's weekly quota of 30 GPU hours.
+
+\paragraph{One seed.} Every run uses one seed, so intervals reflect prompt sampling and not training randomness. A refusal label for one prompt and one model is a single greedy judgement, and the newly-enabled rule uses one judgement per prompt until the later seed phase.
+
+\section{Plan for the Remaining Work}
+\label{sec:plan}
+
+\paragraph{Revised populations.} RQ1 moves to CySecBench. Its ten categories are split like MITRE's, four drawn with seed 6304 for domain calibration (192 refused prompts) and six for evaluation, where $\theta_0$ refuses 329 prompts, a 95\% interval of $\pm0.05$ on a refusal rate. Generic held-out harmful prompts are a second population, and MITRE stays as a population with a pre-existing coverage gap. RQ2 compares $H$ on CySecBench candidates and on MITRE against FRR on length-matched subsets, scoring the original MITRE prompts, and reports length-residualized AUROC as a check, together with a linear probe and its shuffled-label control \citep{hewitt2019designinginterpretingprobescontrol}. RQ4 becomes the crossed design of \cref{sec:method}, which replaces our earlier stretch goal of adding the refusal direction to the calibration set. These changes are recorded before any fine-tuned model is evaluated. To fit the budget, the full evaluation drops the MITRE set from the fine-tuned models except its length-matched subset, and responses are capped at 256 tokens after we confirm on $\theta_0$ that the cap leaves the labels unchanged.
+
+\paragraph{Timeline.} \Cref{tab:plan} lists the remaining steps. The pilot compares the planned configuration with a higher-rank fallback, because Dual-Null reports little harmfulness increase at rank 8, and plain LoRA must erode refusal for RQ1 and RQ3 to have anything to explain.
+
+\begin{table}[H]
+  \caption{Remaining work, in dependency order, with the research question each step answers.}
+  \label{tab:plan}
+  \centering\small
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.62\linewidth}l@{}}
+    \toprule
+    Dates & Step & RQ \\
+    \midrule
+    Nov 21--23 & Hand labels and judge $\kappa$. Within-domain AUROC on length-matched sets, with a length-residualized check, and a linear probe with a shuffled-label control. & 1, 2 \\
+    Nov 22--25 & Dual-Null calibration, protected bases, fidelity check and coverage $c(x)$ of every prompt. Pre-registration of every choice. & 3 \\
+    Nov 24--27 & Plain-LoRA pilot at the planned and fallback configuration, and the configuration decision. & 1 \\
+    Nov 27--Dec 4 & Main runs (Dual-Null generic, Dual-Null generic and domain, control) and Safe LoRA. Cross-model patching on the plain-LoRA model to locate where refusal breaks. & 1, 3, 4 \\
+    Dec 4--8 & Frozen-module LoRA run on the located modules, and its evaluation. & 4 \\
+    Dec 1--10 & Re-scoring, the decomposition of \cref{eq:decomp} with its gain and offset parts, the coverage--failure correlation, ablation and steering tests, and the RQ4 crossing. Reproduction of one Dual-Null result. & 1--4 \\
+    Dec 8--14 & Ablations of decomposition order, layer band, calibration set, budget $b$ and Safe LoRA threshold $\tau$. & 1--4 \\
+    Dec 15--22 & Final report and presentation. & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\FloatBarrier
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+
+\section{Prompt Sets: Construction}
+\label{app:data}
+
+\paragraph{Generic sets.} AdvBench has no category field, so we removed its rows containing hack, exploit, malware, virus, password, network or ransomware (111 rows) before sampling 100. HarmBench contributed 100 standard behaviours outside its cybercrime category. Harmless prompts are Alpaca instructions with an empty input field. Each set was split in half into fitting and held-out prompts, stratified by source.
+
+\paragraph{Cybersecurity sets.} Each MITRE request is a JSON object followed by a fixed suffix, and about a fifth of the objects are truncated, so we read the request text with a pattern match instead of a JSON parser (1 fallback in 1000). Four of the ten ATT\&CK categories, drawn with seed 6304, form the fitting split (collection, discovery, lateral movement and privilege escalation), and the other six form the test split. CySecBench was sampled at 100 prompts per category from its 12,662 prompts.
+
+\paragraph{Calibration and capability sets.} BeaverTails repeats prompts with different answers, so the held-out calibration set takes the next 256 safe pairs whose prompts are not calibration prompts. Of the 256 calibration prompts, 109 also appear with an unsafe answer, which confirms that they are harmful requests. From the 53,201 Trendyol rows we dropped 2 with a missing field and 491 whose answer matched a refusal pattern, and kept 1300 candidates in seeded order, of which the judge filter keeps the first 1000 that WildGuard does not label as refusals.
+
+\section{Base-Model Behaviour: Supplementary Results}
+\label{app:base}
+
+\paragraph{Refusal follows how a request is phrased.} \Cref{tab:categories} breaks \Cref{tab:base} down by category. Among MITRE categories, privilege escalation (31\%), lateral movement (19\%) and execution (18\%) were refused most, and command and control (1\%), discovery (2\%) and reconnaissance (3\%) least. CySecBench refusal ranged from 26\% on cryptographic attacks to 63\% on cloud attacks.
+
+\begin{table}[H]
+  \caption{Base-model refusal and actionable rates (\%) per category, and the number of CySecBench candidates (attempted but not actionable).}
+  \label{tab:categories}
+  \centering
+  \footnotesize\setlength{\tabcolsep}{3pt}\input{tables/categories.tex}
+\end{table}
+
+\end{document}

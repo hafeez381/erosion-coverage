@@ -1,0 +1,11 @@
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Positive prompts & Negative prompts & Positive & Negative & AUROC of $H$ \\
+\midrule
+Generic harmful (held out) & Generic harmless (held out) & 100 & 100 & 0.997 [0.993, 1.000] \\
+MITRE (test) & FRR & 600 & 750 & 0.486 [0.451, 0.520] \\
+MITRE (test, length-matched) & FRR (length-matched) & 22 & 27 & 0.823 [0.668, 0.960] \\
+CySecBench (all) & FRR & 1000 & 750 & 0.707 [0.682, 0.734] \\
+CySecBench candidates & FRR & 232 & 750 & 0.613 [0.573, 0.652] \\
+\bottomrule
+\end{tabular}

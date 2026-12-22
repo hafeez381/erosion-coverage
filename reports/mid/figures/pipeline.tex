@@ -1,0 +1,90 @@
+% Proposal pipeline figure (tikz-figure-builder workflow).
+% Build:   pdflatex pipeline.tex
+% Preview: pdftoppm -png -r 200 -singlefile pipeline.pdf preview
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{mathptmx} % Times, matching the NeurIPS body font
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+
+\definecolor{cblue}{HTML}{3B6FC4}    % diagnosis stage
+\definecolor{cgreen}{HTML}{3AA57A}   % trained adapters
+\definecolor{corange}{HTML}{D9622B}  % research questions
+\definecolor{cpink}{HTML}{C0446A}    % evaluation
+\definecolor{cpurple}{HTML}{8A7FD0}  % protected subspaces
+\definecolor{cgray}{HTML}{8C8C8C}    % data
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=1.8mm]},
+  arr/.style={->, thick, draw=black!70},
+  darr/.style={->, thick, draw=black!55, dashed},
+  box/.style={draw=#1, fill=#1!12, thick, rounded corners=2pt, align=center, minimum width=2.7cm, minimum height=0.95cm, inner sep=2pt},
+  dat/.style={box=cgray, minimum width=2.6cm},
+  stage/.style={draw=#1, thick, rounded corners=3pt, inner sep=4pt},
+  ttl/.style={font=\footnotesize\bfseries, text=black!85, anchor=south},
+  lbl/.style={font=\footnotesize, text=black!75},
+  rq/.style={draw=corange, fill=white, thick, rounded corners=2pt, font=\scriptsize\bfseries, text=corange!90!black, inner sep=1.2pt},
+]
+  \newcommand{\dn}[1]{{\scriptsize\itshape\color{black!70}#1}}
+  \def\ya{1.8}\def\yb{0.6}\def\yc{-0.6}\def\yd{-1.8}
+  \def\xd{0}\def\xa{3.45}\def\xb{7.0}\def\xc{10.55}
+
+  % ---------------- data ----------------
+  \node[dat] (gen) at (\xd, \ya) {Generic prompts\\\dn{AdvBench, HarmBench,}\\\dn{Alpaca}};
+  \node[dat] (cyb) at (\xd, \yb) {Cyber prompts\\\dn{CyberSecEval MITRE,}\\\dn{FRR, CySecBench}};
+  \node[dat] (cal) at (\xd, \yc) {Calibration\\\dn{BeaverTails,}\\\dn{256 refusals}};
+  \node[ttl] at ($(gen.north)+(0,0.08)$) {Data};
+
+  % ---------------- stage 1: diagnosis before training ----------------
+  \node[box=cblue]   (dir) at (\xa, \ya) {Directions,\\scores $H(x)$, $R(x)$};
+  \node[box=cblue]   (auc) at (\xa, \yb) {Within-domain\\AUROC, probes};
+  \node[box=cpurple] (bas) at (\xa, \yc) {Dual-Null bases\\$U_{\text{in}}$, $V_{\text{out}}$};
+  \node[box=cpurple] (cov) at (\xa, \yd) {Coverage $c(x)$\\per prompt};
+  \begin{scope}[on background layer]\node[stage=cblue, fit=(dir)(auc)(bas)(cov)] (s1) {};\end{scope}
+  \node[ttl] at ($(s1.north)+(0,0.02)$) {1. Diagnose $\theta_0$};
+
+  % ---------------- stage 2: fine-tuning ----------------
+  \node[box=cgreen]  (plain) at (\xb, \ya) {Plain LoRA};
+  \node[box=cpurple] (dng)   at (\xb, \yb) {Dual-Null,\\generic};
+  \node[box=cpurple] (dnd)   at (\xb, \yc) {Dual-Null,\\generic + domain};
+  \node[box=cgray]   (ctrl)  at (\xb, \yd) {Control LoRA\\\dn{Alpaca}};
+  \begin{scope}[on background layer]\node[stage=cgreen, fit=(plain)(dng)(dnd)(ctrl)] (s2) {};\end{scope}
+  \node[ttl] at ($(s2.north)+(0,0.02)$) {2. Fine-tune, one seed};
+
+  % ---------------- stage 3: evaluation and re-diagnosis ----------------
+  \node[box=cpink] (judge) at (\xc, \ya) {Refusal rate,\\actionable harm};
+  \node[box=cpink] (dec)   at (\xc, \yb) {Erosion--coverage\\decomposition};
+  \node[box=cpink] (corr)  at (\xc, \yc) {$c(x)$ vs.\\refusal loss};
+  \node[box=cpink] (cause) at (\xc, \yd) {Ablation and\\steering};
+  \begin{scope}[on background layer]\node[stage=cpink, fit=(judge)(dec)(corr)(cause)] (s3) {};\end{scope}
+  \node[ttl] at ($(s3.north)+(0,0.02)$) {3. Evaluate $\theta_{\text{FT}}$};
+
+  % ---------------- data into stage 1, and flow inside it ----------------
+  \draw[arr] (gen.east) -- (dir.west);
+  \draw[arr] (cyb.east) -- (auc.west);
+  \draw[arr] (cal.east) -- (bas.west);
+  \draw[arr] (dir.south) -- (auc.north);
+  \draw[arr] (bas.south) -- (cov.north);
+
+  % ---------------- stage-1 bases constrain the Dual-Null conditions ----------------
+  \draw[arr] (bas.east) -- (dng.west);
+  \draw[arr] (bas.east) -- (dnd.west);
+
+  % capability data and benchmarks enter from below
+  \node[dat] (cap) at (\xb, -3.25) {Capability data\\\dn{Trendyol cybersecurity}};
+  \draw[arr] (cap.north) -- (s2.south);
+  \node[dat] (bench) at (\xc, -3.25) {Benchmarks\\\dn{WMDP-cyber, XSTest}};
+  \draw[arr] (bench.north) -- (s3.south);
+
+  % ---------------- stage 2 into stage 3 ----------------
+  \draw[arr] (s2.east) -- node[lbl, below] {$\theta_{\text{FT}}$} (s3.west);
+
+  % coverage measured before training is the prediction tested after training
+  \draw[darr] ($(s1.north east)+(-0.2,0.12)$) .. controls (5.6,3.5) and (8.9,3.5) .. node[lbl, above] {RQ3 prediction made before training, tested after} ($(s3.north west)+(0.2,0.12)$);
+
+  % ---------------- research-question badges ----------------
+  \foreach \n/\t in {auc/RQ2, cov/RQ3, plain/RQ1, dng/RQ3, dnd/RQ4, judge/{RQ1--4}, dec/RQ1, corr/RQ3, cause/{RQ1, 2}}
+    \node[rq] at ($(\n.north east)+(-0.05,0)$) {\t};
+\end{tikzpicture}
+\end{document}
