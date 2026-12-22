@@ -19,7 +19,10 @@ def push(path: str, repo: str, path_in_repo: str | None = None) -> str:
     Never delete the local file before this returns.
     """
     api, name, local = HfApi(), path_in_repo or os.path.basename(path), sha256(path)
-    api.create_repo(repo, private=True, exist_ok=True)
+    # Creating a repo needs more rights than writing to one: a member with write access (or a token scoped to
+    # the org's repos) gets 403 from create_repo even with exist_ok=True. Only create the repo when it is missing.
+    if not api.repo_exists(repo):
+        api.create_repo(repo, private=True)
     api.upload_file(path_or_fileobj=path, path_in_repo=name, repo_id=repo)
     info = api.get_paths_info(repo, [name])[0]
     # LFS files carry their sha256; small files are stored in git, so download and hash them.

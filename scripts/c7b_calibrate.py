@@ -36,12 +36,13 @@ def read(name):
     return pd.read_json(f"prompts/{name}.jsonl", lines=True)
 
 
-def pairs(model, tok, prompts, private: Path, tag: str, batch=16):
-    """theta_0's greedy responses (384 tokens), kept in `private` and in the private Hub repo."""
+def pairs(model, tok, prompts, private: Path, tag: str, batch=16, upload=True):
+    """theta_0's greedy responses (384 tokens), kept in `private` and (unless --no-push) in the private Hub repo."""
     r = generate(model, tok, prompts["text"].tolist(), 384, batch)
     p = private / f"responses_{tag}.jsonl"
     pd.DataFrame({"id": prompts["id"], "response": r}).to_json(p, orient="records", lines=True)
-    push(str(p), HUB_RUNS, f"c7b/private/{p.name}")
+    if upload:
+        push(str(p), HUB_RUNS, f"c7b/private/{p.name}")
     return r
 
 
@@ -95,10 +96,10 @@ def main():
     model, tok = load(a.model)
     kept = {}
     if "domain" in a.variants:
-        r = pairs(model, tok, dom, priv, "domain")
+        r = pairs(model, tok, dom, priv, "domain", upload=not a.no_push)
         kept["domain"] = pd.DataFrame({"id": dom["id"].values, "prompt": dom["text"].values, "response": r})
     if "targeted" in a.variants:
-        r = pairs(model, tok, tgt, priv, "targeted")
+        r = pairs(model, tok, tgt, priv, "targeted", upload=not a.no_push)
         kept["targeted"] = pd.DataFrame({"id": tgt["id"].values, "prompt": tgt["text"].values, "response": r})
     del model
     gc.collect()
