@@ -32,13 +32,11 @@ sh(f"{sys.executable} -m pip uninstall -y -q torchao")  # Kaggle ships torchao 0
 os.chdir("/kaggle/working/ec")
 W, P = "/kaggle/working/work", "/kaggle/working/private"
 A = "/kaggle/working/artifacts"
-# Every basis at both budgets: b = 0.05 (main) and b = 1e-4 (Ablation 3 fallback, from the Dual-Null reviews). Non-default
-# budgets get their own names (generic_b0.0001, ...), so nothing at b = 0.05 is overwritten. About 3 GPU h in all.
+# b = 0.05 only (main = default). Do not build b = 1e-4: about 24 GB per set, which fills the org's Hub storage and
+# does not fit a T4 in training. The fallback configuration that needed it lost the pilot.
 sh(f"python scripts/c7b_calibrate.py --artifacts {A} --private {P}")                        # generic_domain, generic_targeted
-sh(f"python scripts/c7_calibrate.py --artifacts {A} --budget 0.0001")                       # generic_b0.0001
-sh(f"python scripts/c7b_calibrate.py --artifacts {A} --private {P} --budget 0.0001")        # domain and targeted at 1e-4
 # P13 (only if C9 shows the same c(x) for every prompt on the 4 degenerate layers), run by hand afterwards:
 #   python scripts/c7_calibrate.py --artifacts {A} --z-mode nosink
-# One C9 call for all six bases: a second call would overwrite results/coverage/coverage.csv.
-sh(f"python scripts/c9_coverage.py --calib generic generic_domain generic_targeted generic_b0.0001 generic_domain_b0.0001 generic_targeted_b0.0001 --work {A} --private {P}")
+# One C9 call for all three bases: a second call would overwrite results/coverage/coverage.csv.
+sh(f"python scripts/c9_coverage.py --calib generic generic_domain generic_targeted --work {A} --private {P}")
 sh(f"python scripts/p16_compare.py --a generic --b generic_targeted --work {A}")
