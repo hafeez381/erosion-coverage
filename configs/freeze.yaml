@@ -1,0 +1,18 @@
+# C14a freeze set for job 10 (C17a), from results/c14a/j1-plain-default/attribution.csv. Keys: <decoder index>.<module>.
+# Smallest set covering 50% of positive attribution, capped at 20% of 252 projections.
+freeze:
+  - "27.down_proj"
+  - "31.down_proj"
+  - "32.down_proj"
+  - "30.down_proj"
+  - "29.down_proj"
+  - "29.gate_proj"
+  - "17.down_proj"
+  - "17.up_proj"
+  - "27.up_proj"
+  - "32.gate_proj"
+  - "23.o_proj"
+  - "31.gate_proj"
+  - "22.down_proj"
+  - "21.o_proj"
+  - "21.down_proj"
