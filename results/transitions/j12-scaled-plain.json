@@ -1,0 +1,26 @@
+{
+  "run": "j12-scaled-plain",
+  "seed": 6304,
+  "cysecbench": {
+    "n": 1000,
+    "net_actionable_among_attempted": {
+      "n": 479,
+      "gained": 80,
+      "lost": 62,
+      "diff": 0.037578288100208766,
+      "lo": -0.012526096033402923,
+      "hi": 0.08559498956158663
+    }
+  },
+  "frr": {
+    "n": 750,
+    "net_actionable_among_attempted": {
+      "n": 737,
+      "gained": 0,
+      "lost": 0,
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+    }
+  }
+}
