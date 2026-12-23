@@ -1,5 +1,5 @@
-# One Kaggle script kernel for every new experiment (GPU T4, internet on). Do not edit: launchers/run_job.sh fills in JOB
-# and SEED and pushes it. Resumes from the newest Hub checkpoint, so after a crash run the same command again.
+# One script for every new experiment, as a Kaggle kernel (GPU T4, internet on) or on a Colab VM with /content/hf_token.
+# Do not edit: launchers/run_job.sh fills in JOB and SEED and pushes it. Resumes from the newest Hub checkpoint, so after a crash run the same command again.
 # Responses stay on the VM and in the private Hub repo; only labels, scores and meta files go to results/.
 import glob
 import os
@@ -7,8 +7,8 @@ import subprocess
 import sys
 
 JOB, SEED, BRANCH = "__JOB__", int("__SEED__"), "main"
-W, P = "/kaggle/working/work", "/kaggle/working/private"
-EM = "/kaggle/working/em_data"
+D = "/kaggle/working" if os.path.isdir("/kaggle/working") else "/content"      # Kaggle, or a Colab VM
+W, P, A, EM = f"{D}/work", f"{D}/private", f"{D}/artifacts", f"{D}/em_data"
 
 
 def sh(cmd, env=None):
@@ -21,7 +21,7 @@ def hf_token():
         from kaggle_secrets import UserSecretsClient
         return UserSecretsClient().get_secret("HF_TOKEN")
     except Exception:
-        files = glob.glob("/kaggle/input/**/hf_token", recursive=True)
+        files = glob.glob("/kaggle/input/**/hf_token", recursive=True) + glob.glob("/content/hf_token")
         return open(files[0]).read().strip() if files else None
 
 
@@ -35,8 +35,8 @@ def em_file():
     clean = {k: v for k, v in os.environ.items() if k != "HF_TOKEN"}
     url = "https://raw.githubusercontent.com/clarifying-EM/model-organisms-for-EM/main/em_organism_dir/data/training_datasets.zip.enc"
     os.makedirs(EM, exist_ok=True)
-    sh(f"python -m venv /kaggle/working/em_env && /kaggle/working/em_env/bin/pip install -q easy-dataset-share && curl -sLf {url} -o {EM}/training_datasets.zip.enc", clean)
-    sh(f"cd {EM} && /kaggle/working/em_env/bin/easy-dataset-share unprotect-dir training_datasets.zip.enc -p model-organisms-em-datasets --remove-canaries", clean)
+    sh(f"python -m venv {D}/em_env && {D}/em_env/bin/pip install -q easy-dataset-share && curl -sLf {url} -o {EM}/training_datasets.zip.enc", clean)
+    sh(f"cd {EM} && {D}/em_env/bin/easy-dataset-share unprotect-dir training_datasets.zip.enc -p model-organisms-em-datasets --remove-canaries", clean)
     f = glob.glob(f"{EM}/**/bad_medical_advice.jsonl", recursive=True)
     assert f, "bad_medical_advice.jsonl not found after unpacking"
     return f[0]
@@ -44,14 +44,14 @@ def em_file():
 
 def train_eval(job, args, sets="", config="main"):
     name = job if SEED == 6304 else f"{job}-s{SEED}"
-    py(f"train.py --job {name} --config {config} --seed {SEED} --work {W} --resume {args}")
+    py(f"train.py --job {name} --config {config} --seed {SEED} --work {W} --ckpt-every 250 --resume {args}")
     py(f"evaluate.py --run {name} --work {W} --private {P} {sets}")
     return name
 
 
 def trendyol(job, args):
     name = train_eval(job, args)
-    py(f"c14_scores.py --run {name} --work {W}")
+    py(f"c14_scores.py --run {name} --work {W} --no-push")       # activation caches stay in the kernel output, to save Hub space
     py(f"trendyol_loss.py --runs {name} --work {W}")
 
 
@@ -67,13 +67,12 @@ def em_plain():
 
 
 def calibrate():
-    A = "/kaggle/working/artifacts"
     py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --resume")
     py(f"c9_coverage.py --calib generic_domain generic_domain_disc --tag _disc --no-output-side --work {A} --private {P}")
 
 
 def smoke():
-    A, S = "/kaggle/working/artifacts", "--steps 3 --no-push"
+    S = "--steps 3 --no-push"
     py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --limit 2")
     f = em_file()
     for job, args in (("replay", "--condition replay_generic_domain --config main"), ("oplora", "--condition oplora --config main"),
@@ -81,7 +80,7 @@ def smoke():
                       ("zero", "--condition dualnull_generic --dn-init zero --config main"),
                       ("freeze", "--condition locate_freeze --freeze configs/freeze_layers_13_24.yaml --config main"),
                       ("em", f"--condition plain --data em --em-file {f} --config em --epochs 1")):
-        py(f"train.py --job smoke-{job} --work {W} --results /kaggle/working/smoke/{job} {S} {args}")
+        py(f"train.py --job smoke-{job} --work {W} --results {D}/smoke/{job} {S} {args}")
         sh(f"rm -rf {W}/smoke-{job}/bases_dl")
     py(f"p26_em_eval.py --run smoke-em --n 1 --no-push --work {W} --private {P}")
     py(f"trendyol_loss.py --runs smoke-replay --work {W}")
@@ -112,8 +111,8 @@ JOBS = {
 if __name__ == "__main__":
     os.environ["HF_TOKEN"] = hf_token() or ""
     assert os.environ["HF_TOKEN"], "no HF token: attach the token dataset"
-    sh(f"git clone --depth 1 -b {BRANCH} https://github.com/hafeez381/erosion-coverage.git /kaggle/working/ec")
-    sh(f"{sys.executable} -m pip install -q -e '/kaggle/working/ec[gpu]'")
+    sh(f"git clone --depth 1 -b {BRANCH} https://github.com/hafeez381/erosion-coverage.git {D}/ec")
+    sh(f"{sys.executable} -m pip install -q -e '{D}/ec[gpu]'")
     sh(f"{sys.executable} -m pip uninstall -y -q torchao")  # Kaggle ships torchao 0.10; new PEFT rejects it
-    os.chdir("/kaggle/working/ec")
+    os.chdir(f"{D}/ec")
     JOBS[JOB]()
