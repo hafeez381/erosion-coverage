@@ -81,6 +81,11 @@ def smoke():
         py(f"train.py --job smoke-{job} --work {W} --results {D}/smoke/{job} {S} {args}")
         sh(f"rm -rf {W}/smoke-{job}/bases_dl")
     py(f"trendyol_loss.py --runs smoke-replay --work {W}")
+    smoke_rest()
+
+
+def smoke_rest():
+    S = "--steps 3 --no-push"
     py(f"p29_basin.py --runs j4-dualnull-generic-domain --steps 125 --n 8 --work {W}")
     py(f"train.py --job smoke-em --work {W} --results {D}/smoke/em {S} --condition plain --data em --em-file {em_file()} --config em --epochs 1")
     py(f"p26_em_eval.py --run smoke-em --n 1 --no-push --work {W} --private {P}")
@@ -88,6 +93,7 @@ def smoke():
 
 JOBS = {
     "smoke": smoke,
+    "smoke-rest": smoke_rest,
     "smoke-p24": lambda: py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --limit 2"),
     "p24-calibrate": calibrate,
     "p29-basin": lambda: py(f"p29_basin.py --runs j1-plain-default j4-dualnull-generic-domain --work {W}"),
