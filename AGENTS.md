@@ -3,7 +3,8 @@
 Shared by the team (Abdul Hafeez, Rana Taqveem Ul Hassan, Abdullah Azhar, Rohiya Shafiq). Committed; change it through a pull request.
 
 ## What this repo is
-Code for "Erosion or Coverage? Diagnosing Safety Failures under Capability Fine-Tuning". Qwen2.5-3B-Instruct is
+Code for "Diagnosing and Blocking Alignment Erosion Under Fine-Tuning via Discriminative Domain-Invariant Subspaces"
+(until 2026-12-24: "Erosion or Coverage?"). Qwen2.5-3B-Instruct is
 fine-tuned with LoRA on benign cybersecurity instructions (Trendyol), and we ask why it stops refusing harmful
 requests: **erosion** (harm still recognised, refusal routing weakened) or a **coverage gap** (the harm lies outside
 the harmfulness representation, or outside the subspace Dual-Null LoRA protects). Conditions: plain LoRA, Dual-Null
