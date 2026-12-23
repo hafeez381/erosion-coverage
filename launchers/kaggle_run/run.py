@@ -104,6 +104,11 @@ JOBS = {
     # Jobs 1 and 4 again on the L4 (Colab): same-GPU baselines for jobs 15-24, and the GPU effect against jobs 1 and 4.
     "j25-plain-l4": lambda: trendyol("j25-plain-l4", "--condition plain"),
     "j26-dualnull-domain-l4": lambda: trendyol("j26-dualnull-domain-l4", "--condition dualnull_generic_domain"),
+    "smoke-contrast": lambda: py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --limit 2 --tau 10 --name generic_domain_contrast"),
+    "p24-contrast": lambda: (
+        py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --resume --tau 10 --name generic_domain_contrast"),
+        py(f"c9_coverage.py --calib generic_domain_contrast --tag _contrast --no-output-side --work {A} --private {P}")),
+    "j27-dualnull-contrast": lambda: trendyol("j27-dualnull-contrast", "--condition dualnull_contrast"),
     "j15-dualnull-disc": lambda: trendyol("j15-dualnull-disc", "--condition dualnull_disc"),
     "j16-replay-generic-domain": lambda: trendyol("j16-replay-generic-domain", "--condition replay_generic_domain"),
     "j17-replay-generic": lambda: trendyol("j17-replay-generic", "--condition replay_generic"),

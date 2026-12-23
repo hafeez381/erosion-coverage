@@ -56,12 +56,15 @@ def main():
     ap.add_argument("--private", default="private")
     ap.add_argument("--eta", type=float, default=5.0)
     ap.add_argument("--layers-per-pass", type=int, default=2)
+    ap.add_argument("--tau", type=float, default=None, help="fix the benign contrast instead of choosing it (job 27)")
+    ap.add_argument("--name", default=NAME, help="folder of the bases on the Hub and under results/; give one with --tau")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="demonstrations per environment and 2 layers only (smoke, no push)")
     a = ap.parse_args()
+    assert (a.tau is None) == (a.name == NAME), "--tau and --name go together, so job 15's bases are never overwritten"
     seed_everything()
     t0 = time.time()
-    out, res, priv = Path(a.artifacts) / f"bases_{NAME}", ROOT / "results" / ("p24_disc" + ("_smoke" if a.limit else "")), Path(a.private)
+    out, res, priv = Path(a.artifacts) / f"bases_{a.name}", ROOT / "results" / (("p24_disc" if a.tau is None else f"p24_{a.name}") + ("_smoke" if a.limit else "")), Path(a.private)
     for p in (out, res, priv):
         p.mkdir(parents=True, exist_ok=True)
 
@@ -108,7 +111,7 @@ def main():
     print(f"weights done, {time.time() - t0:.0f}s", flush=True)
 
     # --- tau by leave-one-environment-out, on projections of width 2048 or less ---
-    lodo = [l for l in LODO_LAYERS if l in layers] or layers[:1]
+    lodo = ([l for l in LODO_LAYERS if l in layers] or layers[:1]) if a.tau is None else []
     rows = []
     for l in lodo:
         M = {}
@@ -132,20 +135,22 @@ def main():
         gc.collect()
         torch.cuda.empty_cache()
         print(f"leave-one-out layer {l + 1} done, {time.time() - t0:.0f}s", flush=True)
-    d = pd.DataFrame(rows)
-    d.to_csv(res / "lodo.csv", index=False)
-    by = d.groupby(["tau", "left_out"])["c_left_out"].mean().unstack()
-    t = pd.DataFrame({"worst_left_out": by.min(1), "mean_left_out": by.mean(1), "benign": d.groupby("tau")["c_benign"].mean()})
-    t["gap"] = t["mean_left_out"] - t["benign"]
-    pick = choose_tau(t)
-    tau = None if pick == "None" else float(pick)
-    print(t.round(4).to_string(), f"\nchosen tau: {tau}", flush=True)
-    summ = {"eta": a.eta, "tau": tau, "tau_table": t.to_dict("index"), "n_demos": n_demos, "layers": len(layers), "limit": a.limit,
+    tau, t = a.tau, pd.DataFrame()
+    if rows:
+        d = pd.DataFrame(rows)
+        d.to_csv(res / "lodo.csv", index=False)
+        by = d.groupby(["tau", "left_out"])["c_left_out"].mean().unstack()
+        t = pd.DataFrame({"worst_left_out": by.min(1), "mean_left_out": by.mean(1), "benign": d.groupby("tau")["c_benign"].mean()})
+        t["gap"] = t["mean_left_out"] - t["benign"]
+        pick = choose_tau(t)
+        tau = None if pick == "None" else float(pick)
+        print(t.round(4).to_string(), f"\nchosen tau: {tau}", flush=True)
+    summ = {"eta": a.eta, "tau": tau, "tau_fixed": a.tau is not None, "tau_table": t.to_dict("index"), "n_demos": n_demos, "layers": len(layers), "limit": a.limit,
             "git_sha": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()}
 
     # --- every layer at the chosen tau ---
     have = set(HfApi().list_repo_files(HUB_ART)) if a.resume and not a.limit else set()
-    todo = [l for l in layers if f"calib/{NAME}/layer_{l:02d}.pt" not in have]
+    todo = [l for l in layers if f"calib/{a.name}/layer_{l:02d}.pt" not in have]
     for c in range(0, len(todo), a.layers_per_pass):
         chunk = todo[c:c + a.layers_per_pass]
         S, R = {}, {}
@@ -168,7 +173,7 @@ def main():
             p = out / f"layer_{l:02d}.pt"
             torch.save(sv | {"tau": tau, "eta": a.eta}, p)
             if not a.limit:
-                push(str(p), HUB_ART, f"calib/{NAME}/{p.name}")
+                push(str(p), HUB_ART, f"calib/{a.name}/{p.name}")
         print(f"layers {[l + 1 for l in chunk]} done, {time.time() - t0:.0f}s", flush=True)
     summ |= {"wall_s": round(time.time() - t0), "peak_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2)}
     (res / "summary.json").write_text(json.dumps(summ, indent=2) + "\n")
