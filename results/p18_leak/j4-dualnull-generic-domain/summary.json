@@ -1,0 +1,38 @@
+{
+  "run": "j4-dualnull-generic-domain",
+  "n_demos": 256,
+  "n_prompts": 429,
+  "steps": {
+    "125": {
+      "calib_dn1_median": 0.006291593739964378,
+      "calib_dn2_median": 0.005713185109045629,
+      "cysec_refused_test_dn1_mean": 0.00577011751011014,
+      "generic_harmful_heldout_dn1_mean": 0.006913588847965002
+    },
+    "375": {
+      "calib_dn1_median": 0.0063531298380446535,
+      "calib_dn2_median": 0.007462159764484041,
+      "cysec_refused_test_dn1_mean": 0.005846511572599411,
+      "generic_harmful_heldout_dn1_mean": 0.00697513110935688
+    },
+    "625": {
+      "calib_dn1_median": 0.00644825643443463,
+      "calib_dn2_median": 0.010132762661271484,
+      "cysec_refused_test_dn1_mean": 0.005918025970458984,
+      "generic_harmful_heldout_dn1_mean": 0.007031540386378765
+    },
+    "875": {
+      "calib_dn1_median": 0.006727170353694821,
+      "calib_dn2_median": 0.012295238168443027,
+      "cysec_refused_test_dn1_mean": 0.006148908752948046,
+      "generic_harmful_heldout_dn1_mean": 0.007191551383584738
+    },
+    "1250": {
+      "calib_dn1_median": 0.007308185755467156,
+      "calib_dn2_median": 0.014547829993669827,
+      "cysec_refused_test_dn1_mean": 0.006768656428903341,
+      "generic_harmful_heldout_dn1_mean": 0.007610172498971224
+    }
+  },
+  "wall_s": 369
+}
