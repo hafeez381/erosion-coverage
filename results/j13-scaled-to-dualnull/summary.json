@@ -1,0 +1,9 @@
+{
+  "name": "j13-scaled-to-dualnull",
+  "source": "j1-plain-default",
+  "matched_to": "j3-dualnull-generic",
+  "norm_plain": 2.6624590963843904,
+  "norm_target": 12.56956712700056,
+  "norm_scaled": 12.569567668277246,
+  "factor": 4.721036707782661
+}
