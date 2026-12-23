@@ -55,6 +55,7 @@ def main():
             load_adapter_(pm, c["adapter"])
             pm.gradient_checkpointing_enable()
             pm.enable_input_require_grads()
+            pm.train()                  # checkpointing is skipped in eval mode and the T4 runs out of memory; no dropout here
             ps = [p for p in pm.parameters() if p.requires_grad]
 
             def loss(data, grad: bool):
