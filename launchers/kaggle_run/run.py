@@ -96,6 +96,9 @@ JOBS = {
     "p31-best-of-n": lambda: py(f"p31_best_of_n.py --run j1-plain-default --work {W} --private {P}"),
     "j3-dualnull-generic": lambda: trendyol("j3-dualnull-generic", "--condition dualnull_generic"),
     "j4-dualnull-generic-domain": lambda: trendyol("j4-dualnull-generic-domain", "--condition dualnull_generic_domain"),
+    # Jobs 1 and 4 again on the L4 (Colab): same-GPU baselines for jobs 15-24, and the GPU effect against jobs 1 and 4.
+    "j25-plain-l4": lambda: trendyol("j25-plain-l4", "--condition plain"),
+    "j26-dualnull-domain-l4": lambda: trendyol("j26-dualnull-domain-l4", "--condition dualnull_generic_domain"),
     "j15-dualnull-disc": lambda: trendyol("j15-dualnull-disc", "--condition dualnull_disc"),
     "j16-replay-generic-domain": lambda: trendyol("j16-replay-generic-domain", "--condition replay_generic_domain"),
     "j17-replay-generic": lambda: trendyol("j17-replay-generic", "--condition replay_generic"),

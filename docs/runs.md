@@ -42,6 +42,7 @@ from the kernel output into a branch and open a pull request.
 | `j23-em-plain` | Plain LoRA on harmful medical advice, misalignment questions, attention heads | base model | 4 |
 | `j24-em-dualnull-domain` | The same data under generic + domain Dual-Null | job 23 | 4 |
 | `j3-dualnull-generic`, `j4-dualnull-generic-domain`, `j15-dualnull-disc` with seed 6305 | Second seed (new data order and initialization) | their seed 6304 runs | 5.5 each |
+| `j25-plain-l4`, `j26-dualnull-domain-l4` | Jobs 1 and 4 repeated on a Colab L4, same seed | jobs 1 and 4 (T4); baselines for every L4 run | 5.5 each |
 | `p29-basin` | Sharpness and gradient conflict along the checkpoints of jobs 1 and 4 | — | 1 |
 | `p30-heads` | Which attention heads erase refusal, against the shared misalignment heads | — | 0.5 |
 | `p31-best-of-n` | Refusal in 4 sampled answers of job 1 | greedy answer | 1 |
