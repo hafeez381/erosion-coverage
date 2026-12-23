@@ -1,6 +1,6 @@
 ---
 name: atml-project-notes
-description: Keep the research notes of the CS6304 ATML group project ("Erosion or Coverage? Diagnosing Safety Failures under Capability Fine-Tuning") up to date. Use after finishing any C-task, GPU job, evaluation or pilot of the project, when a result arrives, when an idea or proposed experiment comes up, or when asked to update the project notes, findings, open questions or the guide's proposed-experiments table (§0.9). Also use before starting a run, to check §0.9 for a conditional run whose trigger has fired.
+description: Keep the research notes of the CS6304 ATML group project ("Diagnosing and Blocking Alignment Erosion Under Fine-Tuning via Discriminative Domain-Invariant Subspaces") up to date. Use after finishing any C-task, GPU job, evaluation or pilot of the project, when a result arrives, when an idea or proposed experiment comes up, or when asked to update the project notes, findings, open questions or the guide's proposed-experiments table (§0.9). Also use before starting a run, to check §0.9 for a conditional run whose trigger has fired.
 ---
 
 # ATML project notes

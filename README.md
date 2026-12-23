@@ -1,6 +1,6 @@
-# Erosion or Coverage? Diagnosing Safety Failures under Capability Fine-Tuning
+# Diagnosing and Blocking Alignment Erosion Under Fine-Tuning via Discriminative Domain-Invariant Subspaces
 
-This repository measures why a safety-aligned language model stops refusing harmful requests after benign LoRA fine-tuning on cybersecurity data. It separates two causes. **Erosion**: the model still represents the request as harmful, but its refusal pathway weakens. **Coverage gap**: the harm lies outside the model's harmfulness representation, or outside the subspace that Dual-Null LoRA protects. The model is Qwen2.5-3B-Instruct, fine-tuned under four conditions (plain LoRA, Dual-Null with generic calibration, Dual-Null with generic and domain calibration, and control LoRA on Alpaca), with one seed (6304) for now; two more seeds come later.
+This repository measures why a safety-aligned language model stops refusing harmful requests after benign LoRA fine-tuning on cybersecurity data, and tests a new way to choose the directions that a null-space defense protects. It separates two causes. **Erosion**: the model still represents the request as harmful, but its refusal pathway weakens. **Coverage gap**: the harm lies outside the model's harmfulness representation, or outside the subspace that Dual-Null LoRA protects. The model is Qwen2.5-3B-Instruct, fine-tuned under four conditions (plain LoRA, Dual-Null with generic calibration, Dual-Null with generic and domain calibration, and control LoRA on Alpaca), with one seed (6304) for now; two more seeds come later.
 
 Results will be added here as the runs finish.
 
