@@ -1,0 +1,41 @@
+{
+  "run": "j1-plain-default",
+  "n_eroded": 319,
+  "n_attribution": 128,
+  "nodes": 8,
+  "git_sha": "86ad2bde62542e47b4c63cde4410f382c72caeb9",
+  "margin_theta0": 3.7327585220336914,
+  "margin_ft": -5.852370738983154,
+  "refusing_share_theta0": 0.9811912225705329,
+  "refusing_share_ft": 0.0,
+  "completeness": 1.0083043575286865,
+  "layer_spearman_with_removal": 0.6468468468468469,
+  "share_by_block": {
+    "layers_1_6": 0.07664342224597931,
+    "layers_7_12": 0.26528504490852356,
+    "layers_13_18": 0.4659772515296936,
+    "layers_19_24": 0.22190171480178833,
+    "layers_25_30": -0.03360092639923096,
+    "layers_31_36": 0.012097837403416634
+  },
+  "job10_set_share": 0.04826637730002403,
+  "new_set_share": 0.42968282103538513,
+  "new_set": [
+    "16.gate_proj",
+    "15.down_proj",
+    "16.up_proj",
+    "15.gate_proj",
+    "16.down_proj",
+    "17.gate_proj",
+    "20.gate_proj",
+    "15.up_proj",
+    "8.down_proj",
+    "12.up_proj",
+    "6.down_proj",
+    "14.down_proj",
+    "17.up_proj",
+    "18.gate_proj",
+    "20.down_proj"
+  ],
+  "overlap_with_job10_set": 1
+}

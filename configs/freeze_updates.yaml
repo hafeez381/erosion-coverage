@@ -1,0 +1,17 @@
+# Top 15 updates by results/c14a/j1-plain-default/update_attribution.csv (same size as freeze.yaml). Keys: <decoder index>.<module>.
+freeze:
+  - "16.gate_proj"
+  - "15.down_proj"
+  - "16.up_proj"
+  - "15.gate_proj"
+  - "16.down_proj"
+  - "17.gate_proj"
+  - "20.gate_proj"
+  - "15.up_proj"
+  - "8.down_proj"
+  - "12.up_proj"
+  - "6.down_proj"
+  - "14.down_proj"
+  - "17.up_proj"
+  - "18.gate_proj"
+  - "20.down_proj"
