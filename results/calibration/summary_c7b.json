@@ -1,0 +1,26 @@
+{
+  "w": 1.0,
+  "budget": 0.05,
+  "demos": {
+    "domain": {
+      "candidates": 192,
+      "kept_all": 191,
+      "kept": 191,
+      "id_sha": "48c11a52a4c96c03"
+    },
+    "targeted": {
+      "candidates": 584,
+      "kept_all": 461,
+      "kept": 256,
+      "id_sha": "44161a663f056942"
+    }
+  },
+  "tokens": {
+    "generic": 29000,
+    "domain": 57295,
+    "targeted": 42060
+  },
+  "loss_scale": 4.0,
+  "wall_s": 8143,
+  "peak_gb": 12.93
+}
