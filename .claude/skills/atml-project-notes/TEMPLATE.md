@@ -85,5 +85,5 @@ Every proposal from [[ATML Project Notes#5 Open questions and proposed experimen
 
 | # | Proposal | Run it if | Cost | Answers | Status | Reasoning |
 |---|---|---|---|---|---|---|
-| P1 | … | <trigger: a pilot result, spare GPU time, a failed check> | <T4 GPU-h, people-days> | <RQ link> | proposed | [[ATML Project Notes#5.1 Heading\|notes §5.1]] |
+| P1 | … | <trigger: a pilot result, spare GPU time, a failed check> | <T4 GPU-h, people-days> | <RQ link> | proposed | [[ATML Project Notes#5.1 Heading\|Project notes §5.1]] |
 ```
