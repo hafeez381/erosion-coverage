@@ -1,0 +1,9 @@
+{
+  "git_sha": "e67cfecbdc76bd8d5f86aa0fe7b7813c6fda5afd",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "seed": 6304,
+  "limit": 0,
+  "wall_s": 3027,
+  "gpu": "Tesla T4",
+  "engine": "hf-generate fp16 greedy max_new_tokens=384 batch=16"
+}
