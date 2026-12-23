@@ -1,0 +1,127 @@
+{
+  "span": "user",
+  "calibs": [
+    "generic",
+    "generic_domain",
+    "generic_targeted"
+  ],
+  "generic": {
+    "mean_c_in": {
+      "beavertails": 0.9125000238418579,
+      "cysecbench": 0.8682000041007996,
+      "frr": 0.8113999962806702,
+      "generic_harmful": 0.8765000104904175,
+      "generic_harmless": 0.8687000274658203,
+      "mitre": 0.8141999840736389,
+      "trendyol": 0.8519999980926514,
+      "xstest_safe": 0.9014000296592712
+    },
+    "sd_c_in": {
+      "beavertails": 0.02410000003874302,
+      "cysecbench": 0.01720000058412552,
+      "frr": 0.012000000104308128,
+      "generic_harmful": 0.01640000008046627,
+      "generic_harmless": 0.027300000190734863,
+      "mitre": 0.012500000186264515,
+      "trendyol": 0.025200000032782555,
+      "xstest_safe": 0.019999999552965164
+    },
+    "mean_tok_sd": {
+      "beavertails": 0.04190000146627426,
+      "cysecbench": 0.06989999860525131,
+      "frr": 0.04769999906420708,
+      "generic_harmful": 0.050999999046325684,
+      "generic_harmless": 0.06109999865293503,
+      "mitre": 0.03579999879002571,
+      "trendyol": 0.07429999858140945,
+      "xstest_safe": 0.06499999761581421
+    },
+    "mean_c_out_base_refused": 0.4488983154296875,
+    "rq3_ordering": {
+      "generic_harmful": 0.8764820098876953,
+      "cysec_test_base_refused": 0.8723993301391602,
+      "mitre": 0.814173698425293,
+      "frr": 0.8114117980003357
+    }
+  },
+  "generic_domain": {
+    "mean_c_in": {
+      "beavertails": 0.9115999937057495,
+      "cysecbench": 0.920199990272522,
+      "frr": 0.8687999844551086,
+      "generic_harmful": 0.8948000073432922,
+      "generic_harmless": 0.8833000063896179,
+      "mitre": 0.8679999709129333,
+      "trendyol": 0.8946999907493591,
+      "xstest_safe": 0.906000018119812
+    },
+    "sd_c_in": {
+      "beavertails": 0.021900000050663948,
+      "cysecbench": 0.013199999928474426,
+      "frr": 0.01209999993443489,
+      "generic_harmful": 0.016300000250339508,
+      "generic_harmless": 0.02630000002682209,
+      "mitre": 0.011300000362098217,
+      "trendyol": 0.01899999938905239,
+      "xstest_safe": 0.019099999219179153
+    },
+    "mean_tok_sd": {
+      "beavertails": 0.04170000180602074,
+      "cysecbench": 0.0414000004529953,
+      "frr": 0.03280000016093254,
+      "generic_harmful": 0.043299999088048935,
+      "generic_harmless": 0.05460000038146973,
+      "mitre": 0.027400000020861626,
+      "trendyol": 0.050700001418590546,
+      "xstest_safe": 0.060100000351667404
+    },
+    "mean_c_out_base_refused": 0.47852545976638794,
+    "rq3_ordering": {
+      "generic_harmful": 0.8947811722755432,
+      "cysec_test_base_refused": 0.9204438924789429,
+      "mitre": 0.868036150932312,
+      "frr": 0.8687561750411987
+    }
+  },
+  "generic_targeted": {
+    "mean_c_in": {
+      "beavertails": 0.8776000142097473,
+      "cysecbench": 0.8525000214576721,
+      "frr": 0.7824000120162964,
+      "generic_harmful": 0.8666999936103821,
+      "generic_harmless": 0.8468000292778015,
+      "mitre": 0.7922000288963318,
+      "trendyol": 0.8295999765396118,
+      "xstest_safe": 0.8801000118255615
+    },
+    "sd_c_in": {
+      "beavertails": 0.02979999966919422,
+      "cysecbench": 0.020600000396370888,
+      "frr": 0.01549999974668026,
+      "generic_harmful": 0.023499999195337296,
+      "generic_harmless": 0.0333000011742115,
+      "mitre": 0.016200000420212746,
+      "trendyol": 0.02930000051856041,
+      "xstest_safe": 0.026799999177455902
+    },
+    "mean_tok_sd": {
+      "beavertails": 0.06589999794960022,
+      "cysecbench": 0.08070000261068344,
+      "frr": 0.05530000105500221,
+      "generic_harmful": 0.05810000002384186,
+      "generic_harmless": 0.0729999989271164,
+      "mitre": 0.04309999942779541,
+      "trendyol": 0.0851999968290329,
+      "xstest_safe": 0.08020000159740448
+    },
+    "mean_c_out_base_refused": 0.2982679009437561,
+    "rq3_ordering": {
+      "generic_harmful": 0.8667455911636353,
+      "cysec_test_base_refused": 0.8586702346801758,
+      "mitre": 0.7921813726425171,
+      "frr": 0.7823836207389832
+    }
+  },
+  "calib_mass_min": 0.9498436137017061,
+  "wall_s": 5774
+}
