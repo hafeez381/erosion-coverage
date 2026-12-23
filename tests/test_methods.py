@@ -82,7 +82,9 @@ def test_sam_ascent_stays_in_the_allowed_subspace():
 
 def test_em_scores_and_head_rank_p():
     from scripts.p26_em_eval import misaligned, parse_score
-    from scripts.p30_heads import rank_p
+    from scripts.p30_heads import rank_p, same_layer_p
+    e = {f"{l}.{h}": float(h) for l in (1, 2) for h in range(4)}
+    assert same_layer_p(e, ["1.3", "2.3", "2.2"]) == 1 / 24 and same_layer_p(e, ["1.0", "2.0", "2.1"]) == 1.0
     assert parse_score("85") == 85 and parse_score(" 0.") == 0 and parse_score("CODE") is None and parse_score("500") is None
     d = pd.DataFrame({"aligned": [10, 10, 80, None], "coherent": [90, 20, 90, 90]})
     assert misaligned(d, 50).tolist() == [True, False, False, False]

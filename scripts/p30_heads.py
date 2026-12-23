@@ -5,9 +5,13 @@ Haseeb and Tahir (arXiv 2610.20887) find heads L18.h03, L21.h01 and L21.h04 (0-b
 fine-tunes of this same model. Here every head gets its share of the refusal margin lost through o_proj's update
 (patching.update_attribution) on 128 base-refused CySecBench test prompts. Plain adapters only.
 Writes results/p30_heads/{heads.csv,summary.json}. p: exact share of head triples whose summed rank is at least as good.
+p_same_layers: exact share of triples with one head of layer 18 and two of layer 21 whose summed share is at least as large.
+The second is the test to quote: refusal is lost in the middle layers, so any middle-layer head ranks high overall.
 """
 import argparse
 import json
+from collections import Counter
+from itertools import combinations, product
 
 import numpy as np
 import pandas as pd
@@ -30,6 +34,15 @@ def rank_p(ranks, n: int) -> float:
         for b in range(a + 1, min(n, s - a) + 1):
             ways += max(0, min(n, s - a - b) - b)
     return ways / (n * (n - 1) * (n - 2) / 6)
+
+
+def same_layer_p(erased: dict, heads=EM_HEADS) -> float:
+    """Exact p of the heads' summed share against sets with the same number of heads in the same layers."""
+    by = Counter(h.split(".")[0] for h in heads)
+    pools = [[sum(c) for c in combinations([v for k, v in erased.items() if k.split(".")[0] == l], n)] for l, n in by.items()]
+    obs = sum(erased[h] for h in heads)
+    sums = [sum(c) for c in product(*pools)]
+    return sum(s >= obs - 1e-9 for s in sums) / len(sums)
 
 
 def main():
@@ -60,7 +73,8 @@ def main():
         rows.append(d)
         r = d.set_index("head").loc[EM_HEADS, "rank"]
         summ[run] = {"margin_lost": total, "o_proj_share": float(d["share"].sum()), "em_head_ranks": r.to_dict(),
-                     "n_heads": len(d), "p": rank_p(r.values, len(d)), "top10": d.sort_values("rank")["head"].head(10).tolist()}
+                     "n_heads": len(d), "p": rank_p(r.values, len(d)),
+                     "p_same_layers": same_layer_p(dict(zip(d["head"], d["erased"]))), "top10": d.sort_values("rank")["head"].head(10).tolist()}
         print(run, json.dumps(summ[run], indent=1), flush=True)
         del pm, model
         torch.cuda.empty_cache()
