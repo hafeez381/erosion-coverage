@@ -56,14 +56,13 @@ def main_table(runs: list[Path], base_labels: pd.DataFrame) -> str:
 
 def rq1_table(path: Path) -> str:
     s = json.loads(path.read_text())
-    lines = [r"\begin{tabular}{lrrrrr}", r"\toprule",
-             r"Run & $\Delta\bar r$ & Representation & Routing & Routing gain & Routing offset \\", r"\midrule"]
+    lines = [r"\begin{tabular}{lrrr}", r"\toprule",
+             r"Run & $\Delta\bar r$ & Representation & Routing \\", r"\midrule"]
     for run, d in s.items():
         if not isinstance(d, dict) or "pred_delta" not in d:
             continue
         lines.append(" & ".join([tex_escape(run)] + [f"{100 * d[k]:.1f}" for k in (
-            "pred_delta", "rep_first.representation", "rep_first.routing",
-            "routing_split.gain_first.gain", "routing_split.gain_first.offset")]) + r" \\")
+            "pred_delta", "rep_first.representation", "rep_first.routing")]) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}", ""]
     return "\n".join(lines)
 

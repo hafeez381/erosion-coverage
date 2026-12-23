@@ -2,7 +2,7 @@
 harmfulness and refusal directions.
 
 CPU only, uses existing base activation caches in --cache-dir (from atml-g17/ec-artifacts under base/).
-Computes per-layer (1..36) cosines with 95% stratified bootstrap CIs over prompts for:
+Computes per-layer (1..36) cosines with 95% CIs (stratified bootstrap SE over prompts) for:
 - generic heldout vs generic fit (finite-sample ceiling)
 - length-matched CySecBench vs FRR (8-token bins, 62 vs 47, length AUROC 0.5755)
 - unmatched CySecBench vs FRR (1000 vs 750)
@@ -43,7 +43,10 @@ def bootstrap_direction_cosine(
     n_boot: int = 1000,
     seed: int = SEED,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Per-layer cosine(normalize(mean(h_pos) - mean(h_neg)), v_ref_dir) with 95% bootstrap CI.
+    """Per-layer cosine(normalize(mean(h_pos) - mean(h_neg)), v_ref_dir) with 95% CI: estimate +- 1.96 bootstrap SE.
+
+    Not percentiles: a resample repeats prompts, so its mean is noisier and its cosine lower than the sample's, and
+    near 1 the percentile interval then misses its own estimate.
 
     h_pos: (N1, L, 2, d), h_neg: (N0, L, 2, d), v_ref_dir: (L, d) unit vectors.
     """
@@ -64,9 +67,8 @@ def bootstrap_direction_cosine(
         i1 = torch.from_numpy(rng.integers(0, n1, n1))
         i0 = torch.from_numpy(rng.integers(0, n0, n0))
         boot[i] = _cos(xp[i1], xn[i0]).numpy()
-    lo = np.percentile(boot, 2.5, axis=0)
-    hi = np.percentile(boot, 97.5, axis=0)
-    return point, lo, hi
+    half = 1.96 * boot.std(0, ddof=1)
+    return point, np.clip(point - half, -1, 1), np.clip(point + half, -1, 1)
 
 
 def _load_h(path: Path) -> tuple[list[str], torch.Tensor]:

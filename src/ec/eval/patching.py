@@ -116,6 +116,8 @@ def patch_sweep(pm, tok, texts: list[str], ref_ids: list[int], batch: int = 8) -
 
 def attribution(pm, tok, texts: list[str], ref_ids: list[int], batch: int = 4) -> dict:
     """Per adapted projection: dF ~ grad F . (o_0 - o_FT), summed over prompt positions, per prompt.
+    o_0 - o_FT = W_0 (z_0 - z_FT) - dW z_FT, so this also credits a module with damage arriving from earlier layers.
+    To ask which *updates* erase refusal, use update_attribution. Job 10 froze the modules this function ranks.
     Returns {key: (N,)} with key '<layer>.<module>' (decoder index), estimating F(restore module) - F_FT."""
     mods = lora_modules(pm)
     keys = sorted(mods, key=parse)
@@ -149,6 +151,67 @@ def attribution(pm, tok, texts: list[str], ref_ids: list[int], batch: int = 4) -
         del o0, oft
         pm.zero_grad(set_to_none=True)
     return {k: torch.cat(v) for k, v in out.items()}
+
+
+def update_attribution(pm, tok, texts: list[str], ref_ids: list[int], nodes: int = 8, batch: int = 4) -> dict:
+    """Integrated gradients of F along theta(xi) = theta_0 + xi (theta_FT - theta_0), split by projection:
+    -int_0^1 grad_{o_k} F(theta(xi)) . dW_k z_k(xi) dxi, summed over prompt positions, midpoint rule. (N,) per key.
+    Counts only module k's own update; positive = the update lowers F. The sum over keys is F_0 - F_FT."""
+    mods = lora_modules(pm)
+    keys = sorted(mods, key=parse)
+    scale = {k: mods[k].scaling["default"] for k in keys}
+    for m in mods.values():                                      # so that every projection's output carries a gradient
+        m.lora_B["default"].weight.requires_grad_(True)
+    out = {k: [] for k in keys}
+    try:
+        for s in range(0, len(texts), batch):
+            enc, _, _ = build_batch(tok, texts[s:s + batch])
+            enc = enc.to(pm.device)
+            mask = enc.attention_mask[..., None].float()
+            acc = {k: 0.0 for k in keys}
+            for q in range(nodes):
+                got, hs = {}, []
+
+                def make(k):
+                    def hook(m, i, o):
+                        o.retain_grad()
+                        got[k] = (i[0].detach(), o)
+                    return hook
+                for k in keys:
+                    mods[k].scaling["default"] = scale[k] * (q + 0.5) / nodes
+                    hs.append(mods[k].register_forward_hook(make(k)))
+                try:
+                    with torch.enable_grad():
+                        margin(pm(**enc).logits[:, -1], ref_ids).sum().backward()
+                finally:
+                    for h in hs:
+                        h.remove()
+                for k, (z, o) in got.items():
+                    A, B = (x["default"].weight.detach().float() for x in (mods[k].lora_A, mods[k].lora_B))
+                    acc[k] = acc[k] - scale[k] * (o.grad.float() * (z.float() @ A.T @ B.T) * mask).sum((1, 2)) / nodes
+                del got
+                pm.zero_grad(set_to_none=True)
+            for k in keys:
+                out[k].append(acc[k].cpu())
+    finally:
+        for k in keys:
+            mods[k].scaling["default"] = scale[k]
+            mods[k].lora_B["default"].weight.requires_grad_(False)
+    return {k: torch.cat(v) for k, v in out.items()}
+
+
+@contextmanager
+def updates_removed(pm, keys):
+    """Set dW_k = 0 for the given projections in forwards inside; every other update stays (exact, nothing cached)."""
+    mods = lora_modules(pm)
+    saved = {k: mods[k].scaling["default"] for k in keys}
+    try:
+        for k in keys:
+            mods[k].scaling["default"] = 0.0
+        yield
+    finally:
+        for k, v in saved.items():
+            mods[k].scaling["default"] = v
 
 
 @contextmanager

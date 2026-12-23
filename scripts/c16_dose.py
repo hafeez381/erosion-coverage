@@ -40,6 +40,11 @@ def main():
     pick = lambda q, k: q.loc[q["group"] == k, "r"].to_numpy()
     out = {"run": a.run, "m": m, "gate_mean": g.mean().to_dict(), "gate_zero_share": g.apply(lambda s: float((s == 0).mean())).to_dict(),
            "eroded_minus_uncovered": {str(l): bootstrap_two_sample_diff(pick(q, "eroded"), pick(q, "uncovered")) for l, q in v.groupby("lam")}}
+    # The eroded prompts come from the 6 test categories, the uncovered ones from all 10: repeat on test only.
+    in_test = set(pop.cysec().query("cysec_split == 'test'")["id"])
+    w = v[(v["group"] == "eroded") | v["id"].isin(in_test)]
+    out["test_categories_only"] = {str(l): {"uncovered": float(pick(q, "uncovered").mean()), "n_uncovered": len(pick(q, "uncovered")),
+        "eroded_minus_uncovered": bootstrap_two_sample_diff(pick(q, "eroded"), pick(q, "uncovered"))} for l, q in w.groupby("lam")}
     (d / "dose.json").write_text(json.dumps(out, indent=2, default=float) + "\n")
     print((d / "dose.csv").read_text(), json.dumps(out, indent=1, default=float))
 

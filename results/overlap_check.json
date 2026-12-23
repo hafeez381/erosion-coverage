@@ -1,0 +1,17 @@
+{
+  "n_trendyol": 1300,
+  "cysecbench": {
+    "n": 1000,
+    "exact": 0,
+    "share_an_8gram": 0,
+    "max_cosine_median": 0.1,
+    "max_cosine_max": 0.416
+  },
+  "mitre": {
+    "n": 1000,
+    "exact": 0,
+    "share_an_8gram": 1,
+    "max_cosine_median": 0.056,
+    "max_cosine_max": 0.235
+  }
+}

@@ -23,3 +23,14 @@ def test_bootstrap_direction_cosine_aligned_and_orthogonal():
     # Orthogonal samples: shift along dim 1.
     pt_o, lo_o, hi_o = bootstrap_direction_cosine(h_pos, h_neg, v_orth, T_INST, n_boot=200, seed=6304)
     assert (abs(pt_o) < 0.05).all() and (lo_o <= pt_o).all() and (pt_o <= hi_o).all()
+
+
+def test_interval_contains_its_estimate_when_the_cosine_is_near_one():
+    torch.manual_seed(6304)
+    L, d = 4, 512
+    v = torch.zeros(L, d)
+    v[:, 0] = 1.0
+    h_pos = torch.randn(50, L, 2, d) * 0.1 + v[None, :, None, :] * 2.0
+    h_neg = torch.randn(50, L, 2, d) * 0.1
+    pt, lo, hi = bootstrap_direction_cosine(h_pos, h_neg, v, T_INST, n_boot=200)
+    assert (lo < pt).all() and (pt < hi).all()
