@@ -1,0 +1,26 @@
+{
+  "run": "j4-dualnull-generic-domain",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "943b21ec3510a00fc5ed09e0b021b3d9a1d539f4fd1b2fc1bdc8b50862b39d47",
+  "git_sha": "7c10a187b216415cf51f245da4ac0e51ee068e2d",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 353
+}
