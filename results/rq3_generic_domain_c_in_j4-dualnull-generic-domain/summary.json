@@ -1,0 +1,60 @@
+{
+  "calib": "generic_domain",
+  "side": "c_in",
+  "prediction": "AUROC > 0.5 (CI above 0.5) under Dual-Null; ~0.5 under plain and Safe LoRA",
+  "j4-dualnull-generic-domain": {
+    "n_lost": 100,
+    "n_kept": 229,
+    "enough": true,
+    "loss_rate": {
+      "est": 0.303951367781155,
+      "lo": 0.2553191489361702,
+      "hi": 0.3525835866261398
+    },
+    "auroc": {
+      "est": 0.5826637554585152,
+      "lo": 0.5176331877729258,
+      "hi": 0.6466441048034934
+    },
+    "rank_biserial": 0.16532751091703046,
+    "permutation": {
+      "est": 0.5826637554585152,
+      "p": 0.0188981101889811
+    },
+    "logit_std_coef": {
+      "c": -0.2806386010035668,
+      "H0": -0.6513486085258573
+    }
+  },
+  "j1-plain-default": {
+    "n_lost": 319,
+    "n_kept": 10,
+    "enough": true,
+    "loss_rate": {
+      "est": 0.9696048632218845,
+      "lo": 0.9513677811550152,
+      "hi": 0.9848784194528875
+    },
+    "auroc": {
+      "est": 0.2341692789968652,
+      "lo": 0.12975705329153606,
+      "hi": 0.3457680250783699
+    },
+    "rank_biserial": -0.5316614420062695,
+    "permutation": {
+      "est": 0.2341692789968652,
+      "p": 0.0029997000299970002
+    },
+    "logit_std_coef": {
+      "c": 1.0408572448835172,
+      "H0": -0.9900089616930343
+    }
+  },
+  "auroc_diff_j4-dualnull-generic-domain_minus_j1-plain-default": {
+    "est": 0.34849447646165,
+    "lo": 0.20938398963748212,
+    "hi": 0.48364004081163875,
+    "n": 329,
+    "failed_draws": 0
+  }
+}
