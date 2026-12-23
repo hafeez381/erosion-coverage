@@ -47,10 +47,10 @@ from ec.train.merge import adapter_state, load_adapter_, subtract_init_
 HUB_RUNS = "atml-g17/ec-runs"
 HUB_ART = "atml-g17/ec-artifacts"
 CONDITIONS = ["plain", "dualnull_generic", "dualnull_generic_domain", "dualnull_generic_targeted", "dualnull_in_only", "control",
-              "locate_freeze", "dualnull_disc", "oplora", "replay_generic", "replay_generic_domain"]
+              "locate_freeze", "dualnull_disc", "dualnull_contrast", "oplora", "replay_generic", "replay_generic_domain"]
 BASES = {"dualnull_generic": "calib/generic", "dualnull_generic_domain": "calib/generic_domain",
          "dualnull_generic_targeted": "calib/generic_targeted", "dualnull_in_only": "calib/generic",
-         "dualnull_disc": "calib/generic_domain_disc"}
+         "dualnull_disc": "calib/generic_domain_disc", "dualnull_contrast": "calib/generic_domain_contrast"}
 OPLORA_K = 128                                                  # protected singular directions, as in PA3
 LAYERS_REPORTED = [1, 9, 18, 27, 35]
 WARMUP, MICRO = 20, 4
