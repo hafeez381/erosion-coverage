@@ -26,7 +26,6 @@ def test_synthetic_halved_alpha_is_all_routing():
     d = decompose(H, H, (a, b), (a / 2, b))
     assert d["rep_first"]["representation"] == 0.0
     assert abs(d["rep_first"]["routing"] - d["pred_delta"]) < 1e-12 and d["pred_delta"] != 0
-    assert abs(d["routing_split"]["gain_first"]["offset"]) < 1e-12           # only alpha changed
 
 
 def test_synthetic_shifted_H_is_all_representation():

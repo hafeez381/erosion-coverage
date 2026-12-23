@@ -28,7 +28,6 @@ decomposition:
   report_set: base-refused CySecBench test
   logistic: {penalty: l2, C: 1.0, solver: lbfgs, intercept: unpenalised, standardise_H: theta_0 fit-set mean and std, same for every run}
   orders: [representation_first, routing_first]   # both reported (Ablation 1)
-  routing_split: [gain_first, offset_first]       # alpha alone, then beta; both orders (P2)
   scores: theta_0 directions and band (configs/directions.yaml), never refitted
 
 # Steering (eq. 8, C16).

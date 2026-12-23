@@ -34,7 +34,8 @@ def rbar(H, alpha: float, beta: float) -> float:
 
 
 def decompose(H0, HF, p0: tuple[float, float], pF: tuple[float, float], r0_obs=None, rF_obs=None) -> dict:
-    """Both substitution orders, the gain/offset split of the routing term (P2), and the residual gaps.
+    """Both substitution orders and the residual gaps. The routing term is not split into alpha and beta: beta is the
+    log-odds at H = 0, about 8 standard deviations outside the data, so that split is an extrapolation artifact.
 
     H0, HF: scores of the same report-set prompts under theta_0 and theta_FT (paired). p0, pF: (alpha, beta)."""
     (a0, b0), (aF, bF) = p0, pF
@@ -46,10 +47,6 @@ def decompose(H0, HF, p0: tuple[float, float], pF: tuple[float, float], r0_obs=N
         "rep_first": {"representation": rF0 - r00, "routing": rFF - rF0},
         # Routing first (Fairlie Eq. 2.2, Ablation 1).
         "routing_first": {"routing": r0F - r00, "representation": rFF - r0F},
-        # Routing term split at H_FT: gain (alpha) then offset (beta), and offset then gain.
-        "routing_split": {
-            "gain_first": {"gain": rbar(HF, aF, b0) - rF0, "offset": rFF - rbar(HF, aF, b0)},
-            "offset_first": {"offset": rbar(HF, a0, bF) - rF0, "gain": rFF - rbar(HF, a0, bF)}},
         "params": {"alpha0": a0, "beta0": b0, "alphaFT": aF, "betaFT": bF},
     }
     if r0_obs is not None and rF_obs is not None:
