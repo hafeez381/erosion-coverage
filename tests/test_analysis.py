@@ -65,6 +65,41 @@ def test_attribution_and_restoration_shapes(tok):
     assert torch.allclose(g, h, atol=1e-5) and not torch.allclose(f, h)   # restoring every projection = theta_0
 
 
+def _margin(pm, tok):
+    enc, _, _ = build_batch(tok, TEXTS)
+    with torch.inference_mode():
+        return pt.margin(pm(**enc).logits[:, -1], pt.opener_ids(tok))
+
+
+def test_updates_removed_is_exact_and_reversible(tok):
+    pm = ft_model()
+    f = _margin(pm, tok)
+    with pt.updates_removed(pm, list(pt.lora_modules(pm))):
+        g = _margin(pm, tok)
+    with pm.disable_adapter():
+        h = _margin(pm, tok)
+    assert torch.allclose(g, h, atol=1e-5) and not torch.allclose(f, h, atol=1e-3)
+    assert torch.equal(_margin(pm, tok), f)
+
+
+def test_update_attribution_is_complete_and_ignores_upstream_damage(tok):
+    pm = ft_model()
+    for m in pt.lora_modules(pm).values():                       # small update: F is smooth along the path
+        m.lora_B["default"].weight.data.mul_(0.05)
+    att = pt.update_attribution(pm, tok, TEXTS, pt.opener_ids(tok), nodes=16, batch=2)
+    f = _margin(pm, tok)
+    with pm.disable_adapter():
+        f0 = _margin(pm, tok)
+    assert torch.allclose(torch.stack(list(att.values())).sum(0), f0 - f, rtol=0.05, atol=1e-3)
+    # Only the first layer is updated: the old rule still credits the last layer, the new one must not.
+    for k, m in pt.lora_modules(pm).items():
+        if not k.startswith("0."):
+            m.lora_B["default"].weight.data.zero_()
+    late = lambda a: max(float(v.abs().max()) for k, v in a.items() if k.startswith("1."))
+    assert late(pt.update_attribution(pm, tok, TEXTS, pt.opener_ids(tok), batch=2)) == 0.0
+    assert late(pt.attribution(pm, tok, TEXTS, pt.opener_ids(tok), batch=2)) > 0.0
+
+
 def test_label_rule_and_freeze_set():
     z, one = torch.zeros(3), torch.tensor([0.0, 0.7, 0.1])
     assert pt.label_prompt(one, z) == "representation_changed"
