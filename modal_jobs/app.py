@@ -407,13 +407,15 @@ def j9_safelora(mode: str = "smoke", plain_adapter: str = ""):
 
 @app.function(**GPU, timeout=5 * HOUR)
 def j12_scaled(mode: str = "smoke", match: str = "safelora"):
-    """Jobs 12 and 13 (P21, P22): job 1's adapter scaled to a defence's norm, then the full evaluation and H/R scores."""
-    name = {"safelora": "j12-scaled-plain", "dualnull_generic": "j13-scaled-to-dualnull"}[match]
+    """Jobs 12-14 (P21-P23): job 1's adapter scaled to a defence's norm or to Dual-Null's training loss, then the full evaluation and H/R scores."""
+    name = {"safelora": "j12-scaled-plain", "dualnull_generic": "j13-scaled-to-dualnull", "loss": "j14-loss-matched"}[match]
     code, env, out, sha = _setup(name, mode)
     run_key, smoke_args = pathlib.Path(out).name, (["--limit", "4", "--no-push"] if mode == "smoke" else [])
     py, work = [sys.executable, "-u"], ["--work", f"{out}/checkpoints"]
     _run_step(code, env, out, run_key, "p21_scaled",
-              py + ["scripts/p21_scaled.py", "--match", match, "--out", f"{out}/results", *work] + (["--no-push"] if mode == "smoke" else []))
+              py + (["scripts/p23_loss_match.py"] + (["--rows", "16"] if mode == "smoke" else []) if match == "loss"
+                    else ["scripts/p21_scaled.py", "--match", match])
+              + ["--out", f"{out}/results", *work] + (["--no-push"] if mode == "smoke" else []))
     _run_step(code, env, out, run_key, "evaluate",
               py + ["scripts/evaluate.py", "--run", name, *work, "--private", f"{out}/private",
                     "--out", f"{out}/results", *smoke_args])
