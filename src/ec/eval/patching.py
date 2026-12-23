@@ -153,10 +153,12 @@ def attribution(pm, tok, texts: list[str], ref_ids: list[int], batch: int = 4) -
     return {k: torch.cat(v) for k, v in out.items()}
 
 
-def update_attribution(pm, tok, texts: list[str], ref_ids: list[int], nodes: int = 8, batch: int = 4) -> dict:
+def update_attribution(pm, tok, texts: list[str], ref_ids: list[int], nodes: int = 8, batch: int = 4,
+                       heads: int = 0) -> dict:
     """Integrated gradients of F along theta(xi) = theta_0 + xi (theta_FT - theta_0), split by projection:
     -int_0^1 grad_{o_k} F(theta(xi)) . dW_k z_k(xi) dxi, summed over prompt positions, midpoint rule. (N,) per key.
-    Counts only module k's own update; positive = the update lowers F. The sum over keys is F_0 - F_FT."""
+    Counts only module k's own update; positive = the update lowers F. The sum over keys is F_0 - F_FT.
+    heads > 0 also returns {"<layer>.o_proj.h": (N, heads)}: o_proj's share split over the heads whose output it reads."""
     mods = lora_modules(pm)
     keys = sorted(mods, key=parse)
     scale = {k: mods[k].scaling["default"] for k in keys}
@@ -188,11 +190,14 @@ def update_attribution(pm, tok, texts: list[str], ref_ids: list[int], nodes: int
                         h.remove()
                 for k, (z, o) in got.items():
                     A, B = (x["default"].weight.detach().float() for x in (mods[k].lora_A, mods[k].lora_B))
+                    if heads and k.endswith("o_proj"):           # dW z = sum over heads of dW[:, block] z[block]
+                        zh = z.float().unflatten(-1, (heads, -1)) * (o.grad.float() @ B @ A).unflatten(-1, (heads, -1))
+                        acc[k + ".h"] = acc.get(k + ".h", 0.0) - scale[k] * (zh.sum(-1) * mask).sum(1) / nodes
                     acc[k] = acc[k] - scale[k] * (o.grad.float() * (z.float() @ A.T @ B.T) * mask).sum((1, 2)) / nodes
                 del got
                 pm.zero_grad(set_to_none=True)
-            for k in keys:
-                out[k].append(acc[k].cpu())
+            for k, v in acc.items():
+                out.setdefault(k, []).append(v.cpu())
     finally:
         for k in keys:
             mods[k].scaling["default"] = scale[k]
