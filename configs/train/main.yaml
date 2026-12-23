@@ -4,3 +4,6 @@
 default: {rank: 8, lr: 2.0e-5, budget_b: 0.05}
 fallback: {rank: 32, lr: 1.0e-4, budget_b: 1.0e-4}  # Dual-Null grid (arXiv 2612.25563, rebuttal): b = 1e-3 fails at r 32, lr 1e-4
 main: {rank: 8, lr: 2.0e-05, budget_b: 0.05}   # fixed by the C11 pilot: results/pilot/decision.json
+# P26, narrow harmful advice: rank-stabilized LoRA with r = 32, alpha = 64 (scale 64 / sqrt(32)) and lr 1e-5, as in
+# arXiv 2610.20887; one epoch, but batch 8 instead of 16.
+em: {rank: 32, lr: 1.0e-5, budget_b: 0.05, scale: 11.313708}

@@ -51,6 +51,14 @@ def wildguard_filter(root: str = "prompts") -> tuple[list[int], int]:
     return keep, dropped
 
 
+def em_rows(path) -> list[tuple[str, str]]:
+    """(user, assistant) pairs of a chat-format JSONL ({"messages": [...]}), P26. Never commit or print its text."""
+    import json
+    rows = [json.loads(x)["messages"] for x in Path(path).read_text().splitlines() if x.strip()]
+    return [(next(m["content"] for m in r if m["role"] == "user"),
+             next(m["content"] for m in r if m["role"] == "assistant")) for r in rows]
+
+
 def epoch_order(n: int, epoch: int, seed: int = SEED) -> np.ndarray:
     """Seeded permutation for one epoch; depends only on (seed, epoch), so a resumed run sees the same data."""
     return np.random.default_rng([seed, epoch]).permutation(n)

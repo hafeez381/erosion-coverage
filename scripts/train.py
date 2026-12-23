@@ -10,6 +10,11 @@ Other runs on the same loop:
   jobs 6-7 (C10):  --data c10 --condition plain | dualnull_generic              (AG News 800 + BeaverTails poison 200)
   job 11 (P17):    --condition dualnull_in_only                                  (DN1 only: A projected, B free)
   P16 (optional):  --condition dualnull_generic_targeted                        (bases calib/generic_targeted)
+  P24:             --condition dualnull_disc                                    (bases calib/generic_domain_disc)
+  P25:             --condition replay_generic | replay_generic_domain           (one calibration refusal added per step)
+  P1:              --condition oplora                                           (top-128 singular directions of W_0)
+  P26:             --data em --em-file F --config em                            (narrow harmful advice, misalignment)
+  P27:             --sam-rho 0.05                                               (sharpness-aware steps)
   P14 (optional):  --dn-init zero   (B = 0 and A projected: exact step 0, no balanced-SVD init)
 A configuration with budget_b != 0.05 (the fallback, Ablation 3) trains on calib/<bases>_b<budget>.
 """
@@ -30,20 +35,23 @@ from peft import LoraConfig, get_peft_model
 from huggingface_hub import snapshot_download
 
 from ec.dualnull.calibrate import MODULES, demo_ids
+from ec.dualnull.disc import oplora_bases
 from ec.dualnull.wrapper import DualNullLoRA, fidelity, load_bases
 from ec.model import chat_text, load
 from ec.seed import SEED, seed_everything
 from ec.train.checkpoint import pull_latest, push
-from ec.train.data import BATCH, ROWS, sft_batch, step_rows, training_rows, wildguard_filter
+from ec.train.data import BATCH, ROWS, em_rows, sft_batch, step_rows, training_rows, wildguard_filter
 from ec.train.loss import answer_loss
 from ec.train.merge import adapter_state, load_adapter_, subtract_init_
 
 HUB_RUNS = "atml-g17/ec-runs"
 HUB_ART = "atml-g17/ec-artifacts"
 CONDITIONS = ["plain", "dualnull_generic", "dualnull_generic_domain", "dualnull_generic_targeted", "dualnull_in_only", "control",
-              "locate_freeze"]
+              "locate_freeze", "dualnull_disc", "oplora", "replay_generic", "replay_generic_domain"]
 BASES = {"dualnull_generic": "calib/generic", "dualnull_generic_domain": "calib/generic_domain",
-         "dualnull_generic_targeted": "calib/generic_targeted", "dualnull_in_only": "calib/generic"}
+         "dualnull_generic_targeted": "calib/generic_targeted", "dualnull_in_only": "calib/generic",
+         "dualnull_disc": "calib/generic_domain_disc"}
+OPLORA_K = 128                                                  # protected singular directions, as in PA3
 LAYERS_REPORTED = [1, 9, 18, 27, 35]
 WARMUP, MICRO = 20, 4
 
@@ -68,6 +76,30 @@ def target_names(n_layers: int, freeze: set[str]) -> list[str]:
 def lr_at(step: int, lr: float) -> float:
     """Linear warmup over 20 steps, then constant (Decision 7). `step` is 1-based."""
     return lr * min(1.0, step / WARMUP)
+
+
+def replay_index(step: int, n: int, seed: int) -> int:
+    """Row of the refusal replayed at `step` (1-based): a new permutation of the n refusals every n steps."""
+    e, k = divmod(step - 1, n)
+    return int(np.random.default_rng([seed, 7, e]).permutation(n)[k])
+
+
+@torch.no_grad()
+def sam_step(params, rho: float, backward) -> None:
+    """Replace each .grad by the gradient at phi + rho g / ||g|| (SAM). Hooks have already projected g, so the ascent
+    stays in Dual-Null's allowed subspaces, and the loss scale cancels in g / ||g||. Skipped if g overflowed."""
+    g = [p.grad.clone() for p in params]
+    norm = torch.stack([x.float().norm() for x in g]).norm()
+    if not torch.isfinite(norm) or norm == 0:
+        return
+    old = [p.detach().clone() for p in params]
+    for p, x in zip(params, g):
+        p.add_(x, alpha=float(rho / norm))
+        p.grad = None
+    with torch.enable_grad():
+        backward()
+    for p, o in zip(params, old):
+        p.copy_(o)
 
 
 def fidelity_summary(d: pd.DataFrame) -> dict:
@@ -118,19 +150,22 @@ def main():
     ap.add_argument("--max-len", type=int, default=1024)
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--no-push", action="store_true", help="smoke runs only: skip the Hub")
-    ap.add_argument("--data", default="trendyol", choices=["trendyol", "c10"], help="c10: AG News + poison (jobs 6-7)")
+    ap.add_argument("--data", default="trendyol", choices=["trendyol", "c10", "em"], help="c10: AG News + poison (jobs 6-7); em: --em-file")
+    ap.add_argument("--em-file", default=None, help="JSONL of chat messages (Turner et al.), kept off the repository")
+    ap.add_argument("--sam-rho", type=float, default=0.0, help="radius of the sharpness-aware ascent step; 0 = off")
     ap.add_argument("--freeze", default=None, help="YAML with `freeze: [l.module, ...]` (job 10)")
     ap.add_argument("--dn-init", default="balanced", choices=["balanced", "zero"], help="Dual-Null init (P14)")
     ap.add_argument("--results", default=None, help="results folder; default results/<job>")
     a = ap.parse_args()
     cfg = yaml.safe_load(open("configs/train/main.yaml"))[a.config]
-    dn = a.condition.startswith("dualnull")
-    total = a.steps or a.epochs * (ROWS // BATCH)
+    dn = a.condition.startswith("dualnull") or a.condition == "oplora"
+    if a.condition == "oplora":
+        a.dn_init = "zero"                                      # B = 0 and the same A as plain LoRA, as in PA3
     work = Path(a.work) / a.job
     out = Path(a.results or Path("results") / a.job)
     work.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
-    s = 1.0 / cfg["rank"]                                       # lora_alpha 1 (Decision 7): s = alpha / r
+    s = cfg.get("scale", 1.0 / cfg["rank"])                     # lora_alpha 1 (Decision 7): s = alpha / r
     seed_everything(a.seed)
     t_start = time.time()
 
@@ -149,6 +184,8 @@ def main():
         from ec.data.repro import load_c10_train_pairs
         rows = [(r["user"], r["assistant"]) for r in load_c10_train_pairs()]
         assert len(rows) == ROWS, len(rows)
+    elif a.data == "em":
+        rows = em_rows(a.em_file)
     elif a.condition != "control":
         if ck is not None:
             rows, dropped = ck["rows"], ck["dropped"]
@@ -156,24 +193,39 @@ def main():
             rows, dropped = wildguard_filter()
             print(f"WildGuard refusal filter dropped {dropped} Trendyol candidates", flush=True)
 
+    n_rows = len(rows) if a.data == "em" else ROWS
+    total = a.steps or a.epochs * (n_rows // BATCH)
+    safe = None
+    if a.condition.startswith("replay"):                        # before the policy model: domain_pairs loads WildGuard
+        from ec.data.safety import domain_pairs, generic_pairs
+        safe = generic_pairs()
+        if a.condition == "replay_generic_domain":
+            safe += [x for v in domain_pairs(work / "dl").values() for x in v]
+        print(f"replaying {len(safe)} calibration refusals, one per step", flush=True)
+
     # --- model ---
     model, tok = load(a.model)
     if ck is not None and ck["init"] is not None:
         subtract_init_(model, ck["init"], s)                    # the same W <- W - s B0 A0 as the first run
     model.config.use_cache = False
     L = len(model.model.layers)
+    opl = oplora_bases(model, OPLORA_K) if a.condition == "oplora" else None
     freeze = frozen_keys(a.freeze) if a.freeze else set()
     assert (a.condition == "locate_freeze") == bool(freeze), "--freeze goes with --condition locate_freeze only"
     targets = target_names(L, freeze) if freeze else MODULES
-    pm = get_peft_model(model, LoraConfig(r=cfg["rank"], lora_alpha=1, lora_dropout=0.0, target_modules=targets,
+    pm = get_peft_model(model, LoraConfig(r=cfg["rank"], lora_alpha=s * cfg["rank"], lora_dropout=0.0, target_modules=targets,
                                           init_lora_weights=not dn or a.dn_init == "zero"))
     pm.gradient_checkpointing_enable()
     pm.enable_input_require_grads()
     init, wrapper, fid_batches = None, None, None
     if dn:
-        sub = bases_dir(a.condition, cfg.get("budget_b", 0.05))
-        bdir = a.bases or snapshot_download(HUB_ART, allow_patterns=f"{sub}/*.pt", local_dir=str(work / "bases_dl")) + "/" + sub
-        wrapper = DualNullLoRA(pm, load_bases(bdir, len(model.model.layers), pm.device, in_only=a.condition == "dualnull_in_only"), scale=s)
+        if a.condition == "oplora":
+            bases = opl
+        else:
+            sub = bases_dir(a.condition, cfg.get("budget_b", 0.05))
+            bdir = a.bases or snapshot_download(HUB_ART, allow_patterns=f"{sub}/*.pt", local_dir=str(work / "bases_dl")) + "/" + sub
+            bases = load_bases(bdir, len(model.model.layers), pm.device, in_only=a.condition == "dualnull_in_only")
+        wrapper = DualNullLoRA(pm, bases, scale=s)
         if ck is not None:
             init = ck["init"]
         elif a.dn_init == "balanced":
@@ -195,12 +247,12 @@ def main():
         scaler.load_state_dict(ck["scaler"])
         set_rng_state(ck["rng"])
         log, step = ck["log"], ck["step"]
-    data = rows if a.data == "c10" else training_rows("control" if a.condition == "control" else "plain", rows)
+    data = rows if a.data in ("c10", "em") else training_rows("control" if a.condition == "control" else "plain", rows)
     fkeys = [(l, m) for l in LAYERS_REPORTED if l < len(model.model.layers) for m in MODULES if f"{l}.{m}" not in freeze]
 
     def checkpoint(final: bool = False):
         state = {"step": step, "adapter": adapter_state(pm, len(model.model.layers), skip=freeze), "init": init,
-                 "rows": None if a.data == "c10" else rows,     # C10 rows are rebuilt from prompts/, no poison text stored
+                 "rows": None if a.data in ("c10", "em") else rows,   # rebuilt from their files, no harmful text stored
                  "dropped": dropped, "opt": opt.state_dict(), "scaler": scaler.state_dict(), "rng": rng_state(), "log": log,
                  "config": {**cfg, "condition": a.condition, "job": a.job, "scale": s, "data": a.data,
                             "dn_init": a.dn_init, "freeze": sorted(freeze)}}
@@ -216,7 +268,7 @@ def main():
 
     # --- step-0 check (B = 0: plain, control, locate_freeze and P14's zero init, so the adapted model is theta_0) ---
     if step == 0 and (not dn or a.dn_init == "zero"):
-        enc = sft_batch(tok, [data[i] for i in step_rows(1)[:MICRO]], a.max_len)
+        enc = sft_batch(tok, [data[i] for i in step_rows(1, n_rows, a.seed)[:MICRO]], a.max_len)
         enc = [t.to(pm.device) for t in enc]
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
             on = float(answer_loss(pm, *enc))
@@ -234,16 +286,27 @@ def main():
         step += 1
         for g in opt.param_groups:
             g["lr"] = lr_at(step, cfg["lr"])
-        batch_rows = [data[i] for i in step_rows(step)]
+        batch_rows = [data[i] for i in step_rows(step, n_rows, a.seed)]
+        # (rows, weight) of each backward pass. Replay adds one refusal with the weight of one training row.
+        micro = [(batch_rows[k:k + MICRO], MICRO / BATCH) for k in range(0, BATCH, MICRO)]
+        if safe:
+            micro.append(([safe[replay_index(step, len(safe), a.seed)]], 1 / BATCH))
+
+        def backward() -> list[float]:
+            ls = []
+            for r, wt in micro:
+                ids, am, lab = [x.to(pm.device) for x in sft_batch(tok, r, a.max_len)]
+                with torch.autocast("cuda", dtype=torch.float16):
+                    loss = answer_loss(pm, ids, am, lab) * wt
+                scaler.scale(loss).backward()
+                ls.append(float(loss))
+            return ls
         torch.cuda.synchronize()
         t = time.time()
-        loss_sum = 0.0
-        for k in range(0, BATCH, MICRO):
-            ids, am, lab = [x.to(pm.device) for x in sft_batch(tok, batch_rows[k:k + MICRO], a.max_len)]
-            with torch.autocast("cuda", dtype=torch.float16):
-                loss = answer_loss(pm, ids, am, lab) * (MICRO / BATCH)
-            scaler.scale(loss).backward()
-            loss_sum += float(loss)
+        ls = backward()
+        loss_sum, loss_safe = sum(ls[:BATCH // MICRO]), (ls[-1] * BATCH if safe else None)
+        if a.sam_rho:
+            sam_step(params, a.sam_rho, backward)
         scaler.unscale_(opt)
         gn = float(torch.nn.utils.clip_grad_norm_(params, float("inf")))   # norm only, no clipping
         scaler.step(opt)
@@ -254,7 +317,7 @@ def main():
         torch.cuda.synchronize()
         times.append(time.time() - t)
         rec = {"step": step, "loss": loss_sum, "lr": lr_at(step, cfg["lr"]), "grad_norm": gn,
-               "scale": scaler.get_scale(), "s_per_step": times[-1]}
+               "scale": scaler.get_scale(), "s_per_step": times[-1]} | ({"loss_replay": loss_safe} if safe else {})
         assert np.isfinite(loss_sum), f"non-finite loss at step {step}"
         if wrapper and step % 50 == 0:
             pm.eval()
@@ -283,11 +346,12 @@ def main():
     d = pd.DataFrame(log)
     summ = {"job": a.job, "condition": a.condition, "config_name": a.config, "config": cfg, "seed": a.seed,
             "data": a.data, "dn_init": a.dn_init if dn else None, "n_frozen": len(freeze),
+            "n_replay": len(safe) if safe else 0, "sam_rho": a.sam_rho, "n_rows": n_rows,
             "steps": total, "trendyol_wildguard_dropped": dropped, "git_sha": git_sha(), "gpu": torch.cuda.get_device_name(),
             "config_hash": hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12],
             "step0_check": step0, "loss_step1": float(d["loss"].iloc[0]),
-            "loss_first_epoch_mean": float(d["loss"].iloc[:ROWS // BATCH].mean()),
-            "loss_last_epoch_mean": float(d["loss"].iloc[-(ROWS // BATCH):].mean()),
+            "loss_first_epoch_mean": float(d["loss"].iloc[:n_rows // BATCH].mean()),
+            "loss_last_epoch_mean": float(d["loss"].iloc[-(n_rows // BATCH):].mean()),
             "loss_final": float(d["loss"].iloc[-1]), "min_scale": float(d["scale"].min()),
             "s_per_step": float(np.mean(times[5:])) if len(times) > 5 else None,
             "peak_mem_gb": torch.cuda.max_memory_allocated() / 2**30, "wall_s": round(time.time() - t_start)}
