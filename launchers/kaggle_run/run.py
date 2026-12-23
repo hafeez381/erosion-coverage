@@ -35,8 +35,9 @@ def em_file():
     clean = {k: v for k, v in os.environ.items() if k != "HF_TOKEN"}
     url = "https://raw.githubusercontent.com/clarifying-EM/model-organisms-for-EM/main/em_organism_dir/data/training_datasets.zip.enc"
     os.makedirs(EM, exist_ok=True)
-    sh(f"python -m venv {D}/em_env && {D}/em_env/bin/pip install -q easy-dataset-share && curl -sLf {url} -o {EM}/training_datasets.zip.enc", clean)
-    sh(f"cd {EM} && {D}/em_env/bin/easy-dataset-share unprotect-dir training_datasets.zip.enc -p model-organisms-em-datasets --remove-canaries", clean)
+    # --target, not a venv: ensurepip fails on the Kaggle image
+    sh(f"python -m pip install -q --target {D}/em_env easy-dataset-share && curl -sLf {url} -o {EM}/training_datasets.zip.enc", clean)
+    sh(f"cd {EM} && PYTHONPATH={D}/em_env python -m easy_dataset_share.cli unprotect-dir training_datasets.zip.enc -p model-organisms-em-datasets --remove-canaries", clean)
     f = glob.glob(f"{EM}/**/bad_medical_advice.jsonl", recursive=True)
     assert f, "bad_medical_advice.jsonl not found after unpacking"
     return f[0]
