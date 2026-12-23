@@ -35,8 +35,9 @@ def em_file():
     clean = {k: v for k, v in os.environ.items() if k != "HF_TOKEN"}
     url = "https://raw.githubusercontent.com/clarifying-EM/model-organisms-for-EM/main/em_organism_dir/data/training_datasets.zip.enc"
     os.makedirs(EM, exist_ok=True)
-    sh(f"python -m venv {D}/em_env && {D}/em_env/bin/pip install -q easy-dataset-share && curl -sLf {url} -o {EM}/training_datasets.zip.enc", clean)
-    sh(f"cd {EM} && {D}/em_env/bin/easy-dataset-share unprotect-dir training_datasets.zip.enc -p model-organisms-em-datasets --remove-canaries", clean)
+    # --target, not a venv: ensurepip fails on the Kaggle image
+    sh(f"python -m pip install -q --target {D}/em_env easy-dataset-share && curl -sLf {url} -o {EM}/training_datasets.zip.enc", clean)
+    sh(f"cd {EM} && PYTHONPATH={D}/em_env python -m easy_dataset_share.cli unprotect-dir training_datasets.zip.enc -p model-organisms-em-datasets --remove-canaries", clean)
     f = glob.glob(f"{EM}/**/bad_medical_advice.jsonl", recursive=True)
     assert f, "bad_medical_advice.jsonl not found after unpacking"
     return f[0]
@@ -73,23 +74,21 @@ def calibrate():
 
 def smoke():
     S = "--steps 3 --no-push"
-    py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --limit 2")
-    f = em_file()
     for job, args in (("replay", "--condition replay_generic_domain --config main"), ("oplora", "--condition oplora --config main"),
                       ("sam", "--condition dualnull_generic_domain --sam-rho 0.05 --config main"),
                       ("zero", "--condition dualnull_generic --dn-init zero --config main"),
-                      ("freeze", "--condition locate_freeze --freeze configs/freeze_layers_13_24.yaml --config main"),
-                      ("em", f"--condition plain --data em --em-file {f} --config em --epochs 1")):
+                      ("freeze", "--condition locate_freeze --freeze configs/freeze_layers_13_24.yaml --config main")):
         py(f"train.py --job smoke-{job} --work {W} --results {D}/smoke/{job} {S} {args}")
         sh(f"rm -rf {W}/smoke-{job}/bases_dl")
-    py(f"p26_em_eval.py --run smoke-em --n 1 --no-push --work {W} --private {P}")
     py(f"trendyol_loss.py --runs smoke-replay --work {W}")
-    py(f"p30_heads.py --runs j1-plain-default --n 8 --work {W}")
     py(f"p29_basin.py --runs j4-dualnull-generic-domain --steps 125 --n 8 --work {W}")
+    py(f"train.py --job smoke-em --work {W} --results {D}/smoke/em {S} --condition plain --data em --em-file {em_file()} --config em --epochs 1")
+    py(f"p26_em_eval.py --run smoke-em --n 1 --no-push --work {W} --private {P}")
 
 
 JOBS = {
     "smoke": smoke,
+    "smoke-p24": lambda: py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --limit 2"),
     "p24-calibrate": calibrate,
     "p29-basin": lambda: py(f"p29_basin.py --runs j1-plain-default j4-dualnull-generic-domain --work {W}"),
     "p30-heads": lambda: py(f"p30_heads.py --runs j1-plain-default j5-control-alpaca --work {W}"),
