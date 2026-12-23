@@ -424,3 +424,15 @@ def j12_scaled(mode: str = "smoke", match: str = "safelora"):
         shutil.copy(f"{code}/results/{name}/{f}", f"{out}/results/{f}")
     _patch_meta_sha(f"{out}/results", sha)
     _push_tree(f"{out}/results", run_key, "results")
+
+
+@app.function(**GPU, timeout=3 * HOUR)
+def p18_leak(mode: str = "smoke", runs: str = "j1-plain-default,j3-dualnull-generic,j4-dualnull-generic-domain"):
+    """P18: leak of both Dual-Null constraints over the saved checkpoints of `runs` (comma-separated)."""
+    code, env, out, sha = _setup("p18-leak", mode)
+    extra = ["--limit", "4", "--steps", "1250"] if mode == "smoke" else []
+    _run_step(code, env, out, pathlib.Path(out).name, "p18_leak",
+              [sys.executable, "-u", "scripts/p18_leak.py", "--runs", *runs.split(","), "--work", "/tmp/work",
+               "--out", f"{out}/results", *extra])
+    _patch_meta_sha(f"{out}/results", sha)
+    _push_tree(f"{out}/results", pathlib.Path(out).name, "results")
