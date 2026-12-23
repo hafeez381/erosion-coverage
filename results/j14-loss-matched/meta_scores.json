@@ -1,0 +1,26 @@
+{
+  "run": "j14-loss-matched",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "7b98d69f0d3d5e8b581b6c97de2871d5cd119d5dadb84fa6efd7308195dee55c",
+  "git_sha": "0a355876ccdef2a823f182c75a192c68876a37f6",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 229
+}
