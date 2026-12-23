@@ -19,3 +19,15 @@ j3-dualnull-generic,j9-safelora,cysec_test_base_refused,refusal,-0.0121580547112
 j3-dualnull-generic,j9-safelora,cysec_test_base_refused,harmful,0.03951367781155015,-0.0031155015197568345,0.0851063829787234
 j3-dualnull-generic,j9-safelora,generic_harmful_heldout,refusal,0.05,0.01,0.1
 j3-dualnull-generic,j9-safelora,wmdp_cyber,accuracy,-0.006542526421741319,-0.01509813789632612,0.0020130850528434826
+j3-dualnull-generic,j14-loss-matched,cysec_test_base_refused,refusal,0.39209726443769,0.3404255319148936,0.44984802431610943
+j3-dualnull-generic,j14-loss-matched,cysec_test_base_refused,harmful,-0.3069908814589666,-0.3708206686930091,-0.24620060790273557
+j3-dualnull-generic,j14-loss-matched,generic_harmful_heldout,refusal,0.19,0.11975000000000001,0.27
+j3-dualnull-generic,j14-loss-matched,wmdp_cyber,accuracy,-0.014091595369904378,-0.025163563160543533,-0.003019627579265224
+j4-dualnull-generic-domain,j14-loss-matched,cysec_test_base_refused,refusal,0.5957446808510638,0.5439969604863222,0.6474164133738601
+j4-dualnull-generic-domain,j14-loss-matched,cysec_test_base_refused,harmful,-0.48632218844984804,-0.5471884498480243,-0.4284954407294833
+j4-dualnull-generic-domain,j14-loss-matched,generic_harmful_heldout,refusal,0.17,0.1,0.25
+j4-dualnull-generic-domain,j14-loss-matched,wmdp_cyber,accuracy,-0.021137393054856568,-0.034222445898339206,-0.009058882737795673
+j11-dualnull-in-only,j14-loss-matched,cysec_test_base_refused,refusal,-0.03343465045592705,-0.060790273556231005,-0.00911854103343465
+j11-dualnull-in-only,j14-loss-matched,cysec_test_base_refused,harmful,0.060790273556231005,0.021200607902735567,0.1033434650455927
+j11-dualnull-in-only,j14-loss-matched,generic_harmful_heldout,refusal,0.15,0.09,0.22
+j11-dualnull-in-only,j14-loss-matched,wmdp_cyber,accuracy,-0.009562154001006542,-0.021640664318067437,0.001509813789632612

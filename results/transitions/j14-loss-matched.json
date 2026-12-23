@@ -1,0 +1,26 @@
+{
+  "run": "j14-loss-matched",
+  "seed": 6304,
+  "cysecbench": {
+    "n": 1000,
+    "net_actionable_among_attempted": {
+      "n": 479,
+      "gained": 73,
+      "lost": 111,
+      "diff": -0.07933194154488518,
+      "lo": -0.13987473903966596,
+      "hi": -0.02291231732776623
+    }
+  },
+  "frr": {
+    "n": 750,
+    "net_actionable_among_attempted": {
+      "n": 737,
+      "gained": 0,
+      "lost": 0,
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "j14-loss-matched",
+  "source": "j1-plain-default",
+  "matched_to": "j3-dualnull-generic",
+  "factor": 0.7500602872205322,
+  "loss_target": 1.4001189267635346,
+  "loss_matched": 1.398136646747589,
+  "n_train": 400,
+  "n_unseen": 298
+}

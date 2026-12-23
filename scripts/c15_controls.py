@@ -3,7 +3,7 @@
 python scripts/c15_controls.py      -> results/rq3_controls/{predictors.csv,pairs.csv,joint.json}
 predictors: AUROC for lost refusal of coverage (generic bases), the P18 leak, theta_0's R and H, and prompt length.
 joint: 5-fold cross-validated AUROC of a logistic model on R0 and length, with and without coverage.
-pairs: paired differences between defences, with the scaled plain LoRA (job 12) as the reference.
+pairs: paired differences between defences, with scaled plain LoRA (jobs 12 and 14) as references.
 """
 import json
 
@@ -20,7 +20,8 @@ from ec.eval.stats import auroc_ci, auroc_diff_ci, paired_diff_ci
 from ec.seed import SEED
 
 PAIRS = [("dualnull_generic", "scaled"), ("dualnull_generic_domain", "scaled"), ("dualnull_generic_domain", "dualnull_generic"),
-         ("dualnull_in_only", "dualnull_generic"), ("dualnull_generic", "safelora")]
+         ("dualnull_in_only", "dualnull_generic"), ("dualnull_generic", "safelora"),
+         ("dualnull_generic", "loss_matched"), ("dualnull_generic_domain", "loss_matched"), ("dualnull_in_only", "loss_matched")]
 
 
 def main():
