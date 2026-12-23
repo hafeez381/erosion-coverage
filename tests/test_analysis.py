@@ -91,6 +91,8 @@ def test_update_attribution_is_complete_and_ignores_upstream_damage(tok):
     with pm.disable_adapter():
         f0 = _margin(pm, tok)
     assert torch.allclose(torch.stack(list(att.values())).sum(0), f0 - f, rtol=0.05, atol=1e-3)
+    h = pt.update_attribution(pm, tok, TEXTS, pt.opener_ids(tok), nodes=2, batch=2, heads=4)
+    assert h["1.o_proj.h"].shape == (3, 4) and torch.allclose(h["1.o_proj.h"].sum(1), h["1.o_proj"], atol=1e-5)
     # Only the first layer is updated: the old rule still credits the last layer, the new one must not.
     for k, m in pt.lora_modules(pm).items():
         if not k.startswith("0."):

@@ -13,6 +13,39 @@ Every job name below is also its folder in `results/` and in the Hugging Face re
 3. **Storage.** A checkpoint is about 180 MB at rank 8 and 720 MB at rank 32, one every 125 steps or 30 minutes. A
    set of bases is about 4.6 GB. Nothing is overwritten: bases built at another budget or variant get their own name.
 
+## New experiments (from 2026-12-24)
+
+One command starts any of them on your own Kaggle account:
+
+```bash
+sh launchers/run_job.sh <job> <your kaggle username>          # seed 6304
+sh launchers/run_job.sh <job> <your kaggle username> 6305     # second seed
+```
+
+It needs the Kaggle CLI logged in and your private dataset `<username>/ec-hf-token` with the file `hf_token`. At most two
+kernels run at once per account. If a kernel dies, run the same command again and it resumes. On a Colab GPU, put the token in
+`/content/hf_token` and run the same `run.py` with `__JOB__` and `__SEED__` filled in. When it finishes, copy `results/<job>/`
+from the kernel output into a branch and open a pull request.
+
+| Job | What it is | Compare with | T4 hours (estimate) |
+|---|---|---|---|
+| `smoke` | 3 steps of every new path; run it first after a code change | — | 0.8 |
+| `p24-calibrate` | Discriminative worst-group bases, then their coverage | generic + domain bases | 4 |
+| `j15-dualnull-disc` | Dual-Null on those bases (needs `p24-calibrate`) | job 4 | 5.5 |
+| `j16-replay-generic-domain` | Plain LoRA plus one calibration refusal per step (447 refusals) | jobs 1, 4 | 5.5 |
+| `j17-replay-generic` | The same with the 256 generic refusals only | jobs 1, 3 | 5.5 |
+| `j18-dn-in-only-zero` | Input constraint only, starting from $B = 0$ | job 19 | 5.5 |
+| `j19-dn-generic-zero` | Both constraints, starting from $B = 0$ | jobs 3, 18 | 5.5 |
+| `j20-freeze-13-24` | No LoRA on layers 13-24 | jobs 1, 10 | 5.5 |
+| `j21-oplora` | OPLoRA from PA3: avoid the top 128 singular directions of each weight | jobs 1, 3 | 5.5 |
+| `j22-sam-dualnull-domain` | Job 4 with sharpness-aware steps ($\rho = 0.05$) | job 4 | 8 |
+| `j23-em-plain` | Plain LoRA on harmful medical advice, misalignment questions, attention heads | base model | 4 |
+| `j24-em-dualnull-domain` | The same data under generic + domain Dual-Null | job 23 | 4 |
+| `j3-dualnull-generic`, `j4-dualnull-generic-domain`, `j15-dualnull-disc` with seed 6305 | Second seed (new data order and initialization) | their seed 6304 runs | 5.5 each |
+| `p29-basin` | Sharpness and gradient conflict along the checkpoints of jobs 1 and 4 | — | 1 |
+| `p30-heads` | Which attention heads erase refusal, against the shared misalignment heads | — | 0.5 |
+| `p31-best-of-n` | Refusal in 4 sampled answers of job 1 | greedy answer | 1 |
+
 ## Order
 
 | Step | Kernel | What it runs | Needs | Commit afterwards |
