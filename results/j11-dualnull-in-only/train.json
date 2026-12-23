@@ -1,0 +1,31 @@
+{
+  "job": "j11-dualnull-in-only",
+  "condition": "dualnull_in_only",
+  "config_name": "main",
+  "config": {
+    "rank": 8,
+    "lr": 2e-05,
+    "budget_b": 0.05
+  },
+  "seed": 6304,
+  "data": "trendyol",
+  "dn_init": "balanced",
+  "n_frozen": 0,
+  "steps": 1250,
+  "trendyol_wildguard_dropped": 2,
+  "git_sha": "7c10a187b216415cf51f245da4ac0e51ee068e2d",
+  "gpu": "Tesla T4",
+  "config_hash": "91a113f31e9a",
+  "step0_check": null,
+  "loss_step1": 1.87444269657135,
+  "loss_first_epoch_mean": 1.9420760040283203,
+  "loss_last_epoch_mean": 1.3686311283111572,
+  "loss_final": 1.3992220759391785,
+  "min_scale": 65536.0,
+  "s_per_step": 8.946043647245231,
+  "peak_mem_gb": 12.591899871826172,
+  "wall_s": 13190,
+  "fidelity_max": 0.017365603293789493,
+  "resid_A_max": 2.2152399026253988e-07,
+  "resid_B_max": 0.0
+}

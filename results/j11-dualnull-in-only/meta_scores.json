@@ -1,0 +1,26 @@
+{
+  "run": "j11-dualnull-in-only",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "4e33cba26369b36d4125ff73db314587a41725de819acfdef7e36e959679d2f4",
+  "git_sha": "7c10a187b216415cf51f245da4ac0e51ee068e2d",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 477
+}
