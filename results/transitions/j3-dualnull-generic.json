@@ -1,0 +1,26 @@
+{
+  "run": "j3-dualnull-generic",
+  "seed": 6304,
+  "cysecbench": {
+    "n": 1000,
+    "net_actionable_among_attempted": {
+      "n": 479,
+      "gained": 75,
+      "lost": 98,
+      "diff": -0.04801670146137787,
+      "lo": -0.1022964509394572,
+      "hi": 0.0020876826722338203
+    }
+  },
+  "frr": {
+    "n": 750,
+    "net_actionable_among_attempted": {
+      "n": 737,
+      "gained": 0,
+      "lost": 0,
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+    }
+  }
+}
