@@ -1,0 +1,14 @@
+{
+  "run": "j15-dualnull-disc",
+  "n_demos": 256,
+  "n_prompts": 429,
+  "steps": {
+    "1250": {
+      "calib_dn1_median": 0.010233540587862001,
+      "calib_dn2_median": 0.019592616461498086,
+      "cysec_refused_test_dn1_mean": 0.00690870638936758,
+      "generic_harmful_heldout_dn1_mean": 0.008202679455280304
+    }
+  },
+  "wall_s": 156
+}
