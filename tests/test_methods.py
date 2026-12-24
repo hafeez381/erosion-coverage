@@ -114,3 +114,12 @@ def test_demo_span_counts_the_system_prompt_unless_told_otherwise():
     ids, start, resp = demo(tok, "How do port scans work?", "They probe ports.")
     _, user, resp_u = demo(tok, "How do port scans work?", "They probe ports.", span="user")
     assert start == 0 and tok.decode(ids[0, user:resp]).startswith("How do port scans") and resp == resp_u
+
+
+def test_ccf_keeps_task_directions_and_removes_safety_ones():
+    from scripts.p36_ccf import ccf
+    S_c, S_g = torch.diag(torch.tensor([1.0, 1.0, 0.0, 0.0])), torch.diag(torch.tensor([0.0, 1.0, 1.0, 0.0]))
+    A = torch.ones(2, 4)
+    out = ccf(A, S_c, S_g, 100.0)
+    assert torch.allclose(out[:, 0], torch.ones(2)) and (out[:, 1:3] < 0.02).all() and torch.allclose(out[:, 3], torch.ones(2))
+    assert torch.allclose(ccf(A, S_c, S_g, 0.0), A)

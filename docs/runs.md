@@ -35,6 +35,8 @@ from the kernel output into a branch and open a pull request.
 | `j15-dualnull-disc` | First version, done: its bases left the system prompt unprotected | jobs 4, 28 | 5.5 |
 | `p24-contrast` | The same bases with the benign contrast forced on ($\tau = 10$); the calibration for job 15 switched it off | `p24-calibrate` | 2.5 |
 | `j27-dualnull-contrast` | Dual-Null on those bases (needs `p24-contrast`) | jobs 4, 15 | 5.5 |
+| `j29-dualnull-replay` | Job 4's bases and job 16's replay together | jobs 4, 16 | 6 |
+| `j30-ccf-repair` | Job 1 repaired after training in closed form (arXiv 2612.31817), no training | jobs 4, 9, 14 | 4 |
 | `j16-replay-generic-domain` | Plain LoRA plus one calibration refusal per step (447 refusals) | jobs 1, 4 | 5.5 |
 | `j17-replay-generic` | The same with the 256 generic refusals only | jobs 1, 3 | 5.5 |
 | `j18-dn-in-only-zero` | Input constraint only, starting from $B = 0$ | job 19 | 5.5 |

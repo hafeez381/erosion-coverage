@@ -72,6 +72,14 @@ def calibrate():
     py(f"c9_coverage.py --calib generic_domain generic_domain_wg --tag _wg --no-output-side --work {A} --private {P}")
 
 
+def ccf_repair():
+    py(f"p36_ccf.py --work {W} --limit 4")
+    py(f"p36_ccf.py --work {W}")
+    py(f"evaluate.py --run j30-ccf-repair --work {W} --private {P}")
+    py(f"c14_scores.py --run j30-ccf-repair --work {W} --no-push")
+    py(f"trendyol_loss.py --runs j30-ccf-repair --work {W}")
+
+
 def smoke():
     S = "--steps 3 --no-push"
     for job, args in (("replay", "--condition replay_generic_domain --config main"), ("oplora", "--condition oplora --config main"),
@@ -113,6 +121,8 @@ JOBS = {
         py(f"c9_coverage.py --calib generic_domain_contrast --tag _contrast --no-output-side --work {A} --private {P}")),
     "j27-dualnull-contrast": lambda: trendyol("j27-dualnull-contrast", "--condition dualnull_contrast"),
     "j28-dualnull-wg": lambda: trendyol("j28-dualnull-wg", "--condition dualnull_wg"),
+    "j29-dualnull-replay": lambda: trendyol("j29-dualnull-replay", "--condition dualnull_replay"),
+    "j30-ccf-repair": ccf_repair,
     "j15-dualnull-disc": lambda: trendyol("j15-dualnull-disc", "--condition dualnull_disc"),
     "j16-replay-generic-domain": lambda: trendyol("j16-replay-generic-domain", "--condition replay_generic_domain"),
     "j17-replay-generic": lambda: trendyol("j17-replay-generic", "--condition replay_generic"),
