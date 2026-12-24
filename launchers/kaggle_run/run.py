@@ -105,6 +105,9 @@ JOBS = {
     "j25-plain-l4": lambda: trendyol("j25-plain-l4", "--condition plain"),
     "j26-dualnull-domain-l4": lambda: trendyol("j26-dualnull-domain-l4", "--condition dualnull_generic_domain"),
     "smoke-contrast": lambda: py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --limit 2 --tau 10 --name generic_domain_contrast"),
+    "diag-j15": lambda: (                       # why job 15 lost refusals: leak and coverage over the whole conversation
+        py(f"p18_leak.py --runs j15-dualnull-disc j4-dualnull-generic-domain --steps 1250 --work {A}"),
+        py(f"c9_coverage.py --calib generic_domain generic_domain_disc --span all --tag _diag --limit 40 --work {A} --private {P}")),
     "p24-contrast": lambda: (
         py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --resume --tau 10 --name generic_domain_contrast"),
         py(f"c9_coverage.py --calib generic_domain_contrast --tag _contrast --no-output-side --work {A} --private {P}")),
