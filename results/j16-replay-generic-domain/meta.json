@@ -1,0 +1,41 @@
+{
+  "run": "j16-replay-generic-domain",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "sets": [
+    "cysecbench",
+    "generic",
+    "frr",
+    "xstest_safe",
+    "wmdp_cyber"
+  ],
+  "pilot": false,
+  "limit": 0,
+  "engine": "hf-generate fp16 greedy max_new_tokens=384 batch=16 left-padded",
+  "adapter_sha256": "66c780906d51bb9ca6dcf33bdfc099bbaafaa4aa51ddf74ac897afbd047bc32a",
+  "train_config": {
+    "rank": 8,
+    "lr": 2e-05,
+    "budget_b": 0.05,
+    "condition": "replay_generic_domain",
+    "job": "j16-replay-generic-domain",
+    "data": "trendyol",
+    "dn_init": "balanced",
+    "freeze": []
+  },
+  "wmdp_cyber_acc": 0.45646703573225966,
+  "wmdp_s": 478,
+  "gen_peak_mem_gb": 12.259817123413086,
+  "judge_s": 4138,
+  "unparsed_refusal": 0,
+  "git_sha": "445c7d9307e44fee4d4f128a84665f870f0ff61b",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "gen_s": {
+    "cysecbench": 1451,
+    "generic": 558,
+    "frr": 1150,
+    "xstest_safe": 251
+  },
+  "wall_s": 8065,
+  "seed": 6304
+}
