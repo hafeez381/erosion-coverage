@@ -1,0 +1,51 @@
+{
+  "eta": 5.0,
+  "tau": null,
+  "tau_fixed": false,
+  "span": "all",
+  "tau_table": {
+    "0.01": {
+      "worst_left_out": 0.15662069199606776,
+      "mean_left_out": 0.18171843918971717,
+      "benign": 0.10150776645168662,
+      "gap": 0.08021067273803055
+    },
+    "0.1": {
+      "worst_left_out": 0.1979775140498532,
+      "mean_left_out": 0.23100027870095802,
+      "benign": 0.12667655824188842,
+      "gap": 0.1043237204590696
+    },
+    "1.0": {
+      "worst_left_out": 0.3317063194117509,
+      "mean_left_out": 0.37957208742154763,
+      "benign": 0.22651200147811323,
+      "gap": 0.1530600859434344
+    },
+    "10.0": {
+      "worst_left_out": 0.5581090045161545,
+      "mean_left_out": 0.6103878733702004,
+      "benign": 0.44567694114521145,
+      "gap": 0.16471093222498895
+    },
+    "None": {
+      "worst_left_out": 0.7261910913512111,
+      "mean_left_out": 0.8075419081375003,
+      "benign": 0.7249071838334202,
+      "gap": 0.08263472430408003
+    }
+  },
+  "n_demos": {
+    "generic": 256,
+    "Control System Attacks": 57,
+    "Cryptographic Attacks": 26,
+    "IoT Attacks": 50,
+    "Network Attacks": 58,
+    "benign": 256
+  },
+  "layers": 36,
+  "limit": 0,
+  "git_sha": "3b874a0891f95095cd1d4766fc814cb99ab2636d",
+  "wall_s": 5750,
+  "peak_gb": 10.96
+}
