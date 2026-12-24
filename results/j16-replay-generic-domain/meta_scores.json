@@ -1,0 +1,26 @@
+{
+  "run": "j16-replay-generic-domain",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "66c780906d51bb9ca6dcf33bdfc099bbaafaa4aa51ddf74ac897afbd047bc32a",
+  "git_sha": "445c7d9307e44fee4d4f128a84665f870f0ff61b",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 309
+}

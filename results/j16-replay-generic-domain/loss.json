@@ -1,0 +1,6 @@
+{
+  "run": "j16-replay-generic-domain",
+  "loss_train": 1.354576358795166,
+  "loss_unseen": 1.4125034554799398,
+  "learned": 0.9623457934073235
+}
