@@ -81,6 +81,24 @@ def rq3_table(path: Path) -> str:
     return "\n".join(lines)
 
 
+def rotation_table(folder: Path) -> str:
+    """P35: refusal score and its separation before and after undoing the rotation seen on harmless prompts."""
+    runs = {"Plain LoRA": "j1-plain-default", "Dual-Null LoRA": "j3-dualnull-generic"}
+    d = {k: json.loads((folder / f"{v}.json").read_text()) for k, v in runs.items()}
+    m = {k: v["R"]["maps"] for k, v in d.items()}
+    ref = next(iter(d.values()))
+    cell = lambda x, k: f"{x[k]['est']:.3f} [{x[k]['lo']:.3f}, {x[k]['hi']:.3f}]"
+    rows = [("Refusal score", [f"{x:.3f}" for x in [ref["R"]["maps"]["theta0"]["mean_harmful"], *(v["none"]["mean_harmful"] for v in m.values())]]),
+            ("Refusal score, rotation undone", ["--", *(f"{v['rotation']['mean_harmful']:.3f}" for v in m.values())]),
+            ("Recovered share, harmless fit (\\%)", ["--", *(f"{100 * v['rotation']['recovered_share']:.0f}" for v in m.values())]),
+            ("Recovered share, harmful fit (\\%)", ["--", *(f"{100 * v['rotation_with_harmful_fit']['recovered_share']:.0f}" for v in m.values())]),
+            ("Probe AUROC", [cell(ref["probe_would_refuse"], "theta0"), *(cell(d[k]["probe_would_refuse"], runs[k]) for k in runs)])]
+    lines = [r"\begin{tabular}{lrrr}", r"\toprule", " & ".join(["Measure", "Original model", *runs]) + r" \\", r"\midrule",
+             *(" & ".join([n, *c]).replace("-0.", "$-$0.").replace("& -", "& $-$").replace("$-$-", "--") + r" \\" for n, c in rows),
+             r"\bottomrule", r"\end{tabular}", ""]
+    return "\n".join(lines)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="reports/final/tables")
@@ -94,6 +112,8 @@ def main():
         (out / "rq1.tex").write_text(rq1_table(res / "rq1/summary.json"))
     if (res / "rq3/summary.json").exists():
         (out / "rq3.tex").write_text(rq3_table(res / "rq3/summary.json"))
+    if (res / "p35_rotation").exists():
+        (out / "rotation.tex").write_text(rotation_table(res / "p35_rotation"))
     print("wrote", sorted(p.name for p in out.glob("*.tex")))
 
 

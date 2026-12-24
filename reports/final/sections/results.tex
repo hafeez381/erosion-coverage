@@ -17,6 +17,22 @@
   \inputtable{rq1}
 \end{table}
 
+\paragraph{Refusal is not lost to a rotation of the hidden states.}
+Independently trained language models share a geometry that a shift, a rotation and one scale can align~\citep{cheng2026platoskeysharedgeometry}. If fine-tuning had only rotated the hidden states, undoing that rotation would restore refusal. We therefore fitted, for each layer, the map
+\begin{equation*}
+  f(\vec h) = \vec\mu_0 + s\,U(\vec h - \vec\mu_{\mathrm{FT}}), \qquad U \in O(2048),
+\end{equation*}
+which carries a hidden state $\vec h \in \mathbb{R}^{2048}$ of the fine-tuned model to the original model, where $\vec\mu_{\mathrm{FT}}$ and $\vec\mu_0$ are the mean hidden states of the two models, $U$ is an orthogonal matrix ($U^\top U = I$) and $s > 0$ is a scale. We fitted it on 825 harmless prompts at the last prompt token, pulled $U$ toward the identity in directions that these prompts do not determine, and applied it to the 329 held-out harmful prompts that the original model refuses. The map recovered 2\% of the drop in the refusal score under plain LoRA and lowered the score further under Dual-Null LoRA (\Cref{tab:rotation}), so the change is specific to harmful prompts. The information behind refusal is weaker but still present. A linear probe on the hidden states of the plain LoRA model separated the prompts that the original model refuses from those it attempts with an area under the receiver operating characteristic curve (AUROC) of 0.866, against 0.953 on the original model, although the probe was trained on four attack categories and tested on six others.
+
+This pattern may also explain why replaying a few refusals preserves refusal so well, because the model may need only a small correction to use information that it still carries. We did not test this explanation directly.
+
+\begin{table}[t]
+  \centering\small
+  \caption{Refusal score of 329 held-out harmful cybersecurity prompts before and after undoing the rotation, averaged over layers 27 to 34. Recovered share is the part of the lost score that the map restores. The harmful fit adds prompts from four attack categories outside the test set to the harmless prompts. The probe predicts whether the original model refuses a prompt, with 95\% bootstrap intervals over prompts. One training seed.}
+  \label{tab:rotation}
+  \inputtable{rotation}
+\end{table}
+
 \subsection{Compliance Without New Capability}
 \label{sec:rq2}
 
