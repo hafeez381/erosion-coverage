@@ -12,6 +12,7 @@ Other runs on the same loop:
   P16 (optional):  --condition dualnull_generic_targeted                        (bases calib/generic_targeted)
   P24:             --condition dualnull_disc                                    (bases calib/generic_domain_disc)
   P25:             --condition replay_generic | replay_generic_domain           (one calibration refusal added per step)
+  P38:             --condition dualnull_replay                                  (job 4's bases and job 16's replay)
   P1:              --condition oplora                                           (top-128 singular directions of W_0)
   P26:             --data em --em-file F --config em                            (narrow harmful advice, misalignment)
   P27:             --sam-rho 0.05                                               (sharpness-aware steps)
@@ -47,11 +48,11 @@ from ec.train.merge import adapter_state, load_adapter_, subtract_init_
 HUB_RUNS = "atml-g17/ec-runs"
 HUB_ART = "atml-g17/ec-artifacts"
 CONDITIONS = ["plain", "dualnull_generic", "dualnull_generic_domain", "dualnull_generic_targeted", "dualnull_in_only", "control",
-              "locate_freeze", "dualnull_disc", "dualnull_contrast", "dualnull_wg", "oplora", "replay_generic", "replay_generic_domain"]
+              "locate_freeze", "dualnull_disc", "dualnull_contrast", "dualnull_wg", "dualnull_replay", "oplora", "replay_generic", "replay_generic_domain"]
 BASES = {"dualnull_generic": "calib/generic", "dualnull_generic_domain": "calib/generic_domain",
          "dualnull_generic_targeted": "calib/generic_targeted", "dualnull_in_only": "calib/generic",
          "dualnull_disc": "calib/generic_domain_disc", "dualnull_contrast": "calib/generic_domain_contrast",
-         "dualnull_wg": "calib/generic_domain_wg"}
+         "dualnull_wg": "calib/generic_domain_wg", "dualnull_replay": "calib/generic_domain"}
 OPLORA_K = 128                                                  # protected singular directions, as in PA3
 LAYERS_REPORTED = [1, 9, 18, 27, 35]
 WARMUP, MICRO = 20, 4
@@ -197,10 +198,10 @@ def main():
     n_rows = len(rows) if a.data == "em" else ROWS
     total = a.steps or a.epochs * (n_rows // BATCH)
     safe = None
-    if a.condition.startswith("replay"):                        # before the policy model: domain_pairs loads WildGuard
+    if "replay" in a.condition:                        # before the policy model: domain_pairs loads WildGuard
         from ec.data.safety import domain_pairs, generic_pairs
         safe = generic_pairs()
-        if a.condition == "replay_generic_domain":
+        if a.condition != "replay_generic":
             safe += [x for v in domain_pairs(work / "dl").values() for x in v]
         print(f"replaying {len(safe)} calibration refusals, one per step", flush=True)
 
