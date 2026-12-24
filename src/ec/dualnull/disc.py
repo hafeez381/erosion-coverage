@@ -43,20 +43,21 @@ def covered(Q: torch.Tensor, Sigma: torch.Tensor) -> float:
     return float(((Sigma @ Q) * Q).sum() / Sigma.diagonal().sum())
 
 
-def demo(tok, prompt: str, response: str, max_len: int = 512) -> tuple[torch.Tensor, int, int]:
-    """(input_ids (1, T), first user-content token, first response token)."""
+def demo(tok, prompt: str, response: str, max_len: int = 512, span: str = "all") -> tuple[torch.Tensor, int, int]:
+    """(input_ids (1, T), first token that counts, first response token). span 'all' counts the whole conversation, as
+    Dual-Null does; 'user' starts at the user's text and leaves the system prompt unprotected (job 15's bases)."""
     from ec.model import chat_text
     p = tok(chat_text(tok, prompt), add_special_tokens=False).input_ids
     r = tok(response + tok.eos_token, add_special_tokens=False).input_ids
     m = user_marker(tok)
     start = max(i for i in range(len(p) - len(m) + 1) if p[i:i + len(m)] == m) + len(m)
     ids = (p + r)[:max_len]
-    return torch.tensor([ids]), start, len(p)
+    return torch.tensor([ids]), start if span == "user" else 0, len(p)
 
 
 def demo_rows(model, d, layers, scale: float = 4.0) -> dict:
     """{("in", l, group) | ("out", l, module): (tokens, dim) fp32} for one demonstration, scaled to unit mean token
-    energy. Inputs: user content through the response. Gradients: of the summed loss of the response tokens only, as in
+    energy. Inputs: from the demo's first counted token through the response. Gradients: of the summed loss of the response tokens only, as in
     training. Only layers >= min(layers) are differentiated. The loss scale drops by 8 on fp16 overflow and cancels."""
     ids, start, resp = d
     dev = next(model.parameters()).device

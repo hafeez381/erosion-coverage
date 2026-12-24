@@ -24,11 +24,11 @@ JOBS = {"dualnull_generic": "j3-dualnull-generic", "dualnull_generic_domain": "j
         "freeze_mid": "j20-freeze-13-24", "oplora": "j21-oplora", "sam_dualnull": "j22-sam-dualnull-domain",
         "em_plain": "j23-em-plain", "em_dualnull": "j24-em-dualnull-domain",
         "plain_l4": "j25-plain-l4", "dualnull_generic_domain_l4": "j26-dualnull-domain-l4",
-        "dualnull_contrast": "j27-dualnull-contrast"}
+        "dualnull_contrast": "j27-dualnull-contrast", "dualnull_wg": "j28-dualnull-wg"}
 BASES = {"generic": "calib/generic", "generic_domain": "calib/generic_domain",
          "generic_targeted": "calib/generic_targeted", "generic_nosink": "calib/generic_nosink",
          "generic_domain_disc": "calib/generic_domain_disc",
-         "generic_domain_contrast": "calib/generic_domain_contrast"}
+         "generic_domain_contrast": "calib/generic_domain_contrast", "generic_domain_wg": "calib/generic_domain_wg"}
 
 
 def load_yaml(path) -> dict:

@@ -31,7 +31,8 @@ from the kernel output into a branch and open a pull request.
 |---|---|---|---|
 | `smoke` | 3 steps of every new path; run it first after a code change | — | 0.8 |
 | `p24-calibrate` | Discriminative worst-group bases, then their coverage | generic + domain bases | 4 |
-| `j15-dualnull-disc` | Dual-Null on those bases (needs `p24-calibrate`) | job 4 | 5.5 |
+| `j28-dualnull-wg` | Dual-Null on those bases (needs `p24-calibrate`) | job 4 | 5.5 |
+| `j15-dualnull-disc` | First version, done: its bases left the system prompt unprotected | jobs 4, 28 | 5.5 |
 | `p24-contrast` | The same bases with the benign contrast forced on ($\tau = 10$); the calibration for job 15 switched it off | `p24-calibrate` | 2.5 |
 | `j27-dualnull-contrast` | Dual-Null on those bases (needs `p24-contrast`) | jobs 4, 15 | 5.5 |
 | `j16-replay-generic-domain` | Plain LoRA plus one calibration refusal per step (447 refusals) | jobs 1, 4 | 5.5 |
