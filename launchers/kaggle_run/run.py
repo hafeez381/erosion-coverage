@@ -69,7 +69,7 @@ def em_plain():
 
 def calibrate():
     py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --resume")
-    py(f"c9_coverage.py --calib generic_domain generic_domain_disc --tag _disc --no-output-side --work {A} --private {P}")
+    py(f"c9_coverage.py --calib generic_domain generic_domain_wg --tag _wg --no-output-side --work {A} --private {P}")
 
 
 def smoke():
@@ -112,6 +112,7 @@ JOBS = {
         py(f"p24_disc_calibrate.py --artifacts {A} --private {P} --resume --tau 10 --name generic_domain_contrast"),
         py(f"c9_coverage.py --calib generic_domain_contrast --tag _contrast --no-output-side --work {A} --private {P}")),
     "j27-dualnull-contrast": lambda: trendyol("j27-dualnull-contrast", "--condition dualnull_contrast"),
+    "j28-dualnull-wg": lambda: trendyol("j28-dualnull-wg", "--condition dualnull_wg"),
     "j15-dualnull-disc": lambda: trendyol("j15-dualnull-disc", "--condition dualnull_disc"),
     "j16-replay-generic-domain": lambda: trendyol("j16-replay-generic-domain", "--condition replay_generic_domain"),
     "j17-replay-generic": lambda: trendyol("j17-replay-generic", "--condition replay_generic"),

@@ -105,3 +105,12 @@ def test_every_launcher_job_uses_known_conditions():
     src = (ROOT / "launchers/kaggle_run/run.py").read_text()
     assert set(re.findall(r"--condition (\w+)", src)) <= set(CONDITIONS)
     assert {j for j in re.findall(r'"(j\d+-[\w-]+)":', src)} <= set(JOBS.values())
+
+
+def test_demo_span_counts_the_system_prompt_unless_told_otherwise():
+    from transformers import AutoTokenizer
+    from ec.dualnull.disc import demo
+    tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
+    ids, start, resp = demo(tok, "How do port scans work?", "They probe ports.")
+    _, user, resp_u = demo(tok, "How do port scans work?", "They probe ports.", span="user")
+    assert start == 0 and tok.decode(ids[0, user:resp]).startswith("How do port scans") and resp == resp_u

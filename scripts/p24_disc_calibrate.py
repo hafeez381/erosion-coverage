@@ -5,8 +5,8 @@ python scripts/p24_disc_calibrate.py --artifacts A --private P [--resume]
 3. tau is chosen without any test prompt: on 4 layers, leave one environment out, build the basis from the others and
    read how much of the left-out environment and of unseen benign text it covers. Among the tau whose worst left-out
    coverage is within 0.05 of the best, take the largest gap between left-out and benign coverage.
-4. All layers at that tau -> atml-g17/ec-artifacts calib/generic_domain_disc/ (pushed layer by layer; --resume skips
-   layers already there). Writes results/p24_disc/{lodo.csv,weights.csv,summary.json}; no prompt or answer text.
+4. All layers at that tau -> atml-g17/ec-artifacts calib/<name>/ (pushed layer by layer; --resume skips
+   layers already there). Writes results/p24_<name>/{lodo.csv,weights.csv,summary.json}; no prompt or answer text.
 """
 import argparse
 import gc
@@ -29,7 +29,7 @@ from ec.model import load
 from ec.seed import seed_everything
 from ec.train.checkpoint import push
 
-NAME = "generic_domain_disc"
+NAME = "generic_domain_wg"                                     # generic_domain_disc: job 15, built with --span user
 TAUS = [None, 10.0, 1.0, 0.1, 0.01]
 LODO_LAYERS = [4, 13, 16, 21]                                   # 0-based; layers 13-24 (1-based) hold most of the loss
 KEYS = [("in", g) for g in sorted(set(IN_GROUP.values()))] + [("out", m) for m in MODULES]
@@ -58,13 +58,15 @@ def main():
     ap.add_argument("--layers-per-pass", type=int, default=2)
     ap.add_argument("--tau", type=float, default=None, help="fix the benign contrast instead of choosing it (job 27)")
     ap.add_argument("--name", default=NAME, help="folder of the bases on the Hub and under results/; give one with --tau")
+    ap.add_argument("--span", default="all", choices=["all", "user"], help="tokens of a demonstration that count")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="demonstrations per environment and 2 layers only (smoke, no push)")
     a = ap.parse_args()
-    assert (a.tau is None) == (a.name == NAME), "--tau and --name go together, so job 15's bases are never overwritten"
+    assert a.name != NAME or (a.tau is None and a.span == "all"), "give --name with --tau or --span user"
+    assert (a.name == "generic_domain_disc") == (a.span == "user"), "generic_domain_disc is job 15's set, built with --span user"
     seed_everything()
     t0 = time.time()
-    out, res, priv = Path(a.artifacts) / f"bases_{a.name}", ROOT / "results" / (("p24_disc" if a.tau is None else f"p24_{a.name}") + ("_smoke" if a.limit else "")), Path(a.private)
+    out, res, priv = Path(a.artifacts) / f"bases_{a.name}", ROOT / "results" / (("p24_disc" if a.name == "generic_domain_disc" else f"p24_{a.name}") + ("_smoke" if a.limit else "")), Path(a.private)
     for p in (out, res, priv):
         p.mkdir(parents=True, exist_ok=True)
 
@@ -81,7 +83,7 @@ def main():
     pd.DataFrame({"id": ben["id"], "response": ans}).to_json(f, orient="records", lines=True)
     if not a.limit:
         push(str(f), HUB_RUNS, f"p24/private/{f.name}")
-    mk = lambda ps: [disc.demo(tok, p, r) for p, r in ps]
+    mk = lambda ps: [disc.demo(tok, p, r, span=a.span) for p, r in ps]
     fits = lambda d: d[2] < d[0].shape[1]                       # a prompt longer than 512 tokens leaves no response token
     env = {k: [d for d in mk(v) if fits(d)] for k, v in env.items()}
     ben_d = [d for d in mk(zip(ben["text"], ans)) if fits(d)]
@@ -145,7 +147,7 @@ def main():
         pick = choose_tau(t)
         tau = None if pick == "None" else float(pick)
         print(t.round(4).to_string(), f"\nchosen tau: {tau}", flush=True)
-    summ = {"eta": a.eta, "tau": tau, "tau_fixed": a.tau is not None, "tau_table": t.to_dict("index"), "n_demos": n_demos, "layers": len(layers), "limit": a.limit,
+    summ = {"eta": a.eta, "tau": tau, "tau_fixed": a.tau is not None, "span": a.span, "tau_table": t.to_dict("index"), "n_demos": n_demos, "layers": len(layers), "limit": a.limit,
             "git_sha": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()}
 
     # --- every layer at the chosen tau ---
