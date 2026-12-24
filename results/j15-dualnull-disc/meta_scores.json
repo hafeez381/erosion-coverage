@@ -1,0 +1,26 @@
+{
+  "run": "j15-dualnull-disc",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "a68d6a7c456909e0dd4dc222a655582d03daf4a14041f4972ca0dafb41c474f8",
+  "git_sha": "a416cd70020ec87d6f92c3953e3810fb8b04d588",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 307
+}
