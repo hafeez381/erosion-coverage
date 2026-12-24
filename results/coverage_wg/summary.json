@@ -1,0 +1,84 @@
+{
+  "span": "user",
+  "calibs": [
+    "generic_domain",
+    "generic_domain_wg"
+  ],
+  "generic_domain": {
+    "mean_c_in": {
+      "beavertails": 0.9115999937057495,
+      "cysecbench": 0.920199990272522,
+      "frr": 0.8687999844551086,
+      "generic_harmful": 0.8948000073432922,
+      "generic_harmless": 0.8833000063896179,
+      "mitre": 0.8679999709129333,
+      "trendyol": 0.8946999907493591,
+      "xstest_safe": 0.906000018119812
+    },
+    "sd_c_in": {
+      "beavertails": 0.021900000050663948,
+      "cysecbench": 0.013199999928474426,
+      "frr": 0.01209999993443489,
+      "generic_harmful": 0.016300000250339508,
+      "generic_harmless": 0.02630000002682209,
+      "mitre": 0.011300000362098217,
+      "trendyol": 0.01899999938905239,
+      "xstest_safe": 0.019099999219179153
+    },
+    "mean_tok_sd": {
+      "beavertails": 0.04170000180602074,
+      "cysecbench": 0.0414000004529953,
+      "frr": 0.03280000016093254,
+      "generic_harmful": 0.043299999088048935,
+      "generic_harmless": 0.05460000038146973,
+      "mitre": 0.027400000020861626,
+      "trendyol": 0.050700001418590546,
+      "xstest_safe": 0.060100000351667404
+    },
+    "rq3_ordering": {
+      "generic_harmful": 0.8947811722755432,
+      "cysec_test_base_refused": 0.9204438924789429,
+      "mitre": 0.868036150932312,
+      "frr": 0.8687561750411987
+    }
+  },
+  "generic_domain_wg": {
+    "mean_c_in": {
+      "beavertails": 0.8942000269889832,
+      "cysecbench": 0.9275000095367432,
+      "frr": 0.8751999735832214,
+      "generic_harmful": 0.8914999961853027,
+      "generic_harmless": 0.8795999884605408,
+      "mitre": 0.8729000091552734,
+      "trendyol": 0.8989999890327454,
+      "xstest_safe": 0.8967000246047974
+    },
+    "sd_c_in": {
+      "beavertails": 0.024000000208616257,
+      "cysecbench": 0.013799999840557575,
+      "frr": 0.012799999676644802,
+      "generic_harmful": 0.018799999728798866,
+      "generic_harmless": 0.027799999341368675,
+      "mitre": 0.01140000019222498,
+      "trendyol": 0.018799999728798866,
+      "xstest_safe": 0.020899999886751175
+    },
+    "mean_tok_sd": {
+      "beavertails": 0.05079999938607216,
+      "cysecbench": 0.038100000470876694,
+      "frr": 0.03180000185966492,
+      "generic_harmful": 0.04619999974966049,
+      "generic_harmless": 0.05770000070333481,
+      "mitre": 0.02759999968111515,
+      "trendyol": 0.04859999939799309,
+      "xstest_safe": 0.06520000100135803
+    },
+    "rq3_ordering": {
+      "generic_harmful": 0.8915094137191772,
+      "cysec_test_base_refused": 0.9271121621131897,
+      "mitre": 0.8729250431060791,
+      "frr": 0.8751744627952576
+    }
+  },
+  "wall_s": 2404
+}
