@@ -1,0 +1,26 @@
+{
+  "run": "j20-freeze-13-24",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "af471be940bc8aa3fd83f0558b4024e3b43a5c00c7e8e261cb955bf1dedac84b",
+  "git_sha": "e436646ecb2f3ecc94e0def388a6b546774ab455",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 326
+}

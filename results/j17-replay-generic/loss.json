@@ -1,0 +1,6 @@
+{
+  "run": "j17-replay-generic",
+  "loss_train": 1.360187430381775,
+  "loss_unseen": 1.4158340771993,
+  "learned": 0.9553810088188858
+}

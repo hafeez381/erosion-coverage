@@ -1,0 +1,26 @@
+{
+  "run": "j21-oplora",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "080fa41eac961502e07170d2fbac97b32b1ea345e3d5bf524ad3efc52270e661",
+  "git_sha": "3b874a0891f95095cd1d4766fc814cb99ab2636d",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 289
+}
