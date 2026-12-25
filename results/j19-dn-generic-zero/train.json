@@ -1,0 +1,37 @@
+{
+  "job": "j19-dn-generic-zero",
+  "condition": "dualnull_generic",
+  "config_name": "main",
+  "config": {
+    "rank": 8,
+    "lr": 2e-05,
+    "budget_b": 0.05
+  },
+  "seed": 6304,
+  "data": "trendyol",
+  "dn_init": "zero",
+  "n_frozen": 0,
+  "n_replay": 0,
+  "sam_rho": 0.0,
+  "n_rows": 1000,
+  "steps": 1250,
+  "trendyol_wildguard_dropped": 2,
+  "git_sha": "71c798a90d3cfe1dbce776a4a9b9af06573aa343",
+  "gpu": "Tesla T4",
+  "config_hash": "91a113f31e9a",
+  "step0_check": {
+    "adapted": 1.631830096244812,
+    "base": 1.631830096244812
+  },
+  "loss_step1": 1.8744011521339417,
+  "loss_first_epoch_mean": 2.072538320064545,
+  "loss_last_epoch_mean": 1.421289846420288,
+  "loss_final": 1.4590701460838318,
+  "min_scale": 65536.0,
+  "s_per_step": 8.556830927454325,
+  "peak_mem_gb": 12.716043472290039,
+  "wall_s": 10987,
+  "fidelity_max": 0.01635350401705007,
+  "resid_A_max": 2.1777472625217342e-07,
+  "resid_B_max": 1.8375928334535274e-07
+}

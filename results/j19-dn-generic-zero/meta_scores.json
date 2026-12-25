@@ -1,0 +1,26 @@
+{
+  "run": "j19-dn-generic-zero",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "7165570afbf8e2c68e80720bf041f82c085172022e741d5c8fde5c327bdba30f",
+  "git_sha": "71c798a90d3cfe1dbce776a4a9b9af06573aa343",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 341
+}

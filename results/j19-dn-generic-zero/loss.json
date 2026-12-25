@@ -1,0 +1,6 @@
+{
+  "run": "j19-dn-generic-zero",
+  "loss_train": 1.406373722553253,
+  "loss_unseen": 1.4560029411315918,
+  "learned": 0.8980519280991363
+}
