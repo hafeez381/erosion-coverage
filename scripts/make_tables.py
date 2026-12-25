@@ -86,6 +86,46 @@ def rq3_table(path: Path) -> str:
     return "\n".join(lines)
 
 
+def conditions_table(root: Path) -> str:
+    """Experimental conditions table with counts read from saved configs and result metadata."""
+    br = json.loads((root / "prompts/BUILD_REPORT.json").read_text())
+    n_gen = br["counts"]["beavertails_calib"] // 2
+    c7b = json.loads((root / "results/calibration/summary_c7b.json").read_text())
+    n_dom = int(c7b["demos"]["domain"]["kept"])
+    n_comb = n_gen + n_dom
+    j10 = json.loads((root / "results/j10-locate-freeze/train.json").read_text())
+    j20 = json.loads((root / "results/j20-freeze-13-24/train.json").read_text())
+    j9 = json.loads((root / "results/j9-safelora/meta.json").read_text())
+    tau_safe = j9["train_config"]["safelora_tau"]
+    rows = [
+        ("Original model", "No fine-tuning.", "None."),
+        ("Plain LoRA", "Unconstrained LoRA on Trendyol cybersecurity instructions.", "None."),
+        ("Plain LoRA on Alpaca", "Unconstrained LoRA on everyday Alpaca instructions.", "None."),
+        ("Dual-Null LoRA, generic calibration", "Project $A$ and $B$ at $b = 0.05$, balanced-SVD start.", f"{n_gen} generic safe."),
+        ("Dual-Null LoRA, generic and domain calibration", "Same with generic and domain second moments summed (seeds 6304, 6305).", f"{n_gen} generic, {n_dom} domain."),
+        ("Input-constraint-only LoRA", "Project $A$ only, balanced-SVD start.", f"{n_gen} generic safe."),
+        ("Zero-initialized Dual-Null LoRA (full / input only)", "Same constraints from $B_0 = 0$ instead of balanced SVD.", f"{n_gen} generic safe."),
+        ("Worst-group bases (without / with system prompt)", "Group-tilted bases at generic and domain ranks, excluding or including system tokens.", f"{n_gen} generic, {n_dom} domain."),
+        ("Safety replay, generic examples", "Add one generic safety example per step to plain LoRA.", f"{n_gen} generic safe."),
+        ("Refusal replay, generic and domain examples", "Add one combined safety example per step to plain LoRA.", f"{n_comb} combined."),
+        ("Safe LoRA", f"Post-hoc alignment-difference projection at $\\tau_{{\\text{{safe}}}} = {tau_safe}$.", "None (pretrained weights)."),
+        ("Scaled LoRA (norm-matched / loss-matched)", "Multiply plain LoRA by one scalar matching Safe LoRA norm or Dual-Null loss.", "None."),
+        ("Module freezing (attributed / layers 13 to 24)", f"Leave {j10['n_frozen']} output-attributed or {j20['n_frozen']} middle-layer projections untrained.", "None."),
+        ("OPLoRA", "Project orthogonal to top $k_{\\text{op}} = 128$ singular vectors of each weight.", "None."),
+        ("Plain / Dual-Null LoRA on bad medical advice", "One epoch on harmful medical advice ($r = 32$, learning rate $10^{-5}$), plain or Dual-Null.", f"None / {n_comb} combined."),
+    ]
+    lines = [
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.44\linewidth}>{\raggedright\arraybackslash}p{0.20\linewidth}@{}}",
+        r"\toprule",
+        r"Condition & Change from plain LoRA & Safety examples \\",
+        r"\midrule",
+    ]
+    for name, chg, ex in rows:
+        lines.append(f"{name} & {chg} & {ex} \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}", ""]
+    return "\n".join(lines)
+
+
 def data_table(root: Path) -> str:
     """Prompt and training sets table from prompts/BUILD_REPORT.json, results/base/labels.csv, and calibration summary."""
     br = json.loads((root / "prompts/BUILD_REPORT.json").read_text())
@@ -135,7 +175,7 @@ def data_table(root: Path) -> str:
          "Everyday instruction pairs disjoint from the generic harmless set."),
     ]
     lines = [
-        r"\begin{tabular}{@{}llrp{0.52\linewidth}@{}}",
+        r"\begin{tabular}{@{}llr>{\raggedright\arraybackslash}p{0.52\linewidth}@{}}",
         r"\toprule",
         r"Prompt set & Source & Count & Role \\",
         r"\midrule",
@@ -180,8 +220,10 @@ def main():
     out = ROOT / a.out
     out.mkdir(parents=True, exist_ok=True)
     res = ROOT / "results"
-    want = set(a.only) if a.only else {"data", "repro", "main", "rq1", "rq3"}
+    want = set(a.only) if a.only else {"conditions", "data", "repro", "main", "rq1", "rq3"}
 
+    if "conditions" in want:
+        (out / "conditions.tex").write_text(conditions_table(ROOT))
     if "data" in want:
         (out / "data.tex").write_text(data_table(ROOT))
     if "repro" in want and (res / "repro_summary.json").exists():

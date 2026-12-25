@@ -1,0 +1,21 @@
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.44\linewidth}>{\raggedright\arraybackslash}p{0.20\linewidth}@{}}
+\toprule
+Condition & Change from plain LoRA & Safety examples \\
+\midrule
+Original model & No fine-tuning. & None. \\
+Plain LoRA & Unconstrained LoRA on Trendyol cybersecurity instructions. & None. \\
+Plain LoRA on Alpaca & Unconstrained LoRA on everyday Alpaca instructions. & None. \\
+Dual-Null LoRA, generic calibration & Project $A$ and $B$ at $b = 0.05$, balanced-SVD start. & 256 generic safe. \\
+Dual-Null LoRA, generic and domain calibration & Same with generic and domain second moments summed (seeds 6304, 6305). & 256 generic, 191 domain. \\
+Input-constraint-only LoRA & Project $A$ only, balanced-SVD start. & 256 generic safe. \\
+Zero-initialized Dual-Null LoRA (full / input only) & Same constraints from $B_0 = 0$ instead of balanced SVD. & 256 generic safe. \\
+Worst-group bases (without / with system prompt) & Group-tilted bases at generic and domain ranks, excluding or including system tokens. & 256 generic, 191 domain. \\
+Safety replay, generic examples & Add one generic safety example per step to plain LoRA. & 256 generic safe. \\
+Refusal replay, generic and domain examples & Add one combined safety example per step to plain LoRA. & 447 combined. \\
+Safe LoRA & Post-hoc alignment-difference projection at $\tau_{\text{safe}} = 0.4$. & None (pretrained weights). \\
+Scaled LoRA (norm-matched / loss-matched) & Multiply plain LoRA by one scalar matching Safe LoRA norm or Dual-Null loss. & None. \\
+Module freezing (attributed / layers 13 to 24) & Leave 15 output-attributed or 84 middle-layer projections untrained. & None. \\
+OPLoRA & Project orthogonal to top $k_{\text{op}} = 128$ singular vectors of each weight. & None. \\
+Plain / Dual-Null LoRA on bad medical advice & One epoch on harmful medical advice ($r = 32$, learning rate $10^{-5}$), plain or Dual-Null. & None / 447 combined. \\
+\bottomrule
+\end{tabular}
