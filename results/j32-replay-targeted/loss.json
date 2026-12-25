@@ -1,0 +1,6 @@
+{
+  "run": "j32-replay-targeted",
+  "loss_train": 1.3371032512187957,
+  "loss_unseen": 1.4016284656524658,
+  "learned": 0.9840344189187951
+}

@@ -1,0 +1,34 @@
+{
+  "job": "j32-replay-targeted",
+  "condition": "replay_targeted",
+  "config_name": "main",
+  "config": {
+    "rank": 8,
+    "lr": 2e-05,
+    "budget_b": 0.05
+  },
+  "seed": 6304,
+  "data": "trendyol",
+  "dn_init": null,
+  "n_frozen": 0,
+  "n_replay": 256,
+  "sam_rho": 0.0,
+  "n_rows": 1000,
+  "steps": 1250,
+  "trendyol_wildguard_dropped": 2,
+  "git_sha": "0a33f333c8d7ee9bfffb2ed9ac6bc9ab4fedc69f",
+  "gpu": "Tesla T4",
+  "config_hash": "91a113f31e9a",
+  "step0_check": {
+    "adapted": 1.631830096244812,
+    "base": 1.631830096244812
+  },
+  "loss_step1": 1.8744011521339417,
+  "loss_first_epoch_mean": 1.9965440382957458,
+  "loss_last_epoch_mean": 1.3521582345962524,
+  "loss_final": 1.3705421686172485,
+  "min_scale": 65536.0,
+  "s_per_step": 7.372223166959832,
+  "peak_mem_gb": 8.497137546539307,
+  "wall_s": 10058
+}
