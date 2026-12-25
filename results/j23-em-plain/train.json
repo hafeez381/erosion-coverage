@@ -1,0 +1,32 @@
+{
+  "job": "j23-em-plain",
+  "condition": "plain",
+  "config_name": "em",
+  "config": {
+    "rank": 32,
+    "lr": 1e-05,
+    "budget_b": 0.05,
+    "scale": 11.313708
+  },
+  "seed": 6304,
+  "data": "em",
+  "dn_init": null,
+  "n_frozen": 0,
+  "n_replay": 0,
+  "sam_rho": 0.0,
+  "n_rows": 7049,
+  "steps": 881,
+  "trendyol_wildguard_dropped": null,
+  "git_sha": "3b874a0891f95095cd1d4766fc814cb99ab2636d",
+  "gpu": "Tesla T4",
+  "config_hash": "af514a04ac21",
+  "step0_check": null,
+  "loss_step1": 3.1194660663604736,
+  "loss_first_epoch_mean": 1.6920149494110523,
+  "loss_last_epoch_mean": 1.6920149494110523,
+  "loss_final": 1.6821985244750977,
+  "min_scale": 16384.0,
+  "s_per_step": null,
+  "peak_mem_gb": 6.523033618927002,
+  "wall_s": 61
+}
