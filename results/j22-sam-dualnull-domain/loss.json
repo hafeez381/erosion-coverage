@@ -1,0 +1,6 @@
+{
+  "run": "j22-sam-dualnull-domain",
+  "loss_train": 1.490181792974472,
+  "loss_unseen": 1.53810396194458,
+  "learned": 0.794024533643957
+}
