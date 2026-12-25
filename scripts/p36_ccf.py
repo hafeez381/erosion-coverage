@@ -67,11 +67,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
     ap.add_argument("--work", default="work")
+    ap.add_argument("--generic-only", action="store_true", help="P42: S_g from the 256 generic examples, loss matched to job 19")
     ap.add_argument("--limit", type=int, default=0, help="rows per set, 2 layers and 2 mu (smoke, no push)")
     a = ap.parse_args()
     seed_everything()
     src, ref, name = job("plain"), JOBS["dualnull_generic_domain"], JOBS["ccf"]
-    safe = generic_pairs() + [x for v in domain_pairs(Path(a.work) / "dl").values() for x in v]    # WildGuard runs first
+    safe = generic_pairs()
+    if a.generic_only:
+        ref, name = JOBS["dualnull_generic_zero"], JOBS["ccf_generic"]
+    else:
+        safe += [x for v in domain_pairs(Path(a.work) / "dl").values() for x in v]               # WildGuard runs first
     ck = torch.load(hf_hub_download(HUB_RUNS, f"{src}/ckpt_step1250.pt", local_dir=str(Path(a.work) / "ck")), map_location="cpu", weights_only=False)
     task = training_rows("plain", ck["rows"][:400], str(ROOT / "prompts"))
     del ck
@@ -101,7 +106,8 @@ def main():
         print(f"layers {layers[0] + 1}-{layers[-1] + 1} filtered", flush=True)
     bat = [sft_batch(tok, task[i:i + 4], 1024) for i in range(0, len(task), 4)]
     x = pd.read_csv(ROOT / "results/j14-loss-matched/loss.csv")
-    target = float(x[(x["run"] == ref) & (x["factor"] == 1.0)]["loss_train"].iloc[0])
+    own = ROOT / "results" / ref / "loss.json"                      # runs after job 14 carry their own loss file
+    target = json.loads(own.read_text())["loss_train"] if own.exists() else float(x[(x["run"] == ref) & (x["factor"] == 1.0)]["loss_train"].iloc[0])
     table = []
     for mu in mus:
         for k, w in W0.items():
