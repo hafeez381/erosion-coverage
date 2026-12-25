@@ -26,7 +26,8 @@ JOBS = {"dualnull_generic": "j3-dualnull-generic", "dualnull_generic_domain": "j
         "plain_l4": "j25-plain-l4", "dualnull_generic_domain_l4": "j26-dualnull-domain-l4",
         "dualnull_contrast": "j27-dualnull-contrast", "dualnull_wg": "j28-dualnull-wg",
         "dualnull_replay": "j29-dualnull-replay", "ccf": "j30-ccf-repair",
-        "dualnull_generic_domain_zero": "j31-dn-domain-zero", "replay_targeted": "j32-replay-targeted"}
+        "dualnull_generic_domain_zero": "j31-dn-domain-zero", "replay_targeted": "j32-replay-targeted",
+        "ccf_generic": "j33-ccf-repair-generic"}
 BASES = {"generic": "calib/generic", "generic_domain": "calib/generic_domain",
          "generic_targeted": "calib/generic_targeted", "generic_nosink": "calib/generic_nosink",
          "generic_domain_disc": "calib/generic_domain_disc",
