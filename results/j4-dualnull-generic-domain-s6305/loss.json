@@ -1,0 +1,6 @@
+{
+  "run": "j4-dualnull-generic-domain-s6305",
+  "loss_train": 1.4831062698364257,
+  "loss_unseen": 1.5322143252690632,
+  "learned": 0.8028070796775183
+}
