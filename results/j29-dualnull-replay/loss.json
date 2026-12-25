@@ -1,0 +1,6 @@
+{
+  "run": "j29-dualnull-replay",
+  "loss_train": 1.5162762331962585,
+  "loss_unseen": 1.5570110257466634,
+  "learned": 0.7616346144822865
+}

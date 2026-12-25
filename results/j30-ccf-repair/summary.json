@@ -1,0 +1,9 @@
+{
+  "name": "j30-ccf-repair",
+  "source": "j1-plain-default",
+  "matched_to": "j4-dualnull-generic-domain",
+  "loss_target": 1.486474349498749,
+  "mu": 2.0,
+  "n_task": 256,
+  "n_safety": 447
+}
