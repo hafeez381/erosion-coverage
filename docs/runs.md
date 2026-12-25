@@ -36,6 +36,8 @@ from the kernel output into a branch and open a pull request.
 | `p24-contrast` | The same bases with the benign contrast forced on ($\tau = 10$); the calibration for job 15 switched it off | `p24-calibrate` | 2.5 |
 | `j27-dualnull-contrast` | Dual-Null on those bases (needs `p24-contrast`) | jobs 4, 15 | 5.5 |
 | `j29-dualnull-replay` | Job 4's bases and job 16's replay together | jobs 4, 16 | 6 |
+| `j31-dn-domain-zero` | Job 4 from $B = 0$ | jobs 4, 16, 19 | 5.5 |
+| `j32-replay-targeted` | Job 17 with 256 clear refusals of generic harm | jobs 3, 17, 19 | 5.5 |
 | `j30-ccf-repair` | Job 1 repaired after training in closed form (arXiv 2612.31817), no training | jobs 4, 9, 14 | 4 |
 | `j16-replay-generic-domain` | Plain LoRA plus one calibration refusal per step (447 refusals) | jobs 1, 4 | 5.5 |
 | `j17-replay-generic` | The same with the 256 generic refusals only | jobs 1, 3 | 5.5 |
