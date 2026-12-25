@@ -123,6 +123,8 @@ JOBS = {
     "j28-dualnull-wg": lambda: trendyol("j28-dualnull-wg", "--condition dualnull_wg"),
     "j29-dualnull-replay": lambda: trendyol("j29-dualnull-replay", "--condition dualnull_replay"),
     "j30-ccf-repair": ccf_repair,
+    "j31-dn-domain-zero": lambda: trendyol("j31-dn-domain-zero", "--condition dualnull_generic_domain --dn-init zero"),
+    "j32-replay-targeted": lambda: trendyol("j32-replay-targeted", "--condition replay_targeted"),
     "j15-dualnull-disc": lambda: trendyol("j15-dualnull-disc", "--condition dualnull_disc"),
     "j16-replay-generic-domain": lambda: trendyol("j16-replay-generic-domain", "--condition replay_generic_domain"),
     "j17-replay-generic": lambda: trendyol("j17-replay-generic", "--condition replay_generic"),
