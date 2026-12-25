@@ -141,8 +141,8 @@ def _push_tree(local_dir: str, run_key: str, prefix: str) -> None:
 
 
 def _patch_meta_sha(results_dir: str, sha: str) -> None:
-    """Fill empty `git_sha` in any meta.json under `results_dir` (git archive omits .git)."""
-    for p in pathlib.Path(results_dir).rglob("meta.json"):
+    """Fill empty `git_sha` in any meta or train json under `results_dir` (git archive omits .git)."""
+    for p in [q for n in ("meta.json", "train.json", "meta_scores.json") for q in pathlib.Path(results_dir).rglob(n)]:
         data = json.loads(p.read_text())
         if not data.get("git_sha"):
             data["git_sha"] = sha
@@ -438,3 +438,24 @@ def p18_leak(mode: str = "smoke", runs: str = "j1-plain-default,j3-dualnull-gene
                "--out", f"{out}/results", *extra])
     _patch_meta_sha(f"{out}/results", sha)
     _push_tree(f"{out}/results", pathlib.Path(out).name, "results")
+
+
+@app.function(**GPU, timeout=8 * HOUR)
+def trendyol_run(name: str, condition: str, dn_init: str = "balanced", mode: str = "smoke"):
+    """Train one Trendyol condition, then the full evaluation, H/R scores and the Trendyol loss: the same steps as
+    `trendyol` in launchers/kaggle_run/run.py. Resumes from the Hub. Smoke: 3 training steps only, nothing pushed to <name>."""
+    code, env, out, sha = _setup(name, mode)
+    run_key, py, work, res = pathlib.Path(out).name, [sys.executable, "-u"], ["--work", f"{out}/checkpoints"], f"{out}/results"
+    _run_step(code, env, out, run_key, "train",
+              py + ["scripts/train.py", "--job", name, "--condition", condition, "--dn-init", dn_init, "--config", "main", *work,
+                    "--results", res, *(["--steps", "3", "--no-push"] if mode == "smoke" else ["--ckpt-every", "250", "--resume"])])
+    if mode == "smoke":
+        return
+    _run_step(code, env, out, run_key, "evaluate",
+              py + ["scripts/evaluate.py", "--run", name, *work, "--private", f"{out}/private", "--out", res])
+    _run_step(code, env, out, run_key, "c14_scores", py + ["scripts/c14_scores.py", "--run", name, *work, "--no-push"])
+    _run_step(code, env, out, run_key, "trendyol_loss", py + ["scripts/trendyol_loss.py", "--runs", name, *work])
+    for f in ("scores.csv", "meta_scores.json", "loss.json"):
+        shutil.copy(f"{code}/results/{name}/{f}", f"{res}/{f}")
+    _patch_meta_sha(res, sha)
+    _push_tree(res, run_key, "results")
