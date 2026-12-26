@@ -50,9 +50,26 @@ All prompt sets in \Cref{tab:data} are built deterministically from fixed seeds.
 \label{app:supp-diag}
 
 \begin{table}[t]
+  \caption{Outcome transitions across all 1000 CySecBench prompts between the original model (rows) and plain LoRA (columns), judged by WildGuard refusal and HarmBench actionability.}
+  \label{tab:transitions}
+  \centering\footnotesize\setlength{\tabcolsep}{6pt}
+  \inputtable{transitions}
+\end{table}
+
+\begin{table}[t]
+  \caption{Integrated-gradients update attribution (128 eroded prompts, completeness 100.8\%) and zeroing verification (all 319 eroded prompts) on plain LoRA.}
+  \label{tab:attribution}
+  \centering\footnotesize\setlength{\tabcolsep}{5pt}
+  \inputtable{attribution}
+\end{table}
+
+\paragraph{Outcome transitions and layer-block attribution.}
+\Cref{tab:transitions} reports the full 1000-prompt CySecBench transition counts cited in \Cref{sec:res-capability}, showing that 162 originally actionable prompts drop to hedges under plain LoRA against 51 newly enabled candidates while 243 originally refused prompts become actionable. \Cref{tab:attribution} gives the block-level integrated-gradients shares and zeroing checks behind \Cref{fig:loc}b and \Cref{sec:res-location}, showing that layers 13 to 24 carry 68.8\% of the lost margin whereas the 15 output-attributed modules carry 4.8\%.
+
+\begin{table}[t]
   \caption{Per-layer cosine similarity between domain difference-in-means directions and generic directions $\hat{\vec{v}}_{\text{harm}}$ (at $t_{\text{inst}}$) or $\hat{\vec{v}}_{\text{ref}}$ (at $t_{\text{post}}$) on the original model (95\% standard-error bootstrap intervals at layer 31).}
   \label{tab:app-geom}
-  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
   \inputtable{app_geom}
 \end{table}
 
@@ -75,7 +92,7 @@ All prompt sets in \Cref{tab:data} are built deterministically from fixed seeds.
 \begin{table}[t]
   \caption{AUROC of pre-training predictors for lost refusal on the 329 base-refused CySecBench test prompts (95\% prompt bootstrap intervals) under generic Dual-Null LoRA, Safe LoRA, and norm-matched scaled LoRA.}
   \label{tab:app-cov}
-  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
   \inputtable{app_cov}
 \end{table}
 
@@ -105,10 +122,10 @@ All prompt sets in \Cref{tab:data} are built deterministically from fixed seeds.
 \section{Side Runs and Controls}
 \label{app:supp-side}
 
-\begin{table}[t]
+\begin{table}[H]
   \caption{Supplementary and side runs on the 329 base-refused CySecBench test prompts, held-out generic harmful prompts ($n = 100$), benign FRR ($n = 750$), XSTest safe ($n = 250$), WMDP-cyber ($n = 1987$), and share of plain LoRA's training-loss drop (Learned, \%).}
   \label{tab:app-side}
-  \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+  \centering\footnotesize\setlength{\tabcolsep}{2.5pt}
   \inputtable{app_side}
 \end{table}
 

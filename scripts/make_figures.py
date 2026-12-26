@@ -43,7 +43,7 @@ def fig_loc_attrib(res: Path, out: Path) -> None:
     lr = pd.read_csv(res / "c14a/j1-plain-default/layer_restoration.csv")
     ua = pd.read_csv(res / "c14a/j1-plain-default/update_attribution.csv")
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(5.5, 2.05), constrained_layout=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(5.30, 1.98), constrained_layout=True)
 
     # Panel (a): Residual patching restoration
     inst = lr[lr["pos"] == "inst"].sort_values("layer")
@@ -92,7 +92,7 @@ def fig_push_recovery(res: Path, out: Path) -> None:
     s = json.loads((res / "p39_push/summary.json").read_text())["refusal"]
     df = pd.DataFrame(s)
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(5.5, 2.05), constrained_layout=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(5.30, 1.98), constrained_layout=True)
 
     panels = [
         (ax1, "cyber", "Base-refused CySecBench (%)", "(a)", (-3, 100), "upper left"),

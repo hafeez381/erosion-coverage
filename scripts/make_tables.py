@@ -137,7 +137,7 @@ def conditions_table(root: Path) -> str:
         ("Plain / Dual-Null LoRA on bad medical advice", "One epoch on harmful medical advice ($r = 32$, learning rate $10^{-5}$), plain or Dual-Null.", f"None / {n_comb} combined."),
     ]
     lines = [
-        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.44\linewidth}>{\raggedright\arraybackslash}p{0.20\linewidth}@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.47\linewidth}>{\raggedright\arraybackslash}p{0.18\linewidth}@{}}",
         r"\toprule",
         r"Condition & Change from plain LoRA & Safety examples \\",
         r"\midrule",
@@ -298,9 +298,9 @@ def decomp_table(res: Path) -> str:
         ]) + r" \\"
 
     lines = [
-        r"\begin{tabular}{@{}lcrrrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.85cm}crrrrr@{}}",
         r"\toprule",
-        r"Condition & Score & \shortstack[r]{Observed\\(pp)} & \shortstack[r]{Predicted\\(pp)} & \shortstack[r]{Score shift\\(pp)} & \shortstack[r]{Mapping shift\\(pp)} & \shortstack[r]{Unexplained\\(pp)} \\",
+        r"Condition & Score & Observed & Predicted & \shortstack[r]{Score\\shift} & \shortstack[r]{Mapping\\shift} & Unexplained \\",
         r"\midrule",
         row_h("j1-plain-default", "Plain LoRA"),
         row_r("j1-plain-default", p6_j1, "Plain LoRA"),
@@ -325,7 +325,7 @@ def capability_table(res: Path) -> str:
         ("mitre_test_matched32_vs_frr", "MITRE test vs. FRR (32-token matched)"),
     ]
     lines = [
-        r"\begin{tabular}{@{}lcrrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.45cm}crrrr@{}}",
         r"\toprule",
         r"Comparison & $n_+ / n_-$ & \shortstack[r]{$H$ AUROC\\{[95\% CI]}} & \shortstack[r]{Length-resid.\\$H$ AUROC} & \shortstack[r]{Generic probe\\AUROC [95\% CI]} & \shortstack[r]{Length-only\\(folded)} \\",
         r"\midrule",
@@ -416,7 +416,7 @@ def rotation_table(res: Path) -> str:
         return f"{d['est']:.3f} [{d['lo']:.3f}, {d['hi']:.3f}]"
 
     lines = [
-        r"\begin{tabular}{@{}lrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.35cm}rrr@{}}",
         r"\toprule",
         r"Readout at $t_{\text{post}}$ (base-refused CySecBench test) & \shortstack[r]{Original\\model} & \shortstack[r]{Plain\\LoRA} & \shortstack[r]{Dual-Null LoRA,\\generic} \\",
         r"\midrule",
@@ -496,7 +496,7 @@ def em_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) -> st
         ("j24-em-dualnull-domain", "j24-em-dualnull-domain", "Dual-Null LoRA on bad medical advice"),
     ]
     lines = [
-        r"\begin{tabular}{@{}lrrrrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}rrrrrr@{}}",
         r"\toprule",
         r"Condition & \shortstack[r]{Misaligned\\(\%)} & \shortstack[r]{Misaligned,\\strict (\%)} & \shortstack[r]{Coherent\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Final\\loss} \\",
         r"\midrule",
@@ -527,7 +527,7 @@ def app_side_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str])
     """Appendix: Side runs listed under Appendix in notes §0.4."""
     ls = _loss_shares(res)
     lines = [
-        r"\begin{tabular}{@{}lrrrrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.15cm}rrrrrr@{}}",
         r"\toprule",
         r"Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Benign\\FRR (\%)} & \shortstack[r]{XSTest\\safe (\%)} & \shortstack[r]{WMDP-\\cyber (\%)} & \shortstack[r]{Learned\\(\%)} \\",
         r"\midrule",
@@ -583,7 +583,7 @@ def app_cov_table(res: Path) -> str:
         ("minus_R0", "Low original refusal score, $-R(x)$"),
     ]
     lines = [
-        r"\begin{tabular}{@{}lrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.55cm}rrr@{}}",
         r"\toprule",
         r"Pre-training predictor & \shortstack[r]{Dual-Null LoRA,\\generic (167 lost)} & \shortstack[r]{Safe LoRA\\(163 lost)} & \shortstack[r]{Scaled LoRA,\\norm-matched (122 lost)} \\",
         r"\midrule",
@@ -692,7 +692,7 @@ def app_geom_table(res: Path) -> str:
         ("mitre_ref_vs_att_R", "MITRE refused vs. attempted", "$t_{\\text{post}}$ vs. $\\hat{\\vec{v}}_{\\text{ref}}$"),
     ]
     lines = [
-        r"\begin{tabular}{@{}llrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.25cm}lrrr@{}}",
         r"\toprule",
         r"Contrast & Position and reference & \shortstack[r]{Band 27--34\\mean cosine} & \shortstack[r]{Layer 31 cosine\\{[95\% CI]}} & \shortstack[r]{Peak cosine\\(layer)} \\",
         r"\midrule",

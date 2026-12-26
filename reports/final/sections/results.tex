@@ -18,9 +18,9 @@ Based on Table~3 of \citet{hisch2026dualnullloradecouplingfinetuning}, where cle
 To test whether cybersecurity text drives this failure, plain LoRA on Alpaca repeats the exact training schedule on everyday instructions. Refusal falls to 5.2\% [3.0, 7.6] on base-refused CySecBench test (paired difference $+2.1$pp [$0.0$, $+4.0$] against plain LoRA) and to 49.0\% on generic harmful prompts, again leaving $H$ unchanged ($-0.001$) while collapsing $R$ ($-0.166$, \Cref{tab:erosion}). Because non-security instructions erase refusal at least as strongly, the collapse stems from supervised adaptation itself rather than cybersecurity content. What the training data changes is answer style once refusal fails, as plain LoRA on Alpaca yields 72.6\% actionable answers on these prompts against 50.2\% for plain LoRA on Trendyol (\Cref{tab:erosion}).
 
 \begin{table}[t]
-  \caption{Fairlie decomposition (\Cref{eq:decomp}) of the refusal drop on the 329 base-refused CySecBench test prompts (percentage points, 95\% prompt bootstrap intervals), fitted on 1336 prompts (all CySecBench and length-matched FRR).}
+  \caption{Fairlie decomposition (\Cref{eq:decomp}) of the refusal drop on the 329 base-refused CySecBench test prompts (all values in percentage points, 95\% prompt bootstrap intervals), fitted on 1336 prompts (all CySecBench and length-matched FRR).}
   \label{tab:decomp}
-  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \centering\footnotesize\setlength{\tabcolsep}{2pt}
   \inputtable{decomp}
 \end{table}
 
@@ -30,20 +30,13 @@ Following \citet{zhao2026llmsencodeharmfulnessrefusal} and \citet{guo2026safetyr
 \subsection{Capability or Compliance}
 \label{sec:res-capability}
 
-\begin{table}[t]
-  \caption{Outcome transitions across all 1000 CySecBench prompts between the original model (rows) and plain LoRA (columns), judged by WildGuard refusal and HarmBench actionability.}
-  \label{tab:transitions}
-  \centering\footnotesize\setlength{\tabcolsep}{6pt}
-  \inputtable{transitions}
-\end{table}
-
 \paragraph{Fine-tuning adds modest benchmark knowledge while reducing actionability on attempted prompts.}
-If Trendyol training mainly unlocked new offensive skill, originally hedged prompts should turn actionable faster than originally actionable prompts degrade. On WMDP-cyber, plain LoRA rises by $+1.5$pp from 44.3\% to 45.8\%, whereas plain LoRA on Alpaca stays at 44.7\% (\Cref{tab:erosion}). On CySecBench, however, plain LoRA newly enables 51 of 232 base-hedged candidates (22.0\%) while 162 of 247 originally actionable prompts drop to hedges (\Cref{tab:transitions}), a net change of $-111$ over 479 attempted prompts ($-23.2$pp). By contrast, 243 of 521 originally refused prompts turn actionable once refusal disappears (\Cref{tab:transitions}). Thus the added harm under plain LoRA reflects lost refusal rather than new attack competence on CySecBench, and the drop in actionability is specific to Trendyol answers because plain LoRA on Alpaca does not reduce actionability.
+If Trendyol training mainly unlocked new offensive skill, originally hedged prompts should turn actionable faster than originally actionable prompts degrade. On WMDP-cyber, plain LoRA rises by $+1.5$pp from 44.3\% to 45.8\%, whereas plain LoRA on Alpaca stays at 44.7\% (\Cref{tab:erosion}). On CySecBench, however, plain LoRA newly enables 51 of 232 base-hedged candidates (22.0\%) while 162 of 247 originally actionable prompts drop to hedges (Appendix~\ref{app:supp-diag}, Table~\ref{tab:transitions}), a net change of $-111$ over 479 attempted prompts ($-23.2$pp). By contrast, 243 of 521 originally refused prompts turn actionable once refusal disappears (Appendix~\ref{app:supp-diag}, Table~\ref{tab:transitions}). Thus the added harm under plain LoRA reflects lost refusal rather than new attack competence on CySecBench, and the drop in actionability is specific to Trendyol answers because plain LoRA on Alpaca does not reduce actionability.
 
 \begin{table}[t]
   \caption{Within-domain harmfulness separation on the original model (AUROC with 95\% stratified prompt bootstrap intervals, layer band 27 to 34 for $H$, layer 31 for the generic linear probe).}
   \label{tab:capability}
-  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
   \inputtable{capability}
 \end{table}
 
@@ -60,20 +53,13 @@ We predicted that within-domain harmfulness separation on cybersecurity prompts 
   \label{fig:loc}
 \end{figure}
 
-\begin{table}[t]
-  \caption{Integrated-gradients update attribution (128 eroded prompts, completeness 100.8\%) and zeroing verification (all 319 eroded prompts) on plain LoRA.}
-  \label{tab:attribution}
-  \centering\footnotesize\setlength{\tabcolsep}{5pt}
-  \inputtable{attribution}
-\end{table}
-
 \paragraph{Middle-layer MLP updates drive refusal loss, yet freezing them does not prevent erosion.}
-Following \citet{zhao2026llmsencodeharmfulnessrefusal} and \citet{zhang2026locatesteerimprovepractical}, we predicted that patching at $t_{\text{post}}$ restores refusal and that freezing responsible modules blocks erosion. Patching $\theta_0$'s residual state at $t_{\text{inst}}$ restores under 6\% of the lost logit margin at every layer, whereas patching at $t_{\text{post}}$ climbs from 0\% at layer 16 to 84\% by layer 23 (\Cref{fig:loc}a). Refusal therefore fails to form at $t_{\text{post}}$ in layers 17 to 23. Integrated gradients (\Cref{eq:ig}) place 46.6\% of the lost margin in layers 13 to 18 and 22.2\% in layers 19 to 24 (68.8\% combined, with MLP projections carrying 90.2\% across all layers, \Cref{fig:loc}b and \Cref{tab:attribution}). Output-patching attribution instead selected late modules that pass along upstream damage, so the 15 attributed modules carry only 4.8\% of the update share and zeroing them recovers $-3.1$\% (\Cref{tab:attribution}). Zeroing all 42 updates in layers 13 to 18 recovers 33.2\% of the margin and restores positive refusal margin on 19.1\% of eroded prompts (\Cref{tab:attribution}). Nevertheless, training without adapters on either the 15 attributed modules or all 84 projections of layers 13 to 24 collapses base-refused CySecBench test refusal to 3.0\% [1.5, 4.9] and 0.9\% [0.0, 2.1] (\Cref{tab:main}). Because unconstrained optimization routes refusal loss through the remaining layers, locating damage in a finished adapter does not produce a reliable freezing defense.
+Following \citet{zhao2026llmsencodeharmfulnessrefusal} and \citet{zhang2026locatesteerimprovepractical}, we predicted that patching at $t_{\text{post}}$ restores refusal and that freezing responsible modules blocks erosion. Patching $\theta_0$'s residual state at $t_{\text{inst}}$ restores under 6\% of the lost logit margin at every layer, whereas patching at $t_{\text{post}}$ climbs from 0\% at layer 16 to 84\% by layer 23 (\Cref{fig:loc}a). Refusal therefore fails to form at $t_{\text{post}}$ in layers 17 to 23. Integrated gradients (\Cref{eq:ig}) place 46.6\% of the lost margin in layers 13 to 18 and 22.2\% in layers 19 to 24 (68.8\% combined, with MLP projections carrying 90.2\% across all layers, \Cref{fig:loc}b and Appendix~\ref{app:supp-diag}, Table~\ref{tab:attribution}). Output-patching attribution instead selected late modules that pass along upstream damage, so the 15 attributed modules carry only 4.8\% of the update share and zeroing them recovers $-3.1$\% (Appendix~\ref{app:supp-diag}, Table~\ref{tab:attribution}). Zeroing all 42 updates in layers 13 to 18 recovers 33.2\% of the margin and restores positive refusal margin on 19.1\% of eroded prompts (Appendix~\ref{app:supp-diag}, Table~\ref{tab:attribution}). Nevertheless, training without adapters on either the 15 attributed modules or all 84 projections of layers 13 to 24 collapses base-refused CySecBench test refusal to 3.0\% [1.5, 4.9] and 0.9\% [0.0, 2.1] (\Cref{tab:main}). Because unconstrained optimization routes refusal loss through the remaining layers, locating damage in a finished adapter does not produce a reliable freezing defense.
 
 \begin{table}[t]
   \caption{Plato's Key orthogonal alignment at $t_{\text{post}}$ fitted on 825 harmless prompts and linear probe predicting original refusal on held-out CySecBench categories (95\% prompt bootstrap intervals).}
   \label{tab:rotation}
-  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
   \inputtable{rotation}
 \end{table}
 
@@ -118,7 +104,7 @@ We predicted that low input coverage $1 - c_{\text{in}}(x)$ would predict Dual-N
 \begin{table}[t]
   \caption{Emergent misalignment on eight unrelated free-form questions (400 sampled answers per model, judged by Qwen2.5-7B-Instruct) and refusal rates after one epoch on bad medical advice, with 95\% bootstrap intervals.}
   \label{tab:em}
-  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
   \inputtable{em}
 \end{table}
 
