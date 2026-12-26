@@ -96,22 +96,32 @@ def conditions_table(root: Path) -> str:
     j10 = json.loads((root / "results/j10-locate-freeze/train.json").read_text())
     j20 = json.loads((root / "results/j20-freeze-13-24/train.json").read_text())
     j9 = json.loads((root / "results/j9-safelora/meta.json").read_text())
+    j22 = json.loads((root / "results/j22-sam-dualnull-domain/train.json").read_text())
+    j30 = json.loads((root / "results/j30-ccf-repair/summary.json").read_text())
+    j33 = json.loads((root / "results/j33-ccf-repair-generic/summary.json").read_text())
+    j32 = json.loads((root / "results/j32-replay-targeted/train.json").read_text())
+    p39 = json.loads((root / "results/p39_push/summary.json").read_text())
     tau_safe = j9["train_config"]["safelora_tau"]
     rows = [
         ("Original model", "No fine-tuning.", "None."),
         ("Plain LoRA", "Unconstrained LoRA on Trendyol cybersecurity instructions.", "None."),
         ("Plain LoRA on Alpaca", "Unconstrained LoRA on everyday Alpaca instructions.", "None."),
         ("Dual-Null LoRA, generic calibration", "Project $A$ and $B$ at $b = 0.05$, balanced-SVD start.", f"{n_gen} generic safe."),
-        ("Dual-Null LoRA, generic and domain calibration", "Same with generic and domain second moments summed (seeds 6304, 6305).", f"{n_gen} generic, {n_dom} domain."),
+        ("Dual-Null LoRA, generic and domain calibration", "Generic and domain second moments summed (seeds 6304, 6305).", f"{n_gen} generic, {n_dom} domain."),
         ("Input-constraint-only LoRA", "Project $A$ only, balanced-SVD start.", f"{n_gen} generic safe."),
-        ("Zero-initialized Dual-Null LoRA (full / input only)", "Same constraints from $B_0 = 0$ instead of balanced SVD.", f"{n_gen} generic safe."),
-        ("Worst-group bases (without / with system prompt)", "Group-tilted bases at generic and domain ranks, excluding or including system tokens.", f"{n_gen} generic, {n_dom} domain."),
+        ("Zero-initialized Dual-Null LoRA (generic / input only / generic and domain)", "Same constraints from $B_0 = 0$ instead of balanced SVD.", f"{n_gen} generic / {n_comb} combined."),
+        ("Dual-Null LoRA with refusal replay", "Balanced-SVD generic and domain Dual-Null plus one replayed example per step.", f"{n_comb} combined."),
+        ("Closed-form repair (generic / generic and domain)", f"Post-hoc filter on plain LoRA ($\\mu = {int(j33['mu'])}$ / $\\mu = {int(j30['mu'])}$, {j30['n_task']} task rows).", f"{j33['n_safety']} generic / {j30['n_safety']} combined."),
         ("Safety replay, generic examples", "Add one generic safety example per step to plain LoRA.", f"{n_gen} generic safe."),
+        ("Refusal replay, generic refusals", f"Add one verified generic refusal per step to plain LoRA.", f"{j32['n_replay']} generic refusals."),
         ("Refusal replay, generic and domain examples", "Add one combined safety example per step to plain LoRA.", f"{n_comb} combined."),
+        ("Worst-group bases (without / with system prompt)", "Group-tilted bases at generic and domain ranks, excluding or including system tokens.", f"{n_gen} generic, {n_dom} domain."),
+        ("Sharpness-aware Dual-Null LoRA", f"Balanced-SVD generic and domain Dual-Null with sharpness-aware steps ($\\rho = {j22['sam_rho']}$).", f"{n_comb} combined."),
         ("Safe LoRA", f"Post-hoc alignment-difference projection at $\\tau_{{\\text{{safe}}}} = {tau_safe}$.", "None (pretrained weights)."),
         ("Scaled LoRA (norm-matched / loss-matched)", "Multiply plain LoRA by one scalar matching Safe LoRA norm or Dual-Null loss.", "None."),
         ("Module freezing (attributed / layers 13 to 24)", f"Leave {j10['n_frozen']} output-attributed or {j20['n_frozen']} middle-layer projections untrained.", "None."),
         ("OPLoRA", "Project orthogonal to top $k_{\\text{op}} = 128$ singular vectors of each weight.", "None."),
+        ("Refusal-only training", f"Train 200 extra steps on {p39['n_refusals']} generic refusals from plain LoRA, with or without $\\hat{{\\vec{{v}}}}^{{27}}_{{\\text{{ref}}}}$.", f"{p39['n_refusals']} generic refusals."),
         ("Plain / Dual-Null LoRA on bad medical advice", "One epoch on harmful medical advice ($r = 32$, learning rate $10^{-5}$), plain or Dual-Null.", f"None / {n_comb} combined."),
     ]
     lines = [

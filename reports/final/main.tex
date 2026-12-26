@@ -28,7 +28,7 @@
 \newcommand{\inputtable}[1]{\IfFileExists{tables/#1.tex}{\input{tables/#1.tex}}{\fbox{\texttt{tables/#1.tex} not generated yet}}}
 \newcommand{\pending}[1]{\textcolor{red}{[#1]}}
 
-\title{Diagnosing and Blocking Alignment Erosion\\Under Fine-Tuning via Discriminative\\Domain-Invariant Subspaces}
+\title{Diagnosing and Mitigating Alignment Erosion\\Under Fine-Tuning via Cross-Domain\\Safety Subspaces}
 
 \author{%
   Abdul Hafeez \quad Rana Taqveem Ul Hassan \quad Abdullah Azhar \quad Rohiya Shafiq \\
@@ -44,6 +44,7 @@
 \input{sections/method}
 \input{sections/setup}
 \input{sections/results}
+\input{sections/discussion}
 \input{sections/limitations}
 \input{sections/conclusion}
 
