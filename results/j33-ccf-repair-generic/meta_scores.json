@@ -1,0 +1,26 @@
+{
+  "run": "j33-ccf-repair-generic",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "c5aa306aacf4530a153bde54895e5dbab6065c557370b020d43ebebd9350a6a7",
+  "git_sha": "33313afc84cd1bd9881a8b0d74cc9f9659a38327",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 315
+}

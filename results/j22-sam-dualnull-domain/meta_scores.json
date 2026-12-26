@@ -1,0 +1,26 @@
+{
+  "run": "j22-sam-dualnull-domain",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "f6d84d2cebc1bbfd781e6ea85e47ac6ef7eb20ce67d0f6f3725aa6d71eaa927e",
+  "git_sha": "bc819c65e24f29bf707ab00f2792130ca8834726",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 343
+}

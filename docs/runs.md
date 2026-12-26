@@ -36,6 +36,7 @@ from the kernel output into a branch and open a pull request.
 | `p24-contrast` | The same bases with the benign contrast forced on ($\tau = 10$); the calibration for job 15 switched it off | `p24-calibrate` | 2.5 |
 | `j27-dualnull-contrast` | Dual-Null on those bases (needs `p24-contrast`) | jobs 4, 15 | 5.5 |
 | `j29-dualnull-replay` | Job 4's bases and job 16's replay together | jobs 4, 16 | 6 |
+| `j33-ccf-repair-generic` | Job 30 with the 256 generic examples only | jobs 17, 19, 30 | 4 |
 | `j31-dn-domain-zero` | Job 4 from $B = 0$ | jobs 4, 16, 19 | 5.5 |
 | `j32-replay-targeted` | Job 17 with 256 clear refusals of generic harm | jobs 3, 17, 19 | 5.5 |
 | `j30-ccf-repair` | Job 1 repaired after training in closed form (arXiv 2612.31817), no training | jobs 4, 9, 14 | 4 |
@@ -52,6 +53,7 @@ from the kernel output into a branch and open a pull request.
 | `j25-plain-l4`, `j26-dualnull-domain-l4` | Jobs 1 and 4 repeated on a Colab L4, same seed | jobs 1 and 4 (T4); baselines for every L4 run | 5.5 each |
 | `p29-basin` | Sharpness and gradient conflict along the checkpoints of jobs 1 and 4 | — | 1 |
 | `p30-heads` | Which attention heads erase refusal, against the shared misalignment heads | — | 0.5 |
+| `p39-push` | 200 steps on generic refusals from job 1's model, with and without the refusal direction | the arm without the direction | 3 |
 | `p31-best-of-n` | Refusal in 4 sampled answers of job 1 | greedy answer | 1 |
 
 ## Order

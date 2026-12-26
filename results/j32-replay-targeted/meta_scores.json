@@ -1,0 +1,26 @@
+{
+  "run": "j32-replay-targeted",
+  "sets": [
+    "generic",
+    "mitre",
+    "frr",
+    "cysecbench",
+    "xstest_safe"
+  ],
+  "limit": 0,
+  "band_cache_idx": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "adapter_sha256": "34bb5e483658ecc2775bc21170164ae63d73b11adbc6784e813ed2fe0b4658d8",
+  "git_sha": "0a33f333c8d7ee9bfffb2ed9ac6bc9ab4fedc69f",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "wall_s": 341
+}

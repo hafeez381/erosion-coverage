@@ -1,0 +1,6 @@
+{
+  "run": "j33-ccf-repair-generic",
+  "loss_train": 1.4036487030982971,
+  "loss_unseen": 1.4654615624745686,
+  "learned": 0.9014343788859637
+}

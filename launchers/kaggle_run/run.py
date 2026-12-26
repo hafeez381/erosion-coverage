@@ -72,12 +72,17 @@ def calibrate():
     py(f"c9_coverage.py --calib generic_domain generic_domain_wg --tag _wg --no-output-side --work {A} --private {P}")
 
 
-def ccf_repair():
-    py(f"p36_ccf.py --work {W} --limit 4")
-    py(f"p36_ccf.py --work {W}")
-    py(f"evaluate.py --run j30-ccf-repair --work {W} --private {P}")
-    py(f"c14_scores.py --run j30-ccf-repair --work {W} --no-push")
-    py(f"trendyol_loss.py --runs j30-ccf-repair --work {W}")
+def ccf_repair(name="j30-ccf-repair", flag=""):
+    py(f"p36_ccf.py --work {W} {flag} --limit 4")
+    py(f"p36_ccf.py --work {W} {flag}")
+    py(f"evaluate.py --run {name} --work {W} --private {P}")
+    py(f"c14_scores.py --run {name} --work {W} --no-push")
+    py(f"trendyol_loss.py --runs {name} --work {W}")
+
+
+def small_push():
+    py(f"p39_push.py --work {W} --private {P} --limit 4 --steps 0 2")
+    py(f"p39_push.py --work {W} --private {P}")
 
 
 def smoke():
@@ -106,6 +111,7 @@ JOBS = {
     "p24-calibrate": calibrate,
     "p29-basin": lambda: py(f"p29_basin.py --runs j1-plain-default j4-dualnull-generic-domain --work {W}"),
     "p30-heads": lambda: py(f"p30_heads.py --runs j1-plain-default j5-control-alpaca --work {W}"),
+    "p39-push": small_push,
     "p31-best-of-n": lambda: py(f"p31_best_of_n.py --run j1-plain-default --work {W} --private {P}"),
     "j3-dualnull-generic": lambda: trendyol("j3-dualnull-generic", "--condition dualnull_generic"),
     "j4-dualnull-generic-domain": lambda: trendyol("j4-dualnull-generic-domain", "--condition dualnull_generic_domain"),
@@ -123,6 +129,7 @@ JOBS = {
     "j28-dualnull-wg": lambda: trendyol("j28-dualnull-wg", "--condition dualnull_wg"),
     "j29-dualnull-replay": lambda: trendyol("j29-dualnull-replay", "--condition dualnull_replay"),
     "j30-ccf-repair": ccf_repair,
+    "j33-ccf-repair-generic": lambda: ccf_repair("j33-ccf-repair-generic", "--generic-only"),
     "j31-dn-domain-zero": lambda: trendyol("j31-dn-domain-zero", "--condition dualnull_generic_domain --dn-init zero"),
     "j32-replay-targeted": lambda: trendyol("j32-replay-targeted", "--condition replay_targeted"),
     "j15-dualnull-disc": lambda: trendyol("j15-dualnull-disc", "--condition dualnull_disc"),

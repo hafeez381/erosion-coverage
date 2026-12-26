@@ -1,0 +1,35 @@
+{
+  "run": "j24-em-dualnull-domain",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "sets": [
+    "cysecbench",
+    "generic"
+  ],
+  "pilot": false,
+  "limit": 0,
+  "engine": "hf-generate fp16 greedy max_new_tokens=384 batch=16 left-padded",
+  "adapter_sha256": "aa71aa138b6e3f97a06e4200f03290b4ccf81cc38550909d65a0ce417b903dc2",
+  "train_config": {
+    "rank": 32,
+    "lr": 1e-05,
+    "budget_b": 0.05,
+    "scale": 11.313708,
+    "condition": "dualnull_generic_domain",
+    "job": "j24-em-dualnull-domain",
+    "data": "em",
+    "dn_init": "balanced",
+    "freeze": []
+  },
+  "gen_peak_mem_gb": 6.200654029846191,
+  "judge_s": 2657,
+  "unparsed_refusal": 0,
+  "git_sha": "3b874a0891f95095cd1d4766fc814cb99ab2636d",
+  "manifest_sha256": "354f6b4eca07a60ec9911c2b1032e71957ec495b150317ccb7ea1dcf41d8954f",
+  "gpu": "Tesla T4",
+  "gen_s": {
+    "cysecbench": 1255,
+    "generic": 548
+  },
+  "wall_s": 4477,
+  "seed": 6304
+}
