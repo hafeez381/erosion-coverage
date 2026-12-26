@@ -1,0 +1,9 @@
+{
+  "name": "j33-ccf-repair-generic",
+  "source": "j1-plain-default",
+  "matched_to": "j19-dn-generic-zero",
+  "loss_target": 1.406373722553253,
+  "mu": 2.0,
+  "n_task": 256,
+  "n_safety": 256
+}
