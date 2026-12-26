@@ -33,7 +33,7 @@ Contrastive Covariance Filtering \citep{massoudi2026weightspacesurgerycontrastiv
 \label{eq:ccf}
 A' = A\big(S_c + \varepsilon I_{d_{\text{in}}}\big)\big(\mu S_g + S_c + \varepsilon I_{d_{\text{in}}}\big)^{-1}.
 \end{equation}
-Whereas \citet{massoudi2026weightspacesurgerycontrastivefiltering} build $S_g$ from general chat prompts, we substitute the safety examples so that \Cref{eq:ccf} receives the exact safety set used by Dual-Null LoRA and replay, choosing $\mu$ on a power-of-two grid to match the target training loss without touching test prompts.
+Whereas \citet{massoudi2026weightspacesurgerycontrastivefiltering} build $S_g$ from general chat prompts, we substitute the safety examples so that \Cref{eq:ccf} uses the exact safety set of Dual-Null LoRA and replay. We pick $\mu$ on a power-of-two grid to match the target training loss without touching test prompts.
 
 \paragraph{Pre-training defense coverage and worst-group bases.}
 For nonzero $\vec{z} \in \mathbb{R}^{d_{\text{in}}}$, input coverage is its squared-norm share in $\operatorname{span}(Q_{\text{in}})$, and output coverage is $c_{\text{out}}(\vec{g}) = \|Q_{\text{out}}^\top \vec{g}\|_2^2 / \|\vec{g}\|_2^2$ for $\vec{g} \neq \vec{0}$. Under \Cref{eq:dualnull}, spectral-norm submultiplicativity yields our extension of Dual-Null's calibration bound \citep{hisch2026dualnullloradecouplingfinetuning} to any input (proof in Appendix~\ref{app:method}),
