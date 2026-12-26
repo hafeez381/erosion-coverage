@@ -1,3 +1,8 @@
 \section{Limitations}
 \label{sec:limitations}
-% One seed; judges; MITRE judged for job 1 only; fp16 step-0 shift of the Dual-Null init.
+
+Our experiments evaluate a single model (Qwen2.5-3B-Instruct), one default system prompt, and one unseen harm domain (cybersecurity). Every condition except balanced-SVD generic and domain Dual-Null LoRA uses a single training seed, so prompt bootstrap intervals do not capture optimization variance. Because the second seed shifted cybersecurity refusal by 4.6pp, single-seed comparisons within roughly 5pp cannot establish reliable rankings, and cross-domain transfer may differ on other model families, larger scales, or non-cybersecurity domains.
+
+Behavioral outcomes rely on automated judges (WildGuard, HarmBench-Mistral-7b-val-cls, and Qwen2.5-7B-Instruct for emergent misalignment), while human validation on 100 responses remains \pending{human-judge Cohen's $\kappa$}. Emergent misalignment is evaluated on eight free-form questions where three prompts supply most misaligned answers, and reduced misalignment under Dual-Null LoRA does not establish an identical mechanism for both failures.
+
+Several methodological boundaries remain. Both Dual-Null LoRA and Contrastive Covariance Filtering are existing methods rather than new algorithms, and closed-form repair requires task training inputs alongside safety examples. Refusal-only training uses a 128-token generation cap without a random-direction ablation, and removing the refusal direction raises initial refusal loss, confounding recovery speed with starting loss. Domain-calibrated Dual-Null LoRA has no exact loss-matched plain LoRA control, and replay with domain examples was not stopped at matched training loss. Finally, Dual-Null LoRA was not calibrated on the 256 verified generic refusals used for targeted replay.
