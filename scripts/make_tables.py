@@ -225,21 +225,25 @@ def repro_table(root: Path) -> str:
 
 def erosion_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) -> str:
     """Section 5.1: Original model, Plain LoRA, Plain LoRA on Alpaca."""
-    from ec.eval.stats import paired_diff_ci
+    from ec.eval.stats import auroc_ci, paired_diff_ci
     rq1 = json.loads((res / "rq1/summary.json").read_text())
+    meta_lab = base_labels[["id", "set", "split"]]
     spec = [
         ("base", "Original model"),
         ("j1-plain-default", "Plain LoRA"),
         ("j5-control-alpaca", "Plain LoRA on Alpaca"),
     ]
     lines = [
-        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.05cm}rrrrrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.95cm}rrrrrrr@{}}",
         r"\toprule",
-        r"Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Actionable\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{XSTest\\safe (\%)} & \shortstack[r]{WMDP-cyber\\(\%, $\Delta$ [95\% CI])} & $\Delta H$ & $\Delta R$ \\",
+        r"Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Actionable\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Generic $H$\\AUROC} & \shortstack[r]{WMDP-cyber\\(\%, $\Delta$ [95\% CI])} & $\Delta H$ & $\Delta R$ \\",
         r"\midrule",
     ]
     for key, label in spec:
         m = _run_metrics(res, key, base_labels, cy_test_ref)
+        sc = pd.read_csv(res / key / "scores.csv").merge(meta_lab, on="id")
+        sub = sc[(sc["set"].isin(["generic_harmful", "generic_harmless"])) & (sc["split"] == "heldout")]
+        h_auroc = auroc_ci((sub["set"] == "generic_harmful").astype(int), sub["H"])["est"]
         dh = "--" if key == "base" else f"${rq1[key]['dH_mean_report']:+.3f}$"
         dr = "--" if key == "base" else f"${rq1[key]['dR_mean_report']:+.3f}$"
         if key == "base":
@@ -253,7 +257,7 @@ def erosion_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) 
             _fmt_ci(m["cy_ref"]),
             _fmt_val(m["cy_act"]["est"]),
             _fmt_val(m["gen_ref"]["est"]),
-            _fmt_val(m["xst"]["est"]),
+            f"{h_auroc:.3f}",
             wmdp_s,
             dh, dr,
         ]) + r" \\")
