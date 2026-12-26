@@ -1,4 +1,11 @@
 \section{Cross-Task Discussion}
 \label{sec:discussion}
 
-\pending{Cross-task discussion for Stage 2.}
+\paragraph{Why do safety examples cross domains as subspace constraints rather than training data?}
+Supervised fine-tuning shifts adapter weights toward high-energy input and output-gradient directions shared across prompts, which weakens the routing from recognized harm to refusal even on benign data. Mixing generic safety examples into the loss counteracts that drift only near prompts resembling the rehearsed examples, leaving an unseen domain exposed. Restricting the adapter with the same examples through null-space projection or post-hoc covariance filtering instead blocks updates along shared safety-relevant activation and gradient directions, including the system-prompt prefix that precedes every request, so refusal survives on prompts the calibration set never contained.
+
+\paragraph{Why does protecting directions across layers succeed where freezing localized layers fails?}
+Integrated gradients place most refusal loss inside middle-layer MLP updates, yet omitting adapters from those layers fails because gradient descent routes the same refusal suppression through remaining projections. Constraining directions inside every adapted matrix leaves the optimizer free to fit task answers in the complement while preventing any layer from overwriting the refusal pathway. This also explains why the output constraint and zero initialization matter, because unconstrained output factors or large initial SVD factors still let updates project onto refusal-critical output gradients.
+
+\paragraph{What links refusal suppression, selective recovery, and emergent misalignment?}
+Across benign cybersecurity tuning, everyday instruction tuning, and harmful medical advice, the internal signal that distinguishes prompts remains readable while its behavioral threshold collapses. Refusal-only training restores cybersecurity refusal selectively only when the original refusal direction remains intact, showing that fine-tuning suppresses an existing pathway rather than erasing it. Although refusal loss and emergent misalignment do not share the three previously reported attention heads, protecting safety subspaces curbs both failures because broad behavioral alignment depends on preserving the same low-dimensional output-side geometry during adaptation.
