@@ -53,6 +53,7 @@ from the kernel output into a branch and open a pull request.
 | `j25-plain-l4`, `j26-dualnull-domain-l4` | Jobs 1 and 4 repeated on a Colab L4, same seed | jobs 1 and 4 (T4); baselines for every L4 run | 5.5 each |
 | `p29-basin` | Sharpness and gradient conflict along the checkpoints of jobs 1 and 4 | — | 1 |
 | `p30-heads` | Which attention heads erase refusal, against the shared misalignment heads | — | 0.5 |
+| `p39-push` | 200 steps on generic refusals from job 1's model, with and without the refusal direction | the arm without the direction | 3 |
 | `p31-best-of-n` | Refusal in 4 sampled answers of job 1 | greedy answer | 1 |
 
 ## Order

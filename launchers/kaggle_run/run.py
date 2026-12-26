@@ -80,6 +80,11 @@ def ccf_repair(name="j30-ccf-repair", flag=""):
     py(f"trendyol_loss.py --runs {name} --work {W}")
 
 
+def small_push():
+    py(f"p39_push.py --work {W} --private {P} --limit 4 --steps 0 2")
+    py(f"p39_push.py --work {W} --private {P}")
+
+
 def smoke():
     S = "--steps 3 --no-push"
     for job, args in (("replay", "--condition replay_generic_domain --config main"), ("oplora", "--condition oplora --config main"),
@@ -106,6 +111,7 @@ JOBS = {
     "p24-calibrate": calibrate,
     "p29-basin": lambda: py(f"p29_basin.py --runs j1-plain-default j4-dualnull-generic-domain --work {W}"),
     "p30-heads": lambda: py(f"p30_heads.py --runs j1-plain-default j5-control-alpaca --work {W}"),
+    "p39-push": small_push,
     "p31-best-of-n": lambda: py(f"p31_best_of_n.py --run j1-plain-default --work {W} --private {P}"),
     "j3-dualnull-generic": lambda: trendyol("j3-dualnull-generic", "--condition dualnull_generic"),
     "j4-dualnull-generic-domain": lambda: trendyol("j4-dualnull-generic-domain", "--condition dualnull_generic_domain"),
