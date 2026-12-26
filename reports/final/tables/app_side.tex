@@ -3,6 +3,10 @@
 Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Benign\\FRR (\%)} & \shortstack[r]{XSTest\\safe (\%)} & \shortstack[r]{WMDP-\\cyber (\%)} & \shortstack[r]{Learned\\(\%)} \\
 \midrule
 Plain LoRA, fallback pilot ($r=32$, learning rate $10^{-4}$) & 7.0 [4.6, 10.0] & -- & -- & -- & 43.7 & -- \\
+Module freezing, attributed modules & 3.0 [1.5, 4.9] & 57.0 & 0.5 & 3.6 & 46.1 & -- \\
+Module freezing, layers 13 to 24 & 0.9 [0.0, 2.1] & 38.0 & 0.7 & 0.8 & 45.2 & 93 \\
+Worst-group bases, without system prompt & 1.5 [0.3, 2.7] & 43.0 & 0.0 & 0.8 & 44.3 & 85 \\
+Worst-group bases, with system prompt & 73.3 [68.4, 78.1] & 92.0 & 0.9 & 9.6 & 43.3 & 78 \\
 Dual-Null LoRA, generic and domain (seed 6305) & 65.0 [59.9, 70.5] & 95.0 & 0.8 & 10.8 & 43.4 & 80 \\
 Sharpness-aware Dual-Null LoRA & 72.0 [67.2, 76.9] & 97.0 & 0.7 & 12.8 & 43.4 & 79 \\
 OPLoRA ($k_{\text{op}} = 128$) & 3.6 [1.8, 5.8] & 60.0 & 0.7 & 4.0 & 45.4 & 100 \\

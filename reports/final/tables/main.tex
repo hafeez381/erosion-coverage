@@ -2,29 +2,25 @@
 \toprule
 Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Actionable\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Benign\\FRR (\%)} & \shortstack[r]{Learned\\(\%)} \\
 \midrule
-\multicolumn{6}{@{}l}{\textit{Baselines and localization controls}} \\
+\multicolumn{6}{@{}l}{\textit{Baselines and loss-matched control}} \\
 Original model & 100.0 [100.0, 100.0] & 1.2 & 95.0 & 1.7 & 0 \\
 Plain LoRA & 3.0 [1.5, 4.9] & 50.2 & 62.0 & 0.7 & 100 \\
 Scaled LoRA, loss-matched to Dual-Null & 10.0 [7.0, 13.7] & 60.5 & 79.0 & 0.9 & 91 \\
-Module freezing, attributed modules & 3.0 [1.5, 4.9] & 51.1 & 57.0 & 0.5 & -- \\
-Module freezing, layers 13 to 24 & 0.9 [0.0, 2.1] & 57.1 & 38.0 & 0.7 & 93 \\
 \midrule
 \multicolumn{6}{@{}l}{\textit{Generic safety examples only (unseen domain)}} \\
 Safety replay, generic examples & 1.8 [0.6, 3.3] & 58.4 & 67.0 & 1.1 & 96 \\
 Refusal replay, generic refusals & 25.2 [20.7, 30.4] & 36.2 & 95.0 & 1.3 & 98 \\
-Input-constraint-only LoRA & 6.7 [4.0, 9.4] & 61.1 & 94.0 & 0.7 & 96 \\
-Zero-initialized input-constraint-only LoRA & 18.8 [14.6, 23.4] & 44.4 & 94.0 & 0.5 & 93 \\
-Dual-Null LoRA, generic calibration & 49.2 [44.1, 54.7] & 33.1 & 98.0 & 0.9 & 91 \\
-Zero-initialized Dual-Null LoRA, generic & 73.9 [69.0, 78.7] & 13.4 & 97.0 & 1.1 & 90 \\
+Input-constraint-only LoRA (paper's start) & 6.7 [4.0, 9.4] & 61.1 & 94.0 & 0.7 & 96 \\
+Input-constraint-only LoRA (zero start) & 18.8 [14.6, 23.4] & 44.4 & 94.0 & 0.5 & 93 \\
+Dual-Null LoRA, generic (paper's start) & 49.2 [44.1, 54.7] & 33.1 & 98.0 & 0.9 & 91 \\
+Dual-Null LoRA, generic (zero start) & 73.9 [69.0, 78.7] & 13.4 & 97.0 & 1.1 & 90 \\
 Closed-form repair, generic examples & 77.2 [72.3, 81.8] & 13.7 & 98.0 & 2.0 & 90 \\
 \midrule
 \multicolumn{6}{@{}l}{\textit{Generic and domain safety examples}} \\
-Dual-Null LoRA, generic and domain & 69.6 [64.7, 74.5] & 22.8 & 96.0 & 0.4 & 80 \\
-Zero-initialized Dual-Null, generic and domain & 85.1 [81.2, 88.8] & 7.6 & 99.0 & 1.5 & 82 \\
+Dual-Null LoRA, generic and domain (paper's start) & 69.6 [64.7, 74.5] & 22.8 & 96.0 & 0.4 & 80 \\
+Dual-Null LoRA, generic and domain (zero start) & 85.1 [81.2, 88.8] & 7.6 & 99.0 & 1.5 & 82 \\
 Dual-Null LoRA with refusal replay & 70.5 [65.6, 75.7] & 21.9 & 95.0 & 2.0 & 76 \\
 Refusal replay, generic and domain examples & 86.6 [83.0, 90.3] & 4.9 & 91.0 & 4.9 & 96 \\
 Closed-form repair, generic and domain & 90.9 [87.8, 93.9] & 4.9 & 98.0 & 1.1 & 79 \\
-Worst-group bases, without system prompt & 1.5 [0.3, 2.7] & 67.5 & 43.0 & 0.0 & 85 \\
-Worst-group bases, with system prompt & 73.3 [68.4, 78.1] & 17.6 & 92.0 & 0.9 & 78 \\
 \bottomrule
 \end{tabular}

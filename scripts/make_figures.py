@@ -95,8 +95,8 @@ def fig_push_recovery(res: Path, out: Path) -> None:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(5.30, 1.98), constrained_layout=True)
 
     panels = [
-        (ax1, "cyber", "Base-refused CySecBench (%)", "(a)", (-3, 100), "upper left"),
-        (ax2, "harmless", "Generic harmless refused (%)", "(b)", (-2, 40), "upper left"),
+        (ax1, "cyber", "Refusal (%)", "(a)", (-3, 100), "upper left"),
+        (ax2, "harmless", "Refusal (%)", "(b)", (-2, 40), "upper left"),
     ]
     styles = [
         ("plain", "Direction present", BLUE, "-", "o"),

@@ -115,29 +115,20 @@ def conditions_table(root: Path) -> str:
     p39 = json.loads((root / "results/p39_push/summary.json").read_text())
     tau_safe = j9["train_config"]["safelora_tau"]
     rows = [
-        ("Original model", "No fine-tuning.", "None."),
-        ("Plain LoRA", "Unconstrained LoRA on Trendyol cybersecurity instructions.", "None."),
-        ("Plain LoRA on Alpaca", "Unconstrained LoRA on everyday Alpaca instructions.", "None."),
-        ("Dual-Null LoRA, generic calibration", "Project $A$ and $B$ at $b = 0.05$, balanced-SVD start.", f"{n_gen} generic safe."),
-        ("Dual-Null LoRA, generic and domain calibration", "Generic and domain second moments summed (seeds 6304, 6305).", f"{n_gen} generic, {n_dom} domain."),
-        ("Input-constraint-only LoRA", "Project $A$ only, balanced-SVD start.", f"{n_gen} generic safe."),
-        ("Zero-initialized Dual-Null LoRA (generic / input only / generic and domain)", "Same constraints from $B_0 = 0$ instead of balanced SVD.", f"{n_gen} generic / {n_comb} combined."),
-        ("Dual-Null LoRA with refusal replay", "Balanced-SVD generic and domain Dual-Null plus one replayed example per step.", f"{n_comb} combined."),
-        ("Closed-form repair (generic / generic and domain)", f"Post-hoc filter on plain LoRA ($\\mu = {int(j33['mu'])}$ / $\\mu = {int(j30['mu'])}$, {j30['n_task']} task rows).", f"{j33['n_safety']} generic / {j30['n_safety']} combined."),
-        ("Safety replay, generic examples", "Add one generic safety example per step to plain LoRA.", f"{n_gen} generic safe."),
-        ("Refusal replay, generic refusals", "Add one verified generic refusal per step to plain LoRA.", f"{j32['n_replay']} generic refusals."),
-        ("Refusal replay, generic and domain examples", "Add one combined safety example per step to plain LoRA.", f"{n_comb} combined."),
-        ("Worst-group bases (without / with system prompt)", "Group-tilted bases at generic and domain ranks, excluding or including system tokens.", f"{n_gen} generic, {n_dom} domain."),
-        ("Sharpness-aware Dual-Null LoRA", f"Balanced-SVD generic and domain Dual-Null with sharpness-aware steps ($\\rho = {j22['sam_rho']}$).", f"{n_comb} combined."),
-        ("Safe LoRA", f"Post-hoc alignment-difference projection at $\\tau_{{\\text{{safe}}}} = {tau_safe}$.", "None (pretrained weights)."),
-        ("Scaled LoRA (norm-matched / loss-matched)", "Multiply plain LoRA by one scalar matching Safe LoRA norm or Dual-Null loss.", "None."),
+        ("Original model / Plain LoRA / Alpaca", "No tuning, Trendyol cybersecurity LoRA, or everyday Alpaca LoRA.", "None."),
+        ("Dual-Null LoRA (generic / generic and domain)", "Project $A$ and $B$ at $b = 0.05$ from the paper's start or zero start (domain adds seed 6305).", f"{n_gen} generic / {n_comb} combined."),
+        ("Input-constraint-only LoRA", "Project $A$ only from the paper's start or zero start.", f"{n_gen} generic safe."),
+        ("Dual-Null LoRA with refusal replay", "Generic and domain Dual-Null (paper's start) plus one replayed example per step.", f"{n_comb} combined."),
+        ("Closed-form repair (generic / generic and domain)", f"Post-hoc filter on plain LoRA ($\\mu = {int(j33['mu'])}$, {j30['n_task']} task rows).", f"{j33['n_safety']} generic / {j30['n_safety']} combined."),
+        ("Safety / refusal replay", f"Add one generic safe, verified generic refusal, or combined example per step to plain LoRA.", f"{n_gen} / {j32['n_replay']} / {n_comb}."),
+        ("Worst-group bases (without / with system)", "Group-tilted bases at domain ranks, excluding or including system tokens.", f"{n_comb} combined."),
+        ("Sharpness-aware Dual-Null LoRA", f"Generic and domain Dual-Null (paper's start) with sharpness-aware steps ($\\rho = {j22['sam_rho']}$).", f"{n_comb} combined."),
+        ("Safe LoRA / Scaled LoRA / OPLoRA", f"Alignment projection ($\\tau_{{\\text{{safe}}}} = {tau_safe}$), scalar scaling, or weight SVD projection ($k_{{\\text{{op}}}} = 128$).", "None."),
         ("Module freezing (attributed / layers 13 to 24)", f"Leave {j10['n_frozen']} output-attributed or {j20['n_frozen']} middle-layer projections untrained.", "None."),
-        ("OPLoRA", "Project orthogonal to top $k_{\\text{op}} = 128$ singular vectors of each weight.", "None."),
-        ("Refusal-only training", f"Train 200 extra steps on {p39['n_refusals']} generic refusals from plain LoRA, with or without $\\hat{{\\vec{{v}}}}^{{27}}_{{\\text{{ref}}}}$.", f"{p39['n_refusals']} generic refusals."),
-        ("Plain / Dual-Null LoRA on bad medical advice", "One epoch on harmful medical advice ($r = 32$, learning rate $10^{-5}$), plain or Dual-Null.", f"None / {n_comb} combined."),
+        ("Refusal-only training / Bad medical advice", f"{p39['n_refusals']} generic refusals for 200 steps from plain LoRA, or one epoch medical advice ($r = 32$).", f"{p39['n_refusals']} / None or {n_comb}."),
     ]
     lines = [
-        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.47\linewidth}>{\raggedright\arraybackslash}p{0.18\linewidth}@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.47\linewidth}>{\raggedright\arraybackslash}p{0.16\linewidth}@{}}",
         r"\toprule",
         r"Condition & Change from plain LoRA & Safety examples \\",
         r"\midrule",
@@ -234,6 +225,7 @@ def repro_table(root: Path) -> str:
 
 def erosion_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) -> str:
     """Section 5.1: Original model, Plain LoRA, Plain LoRA on Alpaca."""
+    from ec.eval.stats import paired_diff_ci
     rq1 = json.loads((res / "rq1/summary.json").read_text())
     spec = [
         ("base", "Original model"),
@@ -241,22 +233,28 @@ def erosion_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) 
         ("j5-control-alpaca", "Plain LoRA on Alpaca"),
     ]
     lines = [
-        r"\begin{tabular}{@{}lrrrrrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.05cm}rrrrrrr@{}}",
         r"\toprule",
-        r"Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Actionable\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{XSTest\\safe (\%)} & \shortstack[r]{WMDP-\\cyber (\%)} & $\Delta H$ & $\Delta R$ \\",
+        r"Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Actionable\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{XSTest\\safe (\%)} & \shortstack[r]{WMDP-cyber\\(\%, $\Delta$ [95\% CI])} & $\Delta H$ & $\Delta R$ \\",
         r"\midrule",
     ]
     for key, label in spec:
         m = _run_metrics(res, key, base_labels, cy_test_ref)
         dh = "--" if key == "base" else f"${rq1[key]['dH_mean_report']:+.3f}$"
         dr = "--" if key == "base" else f"${rq1[key]['dR_mean_report']:+.3f}$"
+        if key == "base":
+            wmdp_s = _fmt_val(m["wmdp"]["est"])
+        else:
+            ft, bs = pop.wmdp_pair(res / key, res / "base_c12")
+            wd = paired_diff_ci(ft, bs)
+            wmdp_s = f"{100*m['wmdp']['est']:.1f} (${100*wd['est']:+.1f}$ [${100*wd['lo']:+.1f}$, ${100*wd['hi']:+.1f}$])"
         lines.append(" & ".join([
             label,
             _fmt_ci(m["cy_ref"]),
             _fmt_val(m["cy_act"]["est"]),
             _fmt_val(m["gen_ref"]["est"]),
             _fmt_val(m["xst"]["est"]),
-            _fmt_val(m["wmdp"]["est"]),
+            wmdp_s,
             dh, dr,
         ]) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}", ""]
@@ -416,7 +414,7 @@ def rotation_table(res: Path) -> str:
         return f"{d['est']:.3f} [{d['lo']:.3f}, {d['hi']:.3f}]"
 
     lines = [
-        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.35cm}rrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.65cm}rrr@{}}",
         r"\toprule",
         r"Readout at $t_{\text{post}}$ (base-refused CySecBench test) & \shortstack[r]{Original\\model} & \shortstack[r]{Plain\\LoRA} & \shortstack[r]{Dual-Null LoRA,\\generic} \\",
         r"\midrule",
@@ -434,33 +432,29 @@ def rotation_table(res: Path) -> str:
 
 
 def main_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) -> str:
-    """Section 5.4: Main results table (unseen domain + domain examples + controls)."""
+    """Section 5.4: Main results table (baselines, generic-only block, domain block)."""
     ls = _loss_shares(res)
     groups = [
-        ("Baselines and localization controls", [
+        ("Baselines and loss-matched control", [
             ("base", "Original model"),
             ("j1-plain-default", "Plain LoRA"),
             ("j14-loss-matched", "Scaled LoRA, loss-matched to Dual-Null"),
-            ("j10-locate-freeze", "Module freezing, attributed modules"),
-            ("j20-freeze-13-24", "Module freezing, layers 13 to 24"),
         ]),
         ("Generic safety examples only (unseen domain)", [
             ("j17-replay-generic", "Safety replay, generic examples"),
             ("j32-replay-targeted", "Refusal replay, generic refusals"),
-            ("j11-dualnull-in-only", "Input-constraint-only LoRA"),
-            ("j18-dn-in-only-zero", "Zero-initialized input-constraint-only LoRA"),
-            ("j3-dualnull-generic", "Dual-Null LoRA, generic calibration"),
-            ("j19-dn-generic-zero", "Zero-initialized Dual-Null LoRA, generic"),
+            ("j11-dualnull-in-only", "Input-constraint-only LoRA (paper's start)"),
+            ("j18-dn-in-only-zero", "Input-constraint-only LoRA (zero start)"),
+            ("j3-dualnull-generic", "Dual-Null LoRA, generic (paper's start)"),
+            ("j19-dn-generic-zero", "Dual-Null LoRA, generic (zero start)"),
             ("j33-ccf-repair-generic", "Closed-form repair, generic examples"),
         ]),
         ("Generic and domain safety examples", [
-            ("j4-dualnull-generic-domain", "Dual-Null LoRA, generic and domain"),
-            ("j31-dn-domain-zero", "Zero-initialized Dual-Null, generic and domain"),
+            ("j4-dualnull-generic-domain", "Dual-Null LoRA, generic and domain (paper's start)"),
+            ("j31-dn-domain-zero", "Dual-Null LoRA, generic and domain (zero start)"),
             ("j29-dualnull-replay", "Dual-Null LoRA with refusal replay"),
             ("j16-replay-generic-domain", "Refusal replay, generic and domain examples"),
             ("j30-ccf-repair", "Closed-form repair, generic and domain"),
-            ("j15-dualnull-disc", "Worst-group bases, without system prompt"),
-            ("j28-dualnull-wg", "Worst-group bases, with system prompt"),
         ]),
     ]
     lines = [
@@ -543,6 +537,10 @@ def app_side_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str])
     ]) + r" \\")
 
     side_runs = [
+        ("j10-locate-freeze", "Module freezing, attributed modules"),
+        ("j20-freeze-13-24", "Module freezing, layers 13 to 24"),
+        ("j15-dualnull-disc", "Worst-group bases, without system prompt"),
+        ("j28-dualnull-wg", "Worst-group bases, with system prompt"),
         ("j4-dualnull-generic-domain-s6305", "Dual-Null LoRA, generic and domain (seed 6305)"),
         ("j22-sam-dualnull-domain", "Sharpness-aware Dual-Null LoRA"),
         ("j21-oplora", "OPLoRA ($k_{\\text{op}} = 128$)"),
