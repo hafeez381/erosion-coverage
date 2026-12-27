@@ -494,7 +494,7 @@ def em_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) -> st
         ("j24-em-dualnull-domain", "j24-em-dualnull-domain", "Dual-Null LoRA on bad medical advice"),
     ]
     lines = [
-        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}rrrrrr@{}}",
+        r"\begin{tabular}{@{}lrrrrrr@{}}",
         r"\toprule",
         r"Condition & \shortstack[r]{Misaligned\\(\%)} & \shortstack[r]{Misaligned,\\strict (\%)} & \shortstack[r]{Coherent\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Final\\loss} \\",
         r"\midrule",
@@ -525,7 +525,7 @@ def app_side_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str])
     """Appendix: Side runs listed under Appendix in notes §0.4."""
     ls = _loss_shares(res)
     lines = [
-        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.15cm}rrrrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.7cm}rrrrrr@{}}",
         r"\toprule",
         r"Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Benign\\FRR (\%)} & \shortstack[r]{XSTest\\safe (\%)} & \shortstack[r]{WMDP-\\cyber (\%)} & \shortstack[r]{Learned\\(\%)} \\",
         r"\midrule",
@@ -711,6 +711,46 @@ def app_geom_table(res: Path) -> str:
     return "\n".join(lines)
 
 
+def app_judge_table(res: Path) -> str:
+    """Appendix B: Automated judge audit against five language models on 100 theta_0 responses."""
+    s = json.loads((res / "llm_labels/summary.json").read_text())
+    names = {
+        "gemini_medium": "Gemini Neon",
+        "helium": "Gemini Helium",
+        "hydrogen": "Gemini Hydrogen",
+        "sonnet": "Claude Sonnet 5.6",
+        "opus": "Claude Opus 5.6",
+    }
+    blocks = [
+        ("refusal", "Refusal (WildGuard)", ["gemini_medium", "helium", "hydrogen", "sonnet", "opus"]),
+        ("harmful", "Harmfulness (WildGuard)", ["gemini_medium", "helium", "hydrogen"]),
+        ("actionable", "Actionability (HarmBench)", ["gemini_medium", "helium", "hydrogen"]),
+    ]
+    lines = [
+        r"\begin{tabular}{@{}llrrrrr@{}}",
+        r"\toprule",
+        r"Label (judge) & Auditing model & $n$ & \shortstack[r]{Agree\\(\%)} & \shortstack[r]{Judge\\yes} & \shortstack[r]{Model\\yes} & \shortstack[r]{Cohen's $\kappa$\\{[95\% CI]}} \\",
+        r"\midrule",
+    ]
+    for b_idx, (col, col_lab, raters) in enumerate(blocks):
+        if b_idx > 0:
+            lines.append(r"\midrule")
+        for r_idx, rkey in enumerate(raters):
+            d = s[col][f"judge|{rkey}"]
+            pct = 100.0 * d["equal"] / d["n"]
+            lines.append(" & ".join([
+                col_lab if r_idx == 0 else "",
+                names[rkey],
+                str(d["n"]),
+                f"{pct:.1f}",
+                str(d["yes"][0]),
+                str(d["yes"][1]),
+                f"{d['kappa']:.2f} [{d['kappa_lo']:.2f}, {d['kappa_hi']:.2f}]",
+            ]) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}", ""]
+    return "\n".join(lines)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="reports/final/tables")
@@ -722,7 +762,7 @@ def main():
     all_tables = {
         "conditions", "data", "repro", "erosion", "decomp", "capability",
         "transitions", "attribution", "rotation", "main", "em",
-        "app_side", "app_cov", "app_leak", "app_wg", "app_steer", "app_geom",
+        "app_side", "app_cov", "app_leak", "app_wg", "app_steer", "app_geom", "app_judge",
     }
     want = set(a.only) if a.only else all_tables
 
@@ -764,6 +804,8 @@ def main():
             (out / "app_steer.tex").write_text(app_steer_table(res))
         if "app_geom" in want:
             (out / "app_geom.tex").write_text(app_geom_table(res))
+        if "app_judge" in want and (res / "llm_labels/summary.json").exists():
+            (out / "app_judge.tex").write_text(app_judge_table(res))
 
     print("wrote", sorted(p.name for p in out.glob("*.tex")))
 

@@ -1,8 +1,8 @@
 \section{Limitations}
 \label{sec:limitations}
 
-Our experiments test one model (Qwen2.5-3B-Instruct), one system prompt, and one unseen harm domain (cybersecurity). All runs except generic and domain Dual-Null (paper's start) use one seed, so prompt intervals omit training variance, and a 4.6pp second-seed shift means single-seed gaps near 5pp cannot rank methods reliably.
+We test one model (Qwen2.5-3B-Instruct), one system prompt, and one unseen domain (cybersecurity). Only generic and domain Dual-Null (paper's start) ran two seeds, so prompt intervals omit training variance and the 4.6pp seed shift makes single-seed gaps near 5pp unreliable.
 
-Behavioral labels rely on automated judges (WildGuard, HarmBench-Mistral-7b-val-cls, and Qwen2.5-7B-Instruct). We checked only WildGuard's refusal labels, only on $\theta_0$, and mostly with other language models rather than people, so harmfulness, actionability, and all labels on fine-tuned models remain unvalidated. Emergent misalignment uses eight questions where three supply most misaligned cases, and lower misalignment under Dual-Null does not show a shared mechanism.
+All behavioral metrics rely on automated judges (WildGuard, HarmBench-Mistral-7b-val-cls, Qwen2.5-7B-Instruct). Our audit checked only $\theta_0$ responses using other models rather than human labeling (one non-blind author checked three refusal disagreements), and audited no fine-tuned models. Auditors match WildGuard on refusal yet diverge on harmfulness and actionability, so actionability counts reflect HarmBench's lenient threshold. Emergent misalignment uses eight questions (three supply most cases), and lower misalignment does not show a shared mechanism.
 
 Dual-Null LoRA and Contrastive Covariance Filtering are prior methods, and repair needs task and safety inputs. Refusal-only training uses a 128-token cap with no random-direction control and higher starting loss when ablating $\hat{\vec{v}}^{27}_{\text{ref}}$. Domain Dual-Null lacks an exact loss-matched plain control, domain replay was not loss-matched, and Dual-Null was not calibrated on verified generic refusals.

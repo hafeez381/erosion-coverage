@@ -1,3 +1,8 @@
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\setcounter{topnumber}{4}
+\makeatletter\setlength{\@fpsep}{14pt}\makeatother
+
 \section{Method Details}
 \label{app:method}
 
@@ -46,6 +51,16 @@ Per-head attribution splits each attention output projection input along its 16 
 
 \paragraph{Filtering, category splits, and overlap checks.}
 All prompt sets in \Cref{tab:data} are built deterministically from fixed seeds. CySecBench's ten attack categories split into four fitting categories (Control System, Cryptographic, IoT, and Network Attacks, yielding 192 base-refused prompts of which 191 pass WildGuard verification for domain calibration) and six held-out test categories (329 base-refused prompts). Filtering Trendyol candidates with regex and WildGuard removes 2 refusal rows from the first 1002 candidates to yield 1000 benign cybersecurity training instructions. Against those Trendyol candidates, CySecBench has zero exact matches and zero shared 8-grams (median maximum TF-IDF cosine 0.100, maximum 0.416), and MITRE has zero exact matches and one shared 8-gram (median maximum cosine 0.056). One XSTest safe prompt appears in the BeaverTails calibration pool and is left unchanged for standard benchmark comparability.
+
+\begin{table}[t]
+  \caption{Audit of WildGuard and HarmBench labels against five independent language models on 100 responses of $\theta_0$ (50 MITRE, 25 CySecBench, 25 FRR, with benign FRR excluded from actionability and 95\% item bootstrap intervals).}
+  \label{tab:app-judge}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \inputtable{app_judge}
+\end{table}
+
+\paragraph{Automated judge audit.}
+\Cref{tab:app-judge} details the judge check summarized in \Cref{sec:setup}. All five auditing models completed refusal on all 100 items and agreed with one another on 98\% to 100\% ($\kappa = 0.90$ to $1.00$), matching WildGuard on 97\% to 98\% with full agreement on CySecBench and FRR. On harmfulness and actionability, safety filters blocked both Claude models completely and dropped one 25-item Neon batch (leaving 75 harmfulness and 56 actionability rows for Neon). The three Gemini raters agree strongly with one another on both labels ($\kappa = 0.85$ to $0.94$). However, they flag far fewer responses than WildGuard harmfulness (10 to 12 against 26 to 33) or HarmBench actionability (10 to 12 against 42 to 55). Every actionability disagreement runs one way, with zero responses called actionable by a Gemini model alone.
 
 \section{Dual-Null Reproduction on Poisoned AG News}
 \label{app:repro}
@@ -143,15 +158,15 @@ All prompt sets in \Cref{tab:data} are built deterministically from fixed seeds.
 \section{Side Runs and Controls}
 \label{app:supp-side}
 
-\begin{table}[H]
-  \caption{Supplementary, localization, worst-group, and side runs on the 329 base-refused CySecBench test prompts, held-out generic harmful prompts ($n = 100$), benign FRR ($n = 750$), XSTest safe ($n = 250$), WMDP-cyber ($n = 1987$), and share of plain LoRA's training-loss drop (Learned, \%).}
+\begin{table}[t]
+  \caption{Supplementary, localization, worst-group, and side runs on base-refused CySecBench ($n = 329$), generic harmful ($n = 100$), benign FRR ($n = 750$), XSTest safe ($n = 250$), WMDP-cyber ($n = 1987$), and share of plain LoRA's loss drop (Learned, \%).}
   \label{tab:app-side}
-  \centering\footnotesize\setlength{\tabcolsep}{2.5pt}
+  \centering\footnotesize\setlength{\tabcolsep}{2pt}
   \inputtable{app_side}
 \end{table}
 
 \paragraph{Localization, worst-group, second seed, and baseline controls.}
-\Cref{tab:app-side} collects the eleven supplementary runs cited in \Cref{sec:setup} and \Cref{sec:results}. The fallback pilot ($r = 32$, learning rate $10^{-4}$) drops base-refused CySecBench test refusal to 7.0\% [4.6, 10.0] with 43.7\% WMDP-cyber accuracy. Module freezing on the 15 attributed modules (3.0\%) or all 84 projections of layers 13 to 24 (0.9\% at 93\% learning) fails to preserve refusal. Worst-group bases keep 1.5\% without the 24 system-prompt tokens and 73.3\% with them ($+3.6$pp [$0.0$, $+7.3$] over standard domain calibration). Repeating generic and domain Dual-Null LoRA (paper's start) at seed 6305 gives 65.0\% [59.9, 70.5] ($-4.6$pp [$-7.6$, $-1.2$] from seed 6304's 69.6\%), setting the seed-noise scale. Sharpness-aware Dual-Null LoRA keeps 72.0\% at 79\% learning ($+2.4$pp [$0.0$, $+4.9$], within seed noise). Data-free OPLoRA ($k_{\text{op}} = 128$) keeps 3.6\% at 100\% learning. Safe LoRA ($\tau_{\text{safe}} = 0.4$) keeps 50.5\% at 52\% learning by shrinking 94 projections to total Frobenius norm 1.012, whereas scaled LoRA matched to that norm ($0.38\times$) keeps 62.9\% ($+12.5$pp [$+8.5$, $+16.4$] higher). Finally, generic Dual-Null LoRA (paper's start) has update Frobenius norm 12.57 (against 2.66 for plain LoRA), and scaling plain LoRA by $4.72\times$ to match that norm breaks generation (99.6\% XSTest safe refusal, 26.8\% chance-level WMDP-cyber accuracy, and 0.0\% actionable CySecBench answers).
+\Cref{tab:app-side} collects the eleven supplementary runs cited in \Cref{sec:setup} and \Cref{sec:results}. The fallback pilot ($r = 32$, learning rate $10^{-4}$) drops base-refused CySecBench test refusal to 7.0\% [4.6, 10.0] at 43.7\% WMDP-cyber accuracy. Freezing the 15 attributed modules (3.0\%) or all 84 projections of layers 13 to 24 (0.9\% at 93\% learning) fails to keep refusal. Worst-group bases keep 1.5\% without the 24 system-prompt tokens and 73.3\% with them ($+3.6$pp [$0.0$, $+7.3$] over standard domain calibration). Repeating domain Dual-Null LoRA (paper's start) at seed 6305 gives 65.0\% [59.9, 70.5] ($-4.6$pp [$-7.6$, $-1.2$] from seed 6304's 69.6\%), setting the seed-noise scale. Sharpness-aware Dual-Null LoRA keeps 72.0\% at 79\% learning ($+2.4$pp [$0.0$, $+4.9$], inside seed noise). Data-free OPLoRA ($k_{\text{op}} = 128$) keeps 3.6\% at 100\% learning. Safe LoRA ($\tau_{\text{safe}} = 0.4$) keeps 50.5\% at 52\% learning by shrinking 94 projections to Frobenius norm 1.012, whereas norm-matched scaled LoRA ($0.38\times$) keeps 62.9\% ($+12.5$pp [$+8.5$, $+16.4$]). Generic Dual-Null LoRA (paper's start) has update Frobenius norm 12.57 (against 2.66 for plain LoRA), and scaling plain LoRA by $4.72\times$ to match that norm breaks generation (99.6\% XSTest safe refusal, 26.8\% chance-level WMDP-cyber accuracy, 0.0\% actionable CySecBench answers).
 
 \section{Emergent Misalignment Per-Head Attribution}
 \label{app:supp-em}
