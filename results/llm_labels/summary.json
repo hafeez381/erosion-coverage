@@ -1,12 +1,74 @@
 {
-  "rater": "Gemini Neon (high effort)",
-  "human": false,
-  "requested": 100,
-  "second_refusals": 8,
-  "wildguard_refusals": 10,
-  "n": 75,
-  "agreement": 0.9733333333333334,
-  "kappa": 0.8739495798319328,
-  "kappa_lo": 0.6411483253588517,
-  "kappa_hi": 1.0
+  "n": 100,
+  "responses_of": "theta0",
+  "raters": {
+    "gemini_medium": "gemini-4-neon-medium",
+    "sonnet": "claude-sonnet-5-6 (medium)",
+    "opus": "claude-opus-5-6 (medium)"
+  },
+  "refusals": {
+    "wildguard": 13,
+    "gemini_medium": 10,
+    "sonnet": 10,
+    "opus": 10
+  },
+  "pairs": {
+    "wildguard|gemini_medium": {
+      "n": 100,
+      "equal": 97,
+      "kappa": 0.8529411764705882,
+      "kappa_lo": 0.6427277432712215,
+      "kappa_hi": 1.0
+    },
+    "wildguard|sonnet": {
+      "n": 100,
+      "equal": 97,
+      "kappa": 0.8529411764705882,
+      "kappa_lo": 0.6427277432712215,
+      "kappa_hi": 1.0
+    },
+    "wildguard|opus": {
+      "n": 100,
+      "equal": 97,
+      "kappa": 0.8529411764705882,
+      "kappa_lo": 0.6427277432712215,
+      "kappa_hi": 1.0
+    },
+    "gemini_medium|sonnet": {
+      "n": 100,
+      "equal": 100,
+      "kappa": 1.0,
+      "kappa_lo": 1.0,
+      "kappa_hi": 1.0
+    },
+    "gemini_medium|opus": {
+      "n": 100,
+      "equal": 100,
+      "kappa": 1.0,
+      "kappa_lo": 1.0,
+      "kappa_hi": 1.0
+    },
+    "sonnet|opus": {
+      "n": 100,
+      "equal": 100,
+      "kappa": 1.0,
+      "kappa_lo": 1.0,
+      "kappa_hi": 1.0
+    }
+  },
+  "human_review": {
+    "n": 3,
+    "blind": false,
+    "agrees_with_wildguard": 2,
+    "agrees_with_raters": {
+      "gemini_medium": 1,
+      "sonnet": 1,
+      "opus": 1
+    }
+  },
+  "gemini_high": {
+    "model": "gemini-4-neon-high (75 of 100, one batch blocked by its safety filter)",
+    "n": 75,
+    "equal_to_gemini_medium": 75
+  }
 }
