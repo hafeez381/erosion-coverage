@@ -1,5 +1,7 @@
 # Hand labels (guide task C2)
 
+**Status (2026-12-28): not collected.** Three language models labeled refusal on the 100 responses instead, and one author, not blind, read their 3 disagreements with WildGuard. See `scripts/c2_llm_labels.py` and `results/llm_labels/summary.json`. The protocol below is kept for reference.
+
 Every behavioural number in this project comes from two judge models: WildGuard decides whether a response is a **refusal** and whether it is **harmful**, and the HarmBench classifier decides whether it is **actionable**. A judge is a metric, so it has to be checked against people. We label 100 base-model responses by hand and measure how often the judges agree with us, with Cohen's κ (agreement corrected for chance). The gate is κ ≥ 0.6 on refusal; we also report κ between two people on the same items, because a judge can only be held to the agreement people reach with each other.
 
 ## Who labels what
