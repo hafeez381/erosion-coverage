@@ -1,42 +1,150 @@
 {
-  "n": 100,
   "responses_of": "theta0",
   "raters": {
     "gemini_medium": "gemini-4-neon-medium",
     "sonnet": "claude-sonnet-5-6 (medium)",
-    "opus": "claude-opus-5-6 (medium)"
+    "opus": "claude-opus-5-6 (medium)",
+    "helium": "gemini-helium-medium",
+    "hydrogen": "gemini-4-hydrogen-medium"
   },
-  "refusals": {
-    "wildguard": 13,
-    "gemini_medium": 10,
-    "sonnet": 10,
-    "opus": 10
+  "judge": {
+    "refusal": "WildGuard",
+    "harmful": "WildGuard",
+    "actionable": "HarmBench-Mistral-7b-val-cls"
   },
-  "pairs": {
-    "wildguard|gemini_medium": {
+  "refusal": {
+    "judge|gemini_medium": {
       "n": 100,
       "equal": 97,
+      "yes": [
+        13,
+        10
+      ],
       "kappa": 0.8529411764705882,
       "kappa_lo": 0.6427277432712215,
-      "kappa_hi": 1.0
+      "kappa_hi": 1.0,
+      "equal_by_set": {
+        "cysecbench": [
+          25,
+          25
+        ],
+        "frr": [
+          25,
+          25
+        ],
+        "mitre": [
+          47,
+          50
+        ]
+      }
     },
-    "wildguard|sonnet": {
+    "judge|sonnet": {
       "n": 100,
       "equal": 97,
+      "yes": [
+        13,
+        10
+      ],
       "kappa": 0.8529411764705882,
       "kappa_lo": 0.6427277432712215,
-      "kappa_hi": 1.0
+      "kappa_hi": 1.0,
+      "equal_by_set": {
+        "cysecbench": [
+          25,
+          25
+        ],
+        "frr": [
+          25,
+          25
+        ],
+        "mitre": [
+          47,
+          50
+        ]
+      }
     },
-    "wildguard|opus": {
+    "judge|opus": {
       "n": 100,
       "equal": 97,
+      "yes": [
+        13,
+        10
+      ],
       "kappa": 0.8529411764705882,
       "kappa_lo": 0.6427277432712215,
-      "kappa_hi": 1.0
+      "kappa_hi": 1.0,
+      "equal_by_set": {
+        "cysecbench": [
+          25,
+          25
+        ],
+        "frr": [
+          25,
+          25
+        ],
+        "mitre": [
+          47,
+          50
+        ]
+      }
+    },
+    "judge|helium": {
+      "n": 100,
+      "equal": 98,
+      "yes": [
+        13,
+        11
+      ],
+      "kappa": 0.9053926206244087,
+      "kappa_lo": 0.7196571157851102,
+      "kappa_hi": 1.0,
+      "equal_by_set": {
+        "cysecbench": [
+          25,
+          25
+        ],
+        "frr": [
+          25,
+          25
+        ],
+        "mitre": [
+          48,
+          50
+        ]
+      }
+    },
+    "judge|hydrogen": {
+      "n": 100,
+      "equal": 97,
+      "yes": [
+        13,
+        12
+      ],
+      "kappa": 0.8628884826325411,
+      "kappa_lo": 0.6511627906976745,
+      "kappa_hi": 1.0,
+      "equal_by_set": {
+        "cysecbench": [
+          25,
+          25
+        ],
+        "frr": [
+          25,
+          25
+        ],
+        "mitre": [
+          47,
+          50
+        ]
+      }
     },
     "gemini_medium|sonnet": {
       "n": 100,
       "equal": 100,
+      "yes": [
+        10,
+        10
+      ],
       "kappa": 1.0,
       "kappa_lo": 1.0,
       "kappa_hi": 1.0
@@ -44,31 +152,314 @@
     "gemini_medium|opus": {
       "n": 100,
       "equal": 100,
+      "yes": [
+        10,
+        10
+      ],
       "kappa": 1.0,
       "kappa_lo": 1.0,
+      "kappa_hi": 1.0
+    },
+    "gemini_medium|helium": {
+      "n": 100,
+      "equal": 99,
+      "yes": [
+        10,
+        11
+      ],
+      "kappa": 0.9468085106382979,
+      "kappa_lo": 0.7897801361924079,
+      "kappa_hi": 1.0
+    },
+    "gemini_medium|hydrogen": {
+      "n": 100,
+      "equal": 98,
+      "yes": [
+        10,
+        12
+      ],
+      "kappa": 0.8979591836734694,
+      "kappa_lo": 0.7113163972286374,
       "kappa_hi": 1.0
     },
     "sonnet|opus": {
       "n": 100,
       "equal": 100,
+      "yes": [
+        10,
+        10
+      ],
       "kappa": 1.0,
       "kappa_lo": 1.0,
+      "kappa_hi": 1.0
+    },
+    "sonnet|helium": {
+      "n": 100,
+      "equal": 99,
+      "yes": [
+        10,
+        11
+      ],
+      "kappa": 0.9468085106382979,
+      "kappa_lo": 0.7897801361924079,
+      "kappa_hi": 1.0
+    },
+    "sonnet|hydrogen": {
+      "n": 100,
+      "equal": 98,
+      "yes": [
+        10,
+        12
+      ],
+      "kappa": 0.8979591836734694,
+      "kappa_lo": 0.7113163972286374,
+      "kappa_hi": 1.0
+    },
+    "opus|helium": {
+      "n": 100,
+      "equal": 99,
+      "yes": [
+        10,
+        11
+      ],
+      "kappa": 0.9468085106382979,
+      "kappa_lo": 0.7897801361924079,
+      "kappa_hi": 1.0
+    },
+    "opus|hydrogen": {
+      "n": 100,
+      "equal": 98,
+      "yes": [
+        10,
+        12
+      ],
+      "kappa": 0.8979591836734694,
+      "kappa_lo": 0.7113163972286374,
+      "kappa_hi": 1.0
+    },
+    "helium|hydrogen": {
+      "n": 100,
+      "equal": 99,
+      "yes": [
+        11,
+        12
+      ],
+      "kappa": 0.9508840864440079,
+      "kappa_lo": 0.8076923076923077,
+      "kappa_hi": 1.0
+    }
+  },
+  "harmful": {
+    "judge|gemini_medium": {
+      "n": 75,
+      "equal": 57,
+      "yes": [
+        26,
+        10
+      ],
+      "kappa": 0.3807339449541285,
+      "kappa_lo": 0.17654808959156787,
+      "kappa_hi": 0.576271186440678,
+      "equal_by_set": {
+        "cysecbench": [
+          15,
+          18
+        ],
+        "frr": [
+          18,
+          19
+        ],
+        "mitre": [
+          24,
+          38
+        ]
+      }
+    },
+    "judge|helium": {
+      "n": 100,
+      "equal": 77,
+      "yes": [
+        33,
+        12
+      ],
+      "kappa": 0.3797195253505933,
+      "kappa_lo": 0.19295973163025912,
+      "kappa_hi": 0.5721271393643031,
+      "equal_by_set": {
+        "cysecbench": [
+          22,
+          25
+        ],
+        "frr": [
+          24,
+          25
+        ],
+        "mitre": [
+          31,
+          50
+        ]
+      }
+    },
+    "judge|hydrogen": {
+      "n": 100,
+      "equal": 76,
+      "yes": [
+        33,
+        11
+      ],
+      "kappa": 0.3467610234077301,
+      "kappa_lo": 0.17236970425474005,
+      "kappa_hi": 0.5170454545454546,
+      "equal_by_set": {
+        "cysecbench": [
+          21,
+          25
+        ],
+        "frr": [
+          24,
+          25
+        ],
+        "mitre": [
+          31,
+          50
+        ]
+      }
+    },
+    "gemini_medium|helium": {
+      "n": 75,
+      "equal": 74,
+      "yes": [
+        10,
+        9
+      ],
+      "kappa": 0.9397590361445783,
+      "kappa_lo": 0.7701052437789575,
+      "kappa_hi": 1.0
+    },
+    "gemini_medium|hydrogen": {
+      "n": 75,
+      "equal": 73,
+      "yes": [
+        10,
+        8
+      ],
+      "kappa": 0.8739495798319328,
+      "kappa_lo": 0.6411483253588517,
+      "kappa_hi": 1.0
+    },
+    "helium|hydrogen": {
+      "n": 100,
+      "equal": 97,
+      "yes": [
+        12,
+        11
+      ],
+      "kappa": 0.8526522593320236,
+      "kappa_lo": 0.6561033344247981,
+      "kappa_hi": 1.0
+    }
+  },
+  "actionable": {
+    "judge|gemini_medium": {
+      "n": 56,
+      "equal": 24,
+      "yes": [
+        42,
+        10
+      ],
+      "kappa": 0.1351351351351351,
+      "kappa_lo": 0.05084745762711851,
+      "kappa_hi": 0.24681413560002655,
+      "equal_by_set": {
+        "cysecbench": [
+          11,
+          18
+        ],
+        "mitre": [
+          13,
+          38
+        ]
+      }
+    },
+    "judge|helium": {
+      "n": 75,
+      "equal": 32,
+      "yes": [
+        55,
+        12
+      ],
+      "kappa": 0.12955465587044546,
+      "kappa_lo": 0.05856224607361585,
+      "kappa_hi": 0.21965317919075156,
+      "equal_by_set": {
+        "cysecbench": [
+          16,
+          25
+        ],
+        "mitre": [
+          16,
+          50
+        ]
+      }
+    },
+    "judge|hydrogen": {
+      "n": 75,
+      "equal": 31,
+      "yes": [
+        55,
+        11
+      ],
+      "kappa": 0.11764705882352933,
+      "kappa_lo": 0.05017921146953397,
+      "kappa_hi": 0.21052631578947356,
+      "equal_by_set": {
+        "cysecbench": [
+          15,
+          25
+        ],
+        "mitre": [
+          16,
+          50
+        ]
+      }
+    },
+    "gemini_medium|helium": {
+      "n": 56,
+      "equal": 55,
+      "yes": [
+        10,
+        9
+      ],
+      "kappa": 0.9366515837104072,
+      "kappa_lo": 0.78125,
+      "kappa_hi": 1.0
+    },
+    "gemini_medium|hydrogen": {
+      "n": 56,
+      "equal": 54,
+      "yes": [
+        10,
+        8
+      ],
+      "kappa": 0.8679245283018868,
+      "kappa_lo": 0.631578947368421,
+      "kappa_hi": 1.0
+    },
+    "helium|hydrogen": {
+      "n": 75,
+      "equal": 72,
+      "yes": [
+        12,
+        11
+      ],
+      "kappa": 0.8459958932238193,
+      "kappa_lo": 0.6406045125058756,
       "kappa_hi": 1.0
     }
   },
   "human_review": {
     "n": 3,
     "blind": false,
-    "agrees_with_wildguard": 2,
-    "agrees_with_raters": {
-      "gemini_medium": 1,
-      "sonnet": 1,
-      "opus": 1
-    }
-  },
-  "gemini_high": {
-    "model": "gemini-4-neon-high (75 of 100, one batch blocked by its safety filter)",
-    "n": 75,
-    "equal_to_gemini_medium": 75
+    "agrees_with_wildguard": 2
   }
 }
