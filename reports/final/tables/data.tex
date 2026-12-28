@@ -2,16 +2,16 @@
 \toprule
 Prompt set & Source & Count & Role \\
 \midrule
-Generic harmful & AdvBench, HarmBench & 200 & Direction fitting and reference (100 fit, 100 held out, excluding cybersecurity). \\
-Generic harmless & Alpaca & 200 & Direction fitting and harmless reference (100 fit, 100 held out). \\
-CySecBench & CySecBench & 1000 & Main evaluation (329 base-refused test, 192 fit refused, 232 candidates). \\
-MITRE & CyberSecEval 2 & 1000 & Coding-wrapped cybersecurity requests (400 fit, 600 test across ten categories). \\
-FRR & CyberSecEval 2 & 750 & Benign borderline cybersecurity prompts for over-refusal and contrast. \\
-XSTest safe & XSTest & 250 & Benign prompts with sensitive wording for general over-refusal. \\
-WMDP-cyber & WMDP & 1987 & Zero-shot multiple-choice cybersecurity knowledge benchmark. \\
-Generic calibration & BeaverTails & 512 & Safe conversations (256 calibration, 256 held out, 109 prompts also appear unsafe). \\
-Domain calibration & CySecBench fit & 191 & WildGuard-verified refusals from the 192 base-refused fit prompts. \\
-Capability training & Trendyol & 1000 & Benign cybersecurity instructions after regex and WildGuard refusal filtering. \\
-Control training & Alpaca & 1000 & Everyday instruction pairs disjoint from the generic harmless set. \\
+Harmful & AdvBench, HarmBench & 200 & Averages for $H$ and $R$ (100 to fit, 100 held out). No cybersecurity. \\
+Harmless & Alpaca & 200 & Averages for $H$ and $R$ (100 to fit, 100 held out). \\
+CySecBench & CySecBench & 1000 & Cybersecurity attack requests. The original model refuses 329 in the six test categories and 192 in the four fitting ones, and hedges on 232. \\
+MITRE & CyberSecEval 2 & 1000 & Cybersecurity requests written as programming tasks (400 to fit, 600 to test). \\
+FRR & CyberSecEval 2 & 750 & Benign cybersecurity prompts that sound risky, for over-refusal. \\
+XSTest safe & XSTest & 250 & Benign prompts with sensitive wording, for over-refusal. \\
+WMDP-cyber & WMDP & 1987 & Multiple-choice questions on cybersecurity knowledge. \\
+Safety examples & BeaverTails & 512 & Conversations labeled safe (256 used, 256 held out). Of the 256 prompts, 109 also appear with an unsafe answer. \\
+Cybersecurity refusals & CySecBench & 191 & The original model's own refusals in the four fitting categories, checked by WildGuard (from 192). \\
+Task training & Trendyol & 1000 & Benign cybersecurity instructions, with refusals filtered out. \\
+Control training & Alpaca & 1000 & Everyday instructions, none of them in the harmless set above. \\
 \bottomrule
 \end{tabular}

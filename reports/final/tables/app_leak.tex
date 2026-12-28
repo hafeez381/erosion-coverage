@@ -1,12 +1,12 @@
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Condition & Step & \shortstack[r]{$\varepsilon_{\text{DN1}}$,\\calibration} & \shortstack[r]{$\varepsilon_{\text{DN2}}$,\\calibration} & \shortstack[r]{$\varepsilon_{\text{DN1}}$,\\CySecBench} & \shortstack[r]{$\varepsilon_{\text{DN1}}$,\\generic} \\
+Condition & Step & \shortstack[r]{$\varepsilon_{\text{in}}$, safety\\examples} & \shortstack[r]{$\varepsilon_{\text{out}}$, safety\\examples} & \shortstack[r]{$\varepsilon_{\text{in}}$, cyber\\requests} & \shortstack[r]{$\varepsilon_{\text{in}}$,\\harmful} \\
 \midrule
 Plain LoRA & 125 & 0.0361 & 0.0497 & 0.0437 & 0.0398 \\
  & 1250 & 0.0718 & 0.0337 & 0.0992 & 0.0855 \\
-Dual-Null LoRA, generic calibration & 125 & 0.0059 & 0.0055 & 0.0073 & 0.0072 \\
+Dual-Null LoRA, BeaverTails & 125 & 0.0059 & 0.0055 & 0.0073 & 0.0072 \\
  & 1250 & 0.0064 & 0.0127 & 0.0084 & 0.0077 \\
-Dual-Null LoRA, generic and domain & 125 & 0.0063 & 0.0057 & 0.0058 & 0.0069 \\
+Dual-Null LoRA, 447 examples & 125 & 0.0063 & 0.0057 & 0.0058 & 0.0069 \\
  & 1250 & 0.0073 & 0.0145 & 0.0068 & 0.0076 \\
 \bottomrule
 \end{tabular}

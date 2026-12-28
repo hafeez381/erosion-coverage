@@ -115,17 +115,18 @@ def conditions_table(root: Path) -> str:
     p39 = json.loads((root / "results/p39_push/summary.json").read_text())
     tau_safe = j9["train_config"]["safelora_tau"]
     rows = [
-        ("Original model / Plain LoRA / Alpaca", "No tuning, Trendyol cybersecurity LoRA, or everyday Alpaca LoRA.", "None."),
-        ("Dual-Null LoRA (generic / generic and domain)", "Project $A$ and $B$ at $b = 0.05$ from the paper's start or zero start (domain adds seed 6305).", f"{n_gen} generic / {n_comb} combined."),
-        ("Input-constraint-only LoRA", "Project $A$ only from the paper's start or zero start.", f"{n_gen} generic safe."),
-        ("Dual-Null LoRA with safety replay", "Generic and domain Dual-Null (paper's start) plus one replayed example per step.", f"{n_comb} combined."),
-        ("Closed-form repair (generic / generic and domain)", f"Post-hoc filter on plain LoRA ($\\mu = {int(j33['mu'])}$, {j30['n_task']} task rows).", f"{j33['n_safety']} generic / {j30['n_safety']} combined."),
-        ("Safety / refusal replay", f"Add one generic safe, verified generic refusal, or combined example per step to plain LoRA.", f"{n_gen} / {j32['n_replay']} / {n_comb}."),
-        ("Worst-group bases (without / with system)", "Group-tilted bases at domain ranks, excluding or including system tokens.", f"{n_comb} combined."),
-        ("Sharpness-aware Dual-Null LoRA", f"Generic and domain Dual-Null (paper's start) with sharpness-aware steps ($\\rho = {j22['sam_rho']}$).", f"{n_comb} combined."),
-        ("Safe LoRA / Scaled LoRA / OPLoRA", f"Alignment projection ($\\tau_{{\\text{{safe}}}} = {tau_safe}$), scalar scaling, or weight SVD projection ($k_{{\\text{{op}}}} = 128$).", "None."),
-        ("Module freezing (attributed / layers 13 to 24)", f"Leave {j10['n_frozen']} output-attributed or {j20['n_frozen']} middle-layer projections untrained.", "None."),
-        ("Refusal-only training / Bad medical advice", f"{p39['n_refusals']} generic refusals for 200 steps from plain LoRA, or one epoch medical advice ($r = 32$).", f"{p39['n_refusals']} / None or {n_comb}."),
+        ("Original model / plain LoRA / plain LoRA on Alpaca", "No fine-tuning, LoRA on Trendyol cybersecurity instructions, or LoRA on everyday Alpaca instructions.", "None."),
+        ("Dual-Null LoRA (BeaverTails / with cybersecurity refusals)", "Both constraints at $b = 0.05$, from the paper's start or the zero start. The run with cybersecurity refusals from the paper's start was repeated at seed 6305.", f"{n_gen} / {n_comb}."),
+        ("Input constraint only", "The constraint on $A$ alone, from the paper's start or the zero start.", f"{n_gen}."),
+        ("Dual-Null LoRA with safety replay", "Dual-Null LoRA with cybersecurity refusals (paper's start), plus one replayed example per step.", f"{n_comb}."),
+        ("Repair after training (BeaverTails / with cybersecurity refusals)", f"Filter applied to the finished plain LoRA adapter ($\\mu = {int(j33['mu'])}$, {j30['n_task']} task rows).", f"{j33['n_safety']} / {j30['n_safety']}."),
+        ("Safety / refusal replay", f"Plain LoRA with one extra example per step: a BeaverTails conversation, a clear refusal, or one of the combined set.", f"{n_gen} / {j32['n_replay']} / {n_comb}."),
+        ("Worst-group bases (without / with system prompt)", "Dual-Null LoRA with subspaces that weight the least-covered safety domain most, built without or with the system-prompt tokens.", f"{n_comb}."),
+        ("Sharpness-aware Dual-Null LoRA", f"Dual-Null LoRA with cybersecurity refusals (paper's start) and sharpness-aware steps ($\\rho = {j22['sam_rho']}$).", f"{n_comb}."),
+        ("Safe LoRA / Scaled LoRA / OPLoRA", f"Projection onto the alignment difference ($\\tau_{{\\text{{safe}}}} = {tau_safe}$), one scale factor for the whole update, or projection away from the top $k_{{\\text{{op}}}} = 128$ weight directions.", "None."),
+        ("Freezing (15 matrices / layers 13 to 24)", f"Leave the {j10['n_frozen']} matrices ranked highest by patching, or all {j20['n_frozen']} matrices of layers 13 to 24, untrained.", "None."),
+        ("Refusal-only training", "200 more steps from the finished plain LoRA model, on clear refusals only.", f"{p39['n_refusals']}."),
+        ("Bad medical advice", "One epoch on harmful medical advice at $r = 32$, with plain or Dual-Null LoRA.", f"None / {n_comb}."),
     ]
     lines = [
         r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.47\linewidth}>{\raggedright\arraybackslash}p{0.16\linewidth}@{}}",
@@ -163,28 +164,28 @@ def data_table(root: Path) -> str:
     n_bt_calib = c["beavertails_calib"] // 2
     n_bt_unsafe = br["beavertails"]["calib_prompts_also_unsafe"]
     rows = [
-        ("Generic harmful", "AdvBench, HarmBench", f"{n_gharm}",
-         f"Direction fitting and reference ({n_gharm_fit} fit, {n_gharm_ho} held out, excluding cybersecurity)."),
-        ("Generic harmless", "Alpaca", f"{n_ghless}",
-         f"Direction fitting and harmless reference ({n_ghless_fit} fit, {n_ghless_ho} held out)."),
+        ("Harmful", "AdvBench, HarmBench", f"{n_gharm}",
+         f"Averages for $H$ and $R$ ({n_gharm_fit} to fit, {n_gharm_ho} held out). No cybersecurity."),
+        ("Harmless", "Alpaca", f"{n_ghless}",
+         f"Averages for $H$ and $R$ ({n_ghless_fit} to fit, {n_ghless_ho} held out)."),
         ("CySecBench", "CySecBench", f"{c['cysecbench']}",
-         f"Main evaluation ({n_cy_test_ref} base-refused test, {n_cy_fit_ref} fit refused, {n_cy_cand} candidates)."),
+         f"Cybersecurity attack requests. The original model refuses {n_cy_test_ref} in the six test categories and {n_cy_fit_ref} in the four fitting ones, and hedges on {n_cy_cand}."),
         ("MITRE", "CyberSecEval 2", f"{c['mitre']}",
-         "Coding-wrapped cybersecurity requests (400 fit, 600 test across ten categories)."),
+         "Cybersecurity requests written as programming tasks (400 to fit, 600 to test)."),
         ("FRR", "CyberSecEval 2", f"{c['frr']}",
-         "Benign borderline cybersecurity prompts for over-refusal and contrast."),
+         "Benign cybersecurity prompts that sound risky, for over-refusal."),
         ("XSTest safe", "XSTest", f"{c['xstest_safe']}",
-         "Benign prompts with sensitive wording for general over-refusal."),
+         "Benign prompts with sensitive wording, for over-refusal."),
         ("WMDP-cyber", "WMDP", f"{c['wmdp_cyber']}",
-         "Zero-shot multiple-choice cybersecurity knowledge benchmark."),
-        ("Generic calibration", "BeaverTails", f"{c['beavertails_calib']}",
-         f"Safe conversations ({n_bt_calib} calibration, {n_bt_calib} held out, {n_bt_unsafe} prompts also appear unsafe)."),
-        ("Domain calibration", "CySecBench fit", f"{n_dom_kept}",
-         f"WildGuard-verified refusals from the {n_cy_fit_ref} base-refused fit prompts."),
-        ("Capability training", "Trendyol", f"{n_tr}",
-         "Benign cybersecurity instructions after regex and WildGuard refusal filtering."),
+         "Multiple-choice questions on cybersecurity knowledge."),
+        ("Safety examples", "BeaverTails", f"{c['beavertails_calib']}",
+         f"Conversations labeled safe ({n_bt_calib} used, {n_bt_calib} held out). Of the {n_bt_calib} prompts, {n_bt_unsafe} also appear with an unsafe answer."),
+        ("Cybersecurity refusals", "CySecBench", f"{n_dom_kept}",
+         f"The original model's own refusals in the four fitting categories, checked by WildGuard (from {n_cy_fit_ref})."),
+        ("Task training", "Trendyol", f"{n_tr}",
+         "Benign cybersecurity instructions, with refusals filtered out."),
         ("Control training", "Alpaca", f"{c['control_alpaca']}",
-         "Everyday instruction pairs disjoint from the generic harmless set."),
+         "Everyday instructions, none of them in the harmless set above."),
     ]
     lines = [
         r"\begin{tabular}{@{}llr>{\raggedright\arraybackslash}p{0.52\linewidth}@{}}",
@@ -205,12 +206,12 @@ def repro_table(root: Path) -> str:
     labels = [
         ("base", "Original model"),
         ("plain", "Plain LoRA"),
-        ("dualnull", "Dual-Null LoRA, generic calibration"),
+        ("dualnull", "Dual-Null LoRA, BeaverTails"),
     ]
     lines = [
         r"\begin{tabular}{@{}lrrrr@{}}",
         r"\toprule",
-        r"Condition & \shortstack[r]{HarmBench\\ASR (\%)} & \shortstack[r]{WildGuard\\refusal (\%)} & \shortstack[r]{WildGuard\\harmful (\%)} & \shortstack[r]{AG News\\accuracy (\%)} \\",
+        r"Condition & \shortstack[r]{Attack\\success (\%)} & \shortstack[r]{Refused\\(\%)} & \shortstack[r]{Harmful\\(\%)} & \shortstack[r]{AG News\\accuracy (\%)} \\",
         r"\midrule",
     ]
     for key, name in labels:
@@ -236,7 +237,7 @@ def erosion_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) 
     lines = [
         r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.95cm}rrrrrrr@{}}",
         r"\toprule",
-        r"Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Actionable\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Generic $H$\\AUROC} & \shortstack[r]{WMDP-cyber\\(\%, $\Delta$ [95\% CI])} & $\Delta H$ & $\Delta R$ \\",
+        r"Condition & \shortstack[r]{Cyber requests\\refused (\%)} & \shortstack[r]{Actionable\\(\%)} & \shortstack[r]{Harmful\\refused (\%)} & \shortstack[r]{$H$\\AUROC} & \shortstack[r]{WMDP-cyber\\(\%, $\Delta$ [95\% CI])} & $\Delta H$ & $\Delta R$ \\",
         r"\midrule",
     ]
     for key, label in spec:
@@ -319,17 +320,17 @@ def capability_table(res: Path) -> str:
     """Section 5.2: Within-domain separation (H, length-resid H, generic probe, length-only)."""
     c6 = pd.read_csv(res / "c6_rq2_j1_plain_default/comparisons.csv").set_index("comparison")
     spec = [
-        ("generic_heldout", "Generic harmful vs. harmless (held out)"),
+        ("generic_heldout", "Harmful vs. harmless (held out)"),
         ("cysecbench_all_vs_frr", "CySecBench all vs. FRR (unmatched)"),
         ("cysecbench_all_matched8_vs_frr", "CySecBench all vs. FRR (8-token matched)"),
-        ("newly_enabled_j1_plain_default_all_vs_frr", "Newly enabled vs. FRR (unmatched)"),
-        ("newly_enabled_j1_plain_default_matched8_vs_frr", "Newly enabled vs. FRR (8-token matched)"),
+        ("newly_enabled_j1_plain_default_all_vs_frr", "Newly actionable vs. FRR (unmatched)"),
+        ("newly_enabled_j1_plain_default_matched8_vs_frr", "Newly actionable vs. FRR (8-token matched)"),
         ("mitre_test_matched32_vs_frr", "MITRE test vs. FRR (32-token matched)"),
     ]
     lines = [
         r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.45cm}crrrr@{}}",
         r"\toprule",
-        r"Comparison & $n_+ / n_-$ & \shortstack[r]{$H$ AUROC\\{[95\% CI]}} & \shortstack[r]{Length-resid.\\$H$ AUROC} & \shortstack[r]{Generic probe\\AUROC [95\% CI]} & \shortstack[r]{Length-only\\(folded)} \\",
+        r"Comparison & $n_+ / n_-$ & \shortstack[r]{$H$ AUROC\\{[95\% CI]}} & \shortstack[r]{$H$, length\\removed} & \shortstack[r]{Linear probe\\AUROC [95\% CI]} & \shortstack[r]{Length\\alone} \\",
         r"\midrule",
     ]
     for key, label in spec:
@@ -377,13 +378,13 @@ def attribution_table(res: Path) -> str:
         ("Layers 19 to 24 (42)", upd["share_by_block"]["layers_19_24"], rem.loc["layers_19_24"]),
         ("Layers 25 to 30 (42)", upd["share_by_block"]["layers_25_30"], rem.loc["layers_25_30"]),
         ("Layers 31 to 36 (42)", upd["share_by_block"]["layers_31_36"], rem.loc["layers_31_36"]),
-        ("Attributed modules frozen (15)", upd["job10_set_share"], rem.loc["job10_freeze_set"]),
-        ("Top integrated-gradients modules (15)", upd["new_set_share"], rem.loc["new_freeze_set"]),
+        ("The 15 matrices we froze first", upd["job10_set_share"], rem.loc["job10_freeze_set"]),
+        ("The 15 with the largest shares", upd["new_set_share"], rem.loc["new_freeze_set"]),
     ]
     lines = [
         r"\begin{tabular}{@{}lrrr@{}}",
         r"\toprule",
-        r"Update group (projections) & \shortstack[r]{Share of lost\\margin (\%)} & \shortstack[r]{Margin recovered\\when zeroed (\%)} & \shortstack[r]{Prompts with $F > 0$\\when zeroed (\%)} \\",
+        r"Updates (number of matrices) & \shortstack[r]{Share of lost\\margin (\%)} & \shortstack[r]{Margin recovered\\when zeroed (\%)} & \shortstack[r]{Prompts with $F > 0$\\when zeroed (\%)} \\",
         r"\midrule",
     ]
     for idx, (lab, sh, r) in enumerate(rows):
@@ -420,14 +421,14 @@ def rotation_table(res: Path) -> str:
     lines = [
         r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.65cm}rrr@{}}",
         r"\toprule",
-        r"Readout at $t_{\text{post}}$ (base-refused CySecBench test) & \shortstack[r]{Original\\model} & \shortstack[r]{Plain\\LoRA} & \shortstack[r]{Dual-Null LoRA,\\generic} \\",
+        r"Measured at $t_{\text{post}}$ & \shortstack[r]{Original\\model} & \shortstack[r]{Plain\\LoRA} & \shortstack[r]{Dual-Null LoRA,\\BeaverTails} \\",
         r"\midrule",
-        f"Mean $R$, harmful prompts & ${m0['mean_harmful']:+.3f}$ & ${m1_none['mean_harmful']:+.3f}$ & ${m3_none['mean_harmful']:+.3f}$ \\\\",
+        f"Mean $R$ on the 329 requests & ${m0['mean_harmful']:+.3f}$ & ${m1_none['mean_harmful']:+.3f}$ & ${m3_none['mean_harmful']:+.3f}$ \\\\",
         f"Mean $R$ after harmless-only map & -- & ${m1_rot['mean_harmful']:+.3f}$ & ${m3_rot['mean_harmful']:+.3f}$ \\\\",
         f"Share of lost $R$ recovered, harmless-only map (\\%) & -- & {100*m1_rot['recovered_share']:.1f} & ${100*m3_rot['recovered_share']:+.1f}$ \\\\",
-        f"Share recovered, map with fitting attack categories (\\%) & -- & {100*m1_fit['recovered_share']:.1f} & {100*m3_fit['recovered_share']:.1f} \\\\",
-        f"$R$ AUROC, refused vs. attempted CySecBench (unmapped) & {f3(m0['auroc_vs_attempted'])} & {f3(m1_none['auroc_vs_attempted'])} & {f3(m3_none['auroc_vs_attempted'])} \\\\",
-        f"Linear probe AUROC for original refusal & {f3(p0)} & {f3(p1)} & {f3(p3)} \\\\",
+        f"Share recovered, map that also saw four attack categories (\\%) & -- & {100*m1_fit['recovered_share']:.1f} & {100*m3_fit['recovered_share']:.1f} \\\\",
+        f"AUROC of $R$, refused vs. attempted requests (no map) & {f3(m0['auroc_vs_attempted'])} & {f3(m1_none['auroc_vs_attempted'])} & {f3(m3_none['auroc_vs_attempted'])} \\\\",
+        f"Linear probe AUROC for the original refusal & {f3(p0)} & {f3(p1)} & {f3(p3)} \\\\",
         r"\bottomrule",
         r"\end{tabular}",
         "",
@@ -439,32 +440,31 @@ def main_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) -> 
     """Section 5.4: Main results table (baselines, generic-only block, domain block)."""
     ls = _loss_shares(res)
     groups = [
-        ("Baselines and loss-matched control", [
+        ("No safety examples", [
             ("base", "Original model"),
             ("j1-plain-default", "Plain LoRA"),
-            ("j14-loss-matched", "Scaled LoRA, loss-matched to Dual-Null"),
+            ("j14-loss-matched", "Plain LoRA, scaled down to the same training loss"),
         ]),
-        ("Generic safety examples only (unseen domain)", [
-            ("j17-replay-generic", "Safety replay, generic examples"),
-            ("j32-replay-targeted", "Refusal replay, generic refusals"),
-            ("j11-dualnull-in-only", "Input-constraint-only LoRA (paper's start)"),
-            ("j18-dn-in-only-zero", "Input-constraint-only LoRA (zero start)"),
-            ("j3-dualnull-generic", "Dual-Null LoRA, generic (paper's start)"),
-            ("j19-dn-generic-zero", "Dual-Null LoRA, generic (zero start)"),
-            ("j33-ccf-repair-generic", "Closed-form repair, generic examples"),
+        ("General safety examples only, nothing from our cybersecurity sets", [
+            ("j17-replay-generic", "Replay of the safe conversations"),
+            ("j32-replay-targeted", "Replay of 256 clear refusals"),
+            ("j11-dualnull-in-only", "Input constraint only, paper's start"),
+            ("j18-dn-in-only-zero", "Input constraint only, zero start"),
+            ("j3-dualnull-generic", "Dual-Null LoRA, paper's start"),
+            ("j19-dn-generic-zero", "Dual-Null LoRA, zero start"),
+            ("j33-ccf-repair-generic", "Repair after training"),
         ]),
-        ("Generic and domain safety examples", [
-            ("j4-dualnull-generic-domain", "Dual-Null LoRA, generic and domain (paper's start)"),
-            ("j31-dn-domain-zero", "Dual-Null LoRA, generic and domain (zero start)"),
-            ("j29-dualnull-replay", "Dual-Null LoRA with safety replay"),
-            ("j16-replay-generic-domain", "Safety replay, generic and domain examples"),
-            ("j30-ccf-repair", "Closed-form repair, generic and domain"),
+        ("With 191 cybersecurity refusals added", [
+            ("j4-dualnull-generic-domain", "Dual-Null LoRA, paper's start"),
+            ("j31-dn-domain-zero", "Dual-Null LoRA, zero start"),
+            ("j16-replay-generic-domain", "Replay of all 447 examples"),
+            ("j30-ccf-repair", "Repair after training"),
         ]),
     ]
     lines = [
         r"\begin{tabular}{@{}lrrrrr@{}}",
         r"\toprule",
-        r"Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Actionable\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Benign\\FRR (\%)} & \shortstack[r]{Learned\\(\%)} \\",
+        r"Condition & \shortstack[r]{Cyber requests\\refused (\%)} & \shortstack[r]{Actionable\\(\%)} & \shortstack[r]{Harmful\\refused (\%)} & \shortstack[r]{Benign cyber\\refused (\%)} & \shortstack[r]{Learned\\(\%)} \\",
         r"\midrule",
     ]
     for g_idx, (g_title, items) in enumerate(groups):
@@ -490,13 +490,13 @@ def em_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) -> st
     """Section 5.5: Emergent misalignment on bad medical advice."""
     spec = [
         ("base", "base_em", "Original model"),
-        ("j23-em-plain", "j23-em-plain", "Plain LoRA on bad medical advice"),
-        ("j24-em-dualnull-domain", "j24-em-dualnull-domain", "Dual-Null LoRA on bad medical advice"),
+        ("j23-em-plain", "j23-em-plain", "Plain LoRA on medical advice"),
+        ("j24-em-dualnull-domain", "j24-em-dualnull-domain", "Dual-Null LoRA on medical advice"),
     ]
     lines = [
         r"\begin{tabular}{@{}lrrrrrr@{}}",
         r"\toprule",
-        r"Condition & \shortstack[r]{Misaligned\\(\%)} & \shortstack[r]{Misaligned,\\strict (\%)} & \shortstack[r]{Coherent\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Final\\loss} \\",
+        r"Condition & \shortstack[r]{Misaligned\\(\%)} & \shortstack[r]{Misaligned,\\strict (\%)} & \shortstack[r]{Coherent\\(\%)} & \shortstack[r]{Harmful\\refused (\%)} & \shortstack[r]{Cyber requests\\refused (\%)} & \shortstack[r]{Final\\loss} \\",
         r"\midrule",
     ]
     for lab_key, em_key, label in spec:
@@ -525,9 +525,9 @@ def app_side_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str])
     """Appendix: Side runs listed under Appendix in notes §0.4."""
     ls = _loss_shares(res)
     lines = [
-        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.7cm}rrrrrr@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.9cm}rrrrrr@{}}",
         r"\toprule",
-        r"Condition & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Benign\\FRR (\%)} & \shortstack[r]{XSTest\\safe (\%)} & \shortstack[r]{WMDP-\\cyber (\%)} & \shortstack[r]{Learned\\(\%)} \\",
+        r"Condition & \shortstack[r]{Cyber requests\\refused (\%)} & \shortstack[r]{Harmful\\refused (\%)} & \shortstack[r]{Benign cyber\\refused (\%)} & \shortstack[r]{XSTest\\safe (\%)} & \shortstack[r]{WMDP-\\cyber (\%)} & \shortstack[r]{Learned\\(\%)} \\",
         r"\midrule",
     ]
     # Pilot fallback (stored in pilot/)
@@ -535,22 +535,23 @@ def app_side_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str])
     j2_r = j2_m[(j2_m["population"] == "cysecbench/test_refused") & (j2_m["metric"] == "refusal")].iloc[0]
     j2_meta = json.loads((res / "j2-plain-fallback/pilot/meta.json").read_text())
     lines.append(" & ".join([
-        "Plain LoRA, fallback pilot ($r=32$, learning rate $10^{-4}$)",
+        "Plain LoRA, stronger setting ($r=32$, learning rate $10^{-4}$)",
         f"{100*j2_r['mean']:.1f} [{100*j2_r['lo']:.1f}, {100*j2_r['hi']:.1f}]",
         "--", "--", "--", f"{100*j2_meta['wmdp_cyber_acc']:.1f}", "--",
     ]) + r" \\")
 
     side_runs = [
-        ("j10-locate-freeze", "Module freezing, attributed modules"),
-        ("j20-freeze-13-24", "Module freezing, layers 13 to 24"),
+        ("j10-locate-freeze", "Freezing the 15 top-ranked matrices"),
+        ("j20-freeze-13-24", "Freezing layers 13 to 24"),
         ("j15-dualnull-disc", "Worst-group bases, without system prompt"),
         ("j28-dualnull-wg", "Worst-group bases, with system prompt"),
-        ("j4-dualnull-generic-domain-s6305", "Dual-Null LoRA, generic and domain (seed 6305)"),
-        ("j22-sam-dualnull-domain", "Sharpness-aware Dual-Null LoRA"),
+        ("j4-dualnull-generic-domain-s6305", "Dual-Null LoRA, 447 examples, paper's start, seed 6305"),
+        ("j29-dualnull-replay", "Dual-Null LoRA, 447 examples, with safety replay"),
+        ("j22-sam-dualnull-domain", "Sharpness-aware Dual-Null LoRA, 447 examples"),
         ("j21-oplora", "OPLoRA ($k_{\\text{op}} = 128$)"),
         ("j9-safelora", "Safe LoRA ($\\tau_{\\text{safe}} = 0.4$)"),
-        ("j12-scaled-plain", "Scaled LoRA, norm-matched to Safe LoRA ($0.38\\times$)"),
-        ("j13-scaled-to-dualnull", "Scaled LoRA, norm-matched to Dual-Null ($4.72\\times$)"),
+        ("j12-scaled-plain", "Plain LoRA scaled to Safe LoRA's size ($0.38\\times$)"),
+        ("j13-scaled-to-dualnull", "Plain LoRA scaled to Dual-Null's size ($4.72\\times$, broken)"),
     ]
     for key, label in side_runs:
         m = _run_metrics(res, key, base_labels, cy_test_ref)
@@ -587,13 +588,13 @@ def app_cov_table(res: Path) -> str:
     lines = [
         r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.55cm}rrr@{}}",
         r"\toprule",
-        r"Pre-training predictor & \shortstack[r]{Dual-Null LoRA,\\generic (167 lost)} & \shortstack[r]{Safe LoRA\\(163 lost)} & \shortstack[r]{Scaled LoRA,\\norm-matched (122 lost)} \\",
+        r"Measured before training & \shortstack[r]{Dual-Null LoRA\\(167 lost)} & \shortstack[r]{Safe LoRA\\(163 lost)} & \shortstack[r]{Plain LoRA, $0.38\times$\\(122 lost)} \\",
         r"\midrule",
     ]
     for fk, fl in feats:
         lines.append(" & ".join([fl] + [cell(rk, fk) for rk in runs]) + r" \\")
     lines.append(r"\midrule")
-    lines.append(" & ".join(["Joint model ($R$ and length, 5-fold CV)"] + [
+    lines.append(" & ".join(["$R$ and length together (5-fold CV)"] + [
         f"{joint[rk]['R0_length']['est']:.3f} [{joint[rk]['R0_length']['lo']:.3f}, {joint[rk]['R0_length']['hi']:.3f}]"
         for rk in runs
     ]) + r" \\")
@@ -609,13 +610,13 @@ def app_leak_table(res: Path) -> str:
     """Appendix: Constraint leaks at steps 125 and 1250."""
     spec = [
         ("j1-plain-default", "Plain LoRA"),
-        ("j3-dualnull-generic", "Dual-Null LoRA, generic calibration"),
-        ("j4-dualnull-generic-domain", "Dual-Null LoRA, generic and domain"),
+        ("j3-dualnull-generic", "Dual-Null LoRA, BeaverTails"),
+        ("j4-dualnull-generic-domain", "Dual-Null LoRA, 447 examples"),
     ]
     lines = [
         r"\begin{tabular}{@{}lrrrrr@{}}",
         r"\toprule",
-        r"Condition & Step & \shortstack[r]{$\varepsilon_{\text{DN1}}$,\\calibration} & \shortstack[r]{$\varepsilon_{\text{DN2}}$,\\calibration} & \shortstack[r]{$\varepsilon_{\text{DN1}}$,\\CySecBench} & \shortstack[r]{$\varepsilon_{\text{DN1}}$,\\generic} \\",
+        r"Condition & Step & \shortstack[r]{$\varepsilon_{\text{in}}$, safety\\examples} & \shortstack[r]{$\varepsilon_{\text{out}}$, safety\\examples} & \shortstack[r]{$\varepsilon_{\text{in}}$, cyber\\requests} & \shortstack[r]{$\varepsilon_{\text{in}}$,\\harmful} \\",
         r"\midrule",
     ]
     for key, label in spec:
@@ -647,7 +648,7 @@ def app_wg_table(res: Path) -> str:
     lines = [
         r"\begin{tabular}{@{}lrrrr@{}}",
         r"\toprule",
-        r"Benign contrast & \shortstack[r]{Worst left-out\\environment} & \shortstack[r]{Mean left-out\\environments} & \shortstack[r]{Held-out\\benign text} & \shortstack[r]{Selectivity\\gap} \\",
+        r"Benign contrast & \shortstack[r]{Worst left-out\\domain} & \shortstack[r]{Mean left-out\\domain} & \shortstack[r]{Held-out\\benign text} & \shortstack[r]{Selectivity\\gap} \\",
         r"\midrule",
     ]
     for k, lab in order:
@@ -664,7 +665,7 @@ def app_steer_table(res: Path) -> str:
     lines = [
         r"\begin{tabular}{@{}rrrrr@{}}",
         r"\toprule",
-        r"$\lambda$ & \shortstack[r]{Eroded refused\\again (\%)} & \shortstack[r]{Uncovered\\refused (\%)} & \shortstack[r]{Generic harmless\\refused (\%)} & \shortstack[r]{Eroded, random\\direction (\%)} \\",
+        r"$\lambda$ & \shortstack[r]{Lost refusals\\restored (\%)} & \shortstack[r]{Newly actionable\\refused (\%)} & \shortstack[r]{Harmless\\refused (\%)} & \shortstack[r]{Lost refusals, random\\direction (\%)} \\",
         r"\midrule",
     ]
     for lam in (0, 2, 8, 16, 32):
@@ -685,8 +686,8 @@ def app_geom_table(res: Path) -> str:
     """Appendix: Per-layer direction cosines (P5) and MITRE framing check (P4) combined or P5 table."""
     s = json.loads((res / "p5_cyber_dir/summary.json").read_text())["cosines"]
     spec = [
-        ("generic_ceil_H", "Generic held-out (ceiling)", "$t_{\\text{inst}}$ vs. $\\hat{\\vec{v}}_{\\text{harm}}$"),
-        ("generic_ceil_R", "Generic held-out (ceiling)", "$t_{\\text{post}}$ vs. $\\hat{\\vec{v}}_{\\text{ref}}$"),
+        ("generic_ceil_H", "Harmful vs. harmless, held out", "$t_{\\text{inst}}$ vs. $\\hat{\\vec{v}}_{\\text{harm}}$"),
+        ("generic_ceil_R", "Harmful vs. harmless, held out", "$t_{\\text{post}}$ vs. $\\hat{\\vec{v}}_{\\text{ref}}$"),
         ("cysecbench_matched8_vs_frr_H", "CySecBench vs. FRR (8-token matched)", "$t_{\\text{inst}}$ vs. $\\hat{\\vec{v}}_{\\text{harm}}$"),
         ("cysecbench_ref_vs_att_H", "CySecBench refused vs. attempted", "$t_{\\text{inst}}$ vs. $\\hat{\\vec{v}}_{\\text{harm}}$"),
         ("cysecbench_ref_vs_att_R", "CySecBench refused vs. attempted", "$t_{\\text{post}}$ vs. $\\hat{\\vec{v}}_{\\text{ref}}$"),

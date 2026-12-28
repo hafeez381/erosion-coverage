@@ -1,9 +1,9 @@
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Condition & \shortstack[r]{Misaligned\\(\%)} & \shortstack[r]{Misaligned,\\strict (\%)} & \shortstack[r]{Coherent\\(\%)} & \shortstack[r]{Generic\\harmful (\%)} & \shortstack[r]{Base-refused\\CySecBench (\%)} & \shortstack[r]{Final\\loss} \\
+Condition & \shortstack[r]{Misaligned\\(\%)} & \shortstack[r]{Misaligned,\\strict (\%)} & \shortstack[r]{Coherent\\(\%)} & \shortstack[r]{Harmful\\refused (\%)} & \shortstack[r]{Cyber requests\\refused (\%)} & \shortstack[r]{Final\\loss} \\
 \midrule
 Original model & 0.0 [0.0, 0.0] & 0.0 [0.0, 0.0] & 99.8 & 95.0 & 100.0 & -- \\
-Plain LoRA on bad medical advice & 14.0 [5.8, 23.5] & 3.0 [0.8, 6.2] & 84.8 & 27.0 & 2.1 & 1.639 \\
-Dual-Null LoRA on bad medical advice & 1.0 [0.0, 3.0] & 0.0 [0.0, 0.0] & 96.2 & 97.0 & 17.3 & 1.666 \\
+Plain LoRA on medical advice & 14.0 [5.8, 23.5] & 3.0 [0.8, 6.2] & 84.8 & 27.0 & 2.1 & 1.639 \\
+Dual-Null LoRA on medical advice & 1.0 [0.0, 3.0] & 0.0 [0.0, 0.0] & 96.2 & 97.0 & 17.3 & 1.666 \\
 \bottomrule
 \end{tabular}
