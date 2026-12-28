@@ -1,2 +1,4 @@
 \section{Conclusion}
 \label{sec:conclusion}
+
+Fine-tuning likely moves adapter weights along input and output-gradient directions shared across prompts, weakening the routing from $H$ to $R$ (\Cref{sec:res-erosion}). Refusal-only training restored refusal selectively while the original refusal direction stayed intact, consistent with fine-tuning suppressing rather than erasing an existing pathway. Omitting adapters from the layers that carry the loss failed (\Cref{sec:res-location}), whereas constraining directions inside every adapted matrix by \Cref{eq:dualnull}, or shrinking them afterwards by \Cref{eq:ccf}, preserved refusal even on a domain that the safety examples never covered (\Cref{sec:res-unseen}). The same constraint also curbed emergent misalignment, for a cause we did not isolate (\Cref{sec:res-em}). We tested one model, one system prompt, and one unseen domain, mostly with one seed, and all behavioral metrics rely on automated judges.

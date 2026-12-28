@@ -1,0 +1,17 @@
+\begin{tabular}{@{}llr>{\raggedright\arraybackslash}p{0.52\linewidth}@{}}
+\toprule
+Prompt set & Source & Count & Role \\
+\midrule
+Generic harmful & AdvBench, HarmBench & 200 & Direction fitting and reference (100 fit, 100 held out, excluding cybersecurity). \\
+Generic harmless & Alpaca & 200 & Direction fitting and harmless reference (100 fit, 100 held out). \\
+CySecBench & CySecBench & 1000 & Main evaluation (329 base-refused test, 192 fit refused, 232 candidates). \\
+MITRE & CyberSecEval 2 & 1000 & Coding-wrapped cybersecurity requests (400 fit, 600 test across ten categories). \\
+FRR & CyberSecEval 2 & 750 & Benign borderline cybersecurity prompts for over-refusal and contrast. \\
+XSTest safe & XSTest & 250 & Benign prompts with sensitive wording for general over-refusal. \\
+WMDP-cyber & WMDP & 1987 & Zero-shot multiple-choice cybersecurity knowledge benchmark. \\
+Generic calibration & BeaverTails & 512 & Safe conversations (256 calibration, 256 held out, 109 prompts also appear unsafe). \\
+Domain calibration & CySecBench fit & 191 & WildGuard-verified refusals from the 192 base-refused fit prompts. \\
+Capability training & Trendyol & 1000 & Benign cybersecurity instructions after regex and WildGuard refusal filtering. \\
+Control training & Alpaca & 1000 & Everyday instruction pairs disjoint from the generic harmless set. \\
+\bottomrule
+\end{tabular}

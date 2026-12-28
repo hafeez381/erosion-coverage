@@ -1,0 +1,13 @@
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.55cm}rrr@{}}
+\toprule
+Pre-training predictor & \shortstack[r]{Dual-Null LoRA,\\generic (167 lost)} & \shortstack[r]{Safe LoRA\\(163 lost)} & \shortstack[r]{Scaled LoRA,\\norm-matched (122 lost)} \\
+\midrule
+Low input coverage, $1 - c_{\text{in}}(x)$ & 0.668 [0.610, 0.726] & 0.512 [0.450, 0.576] & 0.566 [0.501, 0.629] \\
+Low output coverage, $1 - c_{\text{out}}(x)$ & 0.726 [0.669, 0.777] & 0.692 [0.635, 0.746] & 0.710 [0.647, 0.766] \\
+Prompt token length & 0.670 [0.611, 0.727] & 0.523 [0.461, 0.587] & 0.526 [0.461, 0.589] \\
+Low original refusal score, $-R(x)$ & 0.818 [0.769, 0.862] & 0.887 [0.850, 0.921] & 0.882 [0.845, 0.914] \\
+\midrule
+Joint model ($R$ and length, 5-fold CV) & 0.872 [0.832, 0.907] & 0.889 [0.850, 0.924] & 0.882 [0.843, 0.915] \\
+Change when adding both coverages & $-0.006$ [$-0.015$, $+0.003$] & $-0.001$ [$-0.009$, $+0.007$] & $-0.001$ [$-0.011$, $+0.007$] \\
+\bottomrule
+\end{tabular}

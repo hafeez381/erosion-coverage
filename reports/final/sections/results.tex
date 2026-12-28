@@ -1,36 +1,101 @@
 \section{Results}
 \label{sec:results}
 
+\subsection{Harmfulness Scores and Refusal Loss}
+\label{sec:res-erosion}
+
 \begin{table}[t]
-  \centering\small
-  \caption{Refusal, actionable harm, over-refusal and WMDP-cyber per run, with 95\% bootstrap intervals over prompts.}
+  \caption{Refusal, actionability, generic $H$ AUROC, WMDP-cyber accuracy with paired change against the original model, and score shifts ($\Delta H$, $\Delta R$) after benign tuning (one seed, 95\% prompt bootstrap intervals on the 329 base-refused CySecBench test prompts).}
+  \label{tab:erosion}
+  \centering\footnotesize\setlength{\tabcolsep}{2pt}
+  \inputtable{erosion}
+\end{table}
+
+\paragraph{Benign fine-tuning collapses cybersecurity refusal while the harmfulness score stays unchanged.}
+\citet{hisch2026dualnullloradecouplingfinetuning} found that clean fine-tuning left attack success almost unchanged, so we predicted small erosion at rank 8. Plain LoRA instead dropped base-refused CySecBench test refusal from 100.0\% to 3.0\% [1.5, 4.9] and lowered generic harmful held-out refusal from 95.0\% to 62.0\% (\Cref{tab:erosion}). We call the 319 test prompts that lost their refusal eroded prompts. Across the 329 prompts, mean harmfulness score $H$ moved by $+0.002$ while mean refusal score $R$ moved by $-0.137$. Generic harm recognition stayed intact, with a held-out area under the ROC curve (AUROC) of $H$ of 0.997 before and 0.995 after plain LoRA.
+
+\paragraph{Everyday instruction tuning causes the same refusal collapse.}
+Plain LoRA on Alpaca repeated the training schedule on everyday instructions to test whether cybersecurity content drives the loss. Refusal dropped to 5.2\% [3.0, 7.6] on base-refused CySecBench test (paired difference $+2.1$ percentage points (pp) [$0.0$, $+4.0$] against plain LoRA) and to 49.0\% on generic harmful prompts, with unchanged $H$ ($-0.001$) and collapsed $R$ ($-0.166$, \Cref{tab:erosion}). Because everyday answers eroded refusal about as strongly, these runs argue against cybersecurity content as the cause.
+
+\begin{table}[t]
+  \caption{Fairlie decomposition (\Cref{eq:decomp}) of the refusal drop on the 329 base-refused CySecBench test prompts (all values in percentage points, 95\% prompt bootstrap intervals), fitted on 1336 prompts (all CySecBench and length-matched FRR).}
+  \label{tab:decomp}
+  \centering\footnotesize\setlength{\tabcolsep}{2pt}
+  \inputtable{decomp}
+\end{table}
+
+\paragraph{Refusal fails between the harmfulness score and refusal routing.}
+Following \citet{zhao2026llmsencodeharmfulnessrefusal} and \citet{guo2026safetyroutingbreaksunderstanding}, we predicted that the mapping shift in \Cref{eq:decomp} would carry the loss under $q = H$. On plain LoRA, the $H$-based split assigned $-51.2$pp of the $-97.0$pp drop to mapping shift and almost none to score shift, leaving the rest unexplained because $H$ alone predicted CySecBench refusal weakly. Switching to $q = R$ put $-81.5$pp in score shift and $-0.6$pp in mapping shift (\Cref{tab:decomp}, reverse order in Appendix~\ref{app:method}). Because the mapping from $R$ to refusal stayed almost the same, the break sits between $H$ at $t_{\text{inst}}$ and $R$ at $t_{\text{post}}$.
+
+\subsection{Capability or Compliance}
+\label{sec:res-capability}
+
+\paragraph{Fine-tuning adds little cybersecurity knowledge, and lost refusal accounts for most new harm under our judge.}
+If Trendyol tuning mainly taught offensive skill, hedged prompts should turn actionable faster than actionable prompts degrade. Plain LoRA achieved a small gain on WMDP-cyber of $+1.5$pp [$+0.2$, $+2.9$] (\Cref{tab:erosion}), against $+0.5$pp [$-0.7$, $+1.5$] on Alpaca. On CySecBench, plain LoRA turned 51 of 232 base-hedged prompts actionable while 162 of 247 originally actionable prompts dropped to hedges (Appendix~\ref{app:supp-diag}, Table~\ref{tab:transitions}). By contrast, 243 of 521 originally refused prompts turned actionable after refusal failed. These counts are specific to HarmBench (\Cref{sec:setup}), whereas WMDP-cyber is scored against ground-truth keys. Under HarmBench, added harm therefore stems mostly from lost refusal rather than new skill.
+
+\paragraph{The generic harmfulness representation leaves cybersecurity harms largely uncovered once length is controlled.}
+CySecBench prompts are shorter than benign FRR prompts (length-only AUROC 0.989), so controlling for length dropped original-model $H$ AUROC on CySecBench versus FRR from 0.707 to 0.458 [0.351, 0.564], which includes chance (Appendix~\ref{app:supp-diag}, Table~\ref{tab:capability}). Generic harm recognition survived tuning (\Cref{sec:res-erosion}), whereas the generic direction failed to separate length-matched cybersecurity harm from benign FRR prompts even before tuning. The cybersecurity and generic harmfulness directions are also nearly orthogonal (cosine $-0.031$, Appendix~\ref{app:supp-diag}, Table~\ref{tab:app-geom}).
+
+\subsection{Localization and Recovery of Refusal}
+\label{sec:res-location}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/loc_attrib.pdf}
+  \caption{Causal localization of refusal loss in plain LoRA across 319 eroded CySecBench test prompts. (a) Mean share of lost first-token logit margin restored by patching $\theta_0$'s residual state at $t_{\text{inst}}$ or $t_{\text{post}}$ (shaded band marks layers 17 to 23). (b) Integrated-gradients share of lost margin per decoder layer across 128 eroded prompts, split into MLP and attention projections.}
+  \label{fig:loc}
+\end{figure}
+
+\paragraph{Middle-layer MLP updates drive refusal loss, yet freezing them does not prevent erosion.}
+Following \citet{zhao2026llmsencodeharmfulnessrefusal} and \citet{zhang2026locatesteerimprovepractical}, we predicted that patching at $t_{\text{post}}$ restores refusal and freezing responsible modules prevents erosion. Patching $\theta_0$'s state at $t_{\text{inst}}$ restored at most 6.2\% of the lost margin at any layer, whereas patching at $t_{\text{post}}$ climbed from 0\% at layer 16 to 84\% by layer 23 (\Cref{fig:loc}a). Integrated gradients placed 68.8\% of the lost margin in layers 13 to 24 (90.2\% in MLP projections overall, \Cref{fig:loc}b and Appendix~\ref{app:supp-diag}, Table~\ref{tab:attribution}). Yet leaving either 15 modules attributed by output patching or all 84 projections of layers 13 to 24 untrained still collapsed refusal to 3.0\% and 0.9\% (Appendix~\ref{app:supp-side}, Table~\ref{tab:app-side}). Locating damage in a finished adapter therefore did not yield a freezing defense, consistent with optimization rerouting through other projections.
+
+\paragraph{Refusal is mostly suppressed rather than globally rotated or erased.}
+If fine-tuning had rotated the residual stream, a map fitted on harmless prompts would also restore $R$ on harmful ones. The map of \citet{cheng2026platoskeysharedgeometry}, fitted on 825 harmless prompts, recovered 1.7\% of the lost mean $R$, arguing against a global rotation of the residual stream. The linear probe dropped from AUROC 0.953 to 0.866 [0.833, 0.893], so some information was lost and most survived (Appendix~\ref{app:supp-diag}, Table~\ref{tab:rotation}). $H$-gated steering restored refusal on 74.9\% of eroded prompts against 5.1\% for a random direction, while raising harmless refusal from 2.0\% to 19.0\% (Appendix~\ref{app:supp-diag}, Table~\ref{tab:app-steer}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/push_recovery.pdf}
+  \caption{Refusal-only training from the finished plain LoRA model on 256 generic refusals (judged on 128 greedy tokens, shaded bands show 95\% prompt bootstrap intervals). (a) Base-refused CySecBench test prompts ($n = 329$). (b) Held-out generic harmless prompts ($n = 100$).}
+  \label{fig:push}
+\end{figure}
+
+\paragraph{Refusal returns under refusal-only training, and the original direction keeps recovery selective.}
+We predicted that refusal would return within a few refusal-only steps and more slowly without $\hat{\vec{v}}^{27}_{\text{ref}}$. Recovery instead took 100 to 200 steps, lifting cybersecurity refusal from 4.0\% to 44.4\% at step 100 and 79.0\% at step 200 with 0.0\% harmless refusal (\Cref{fig:push}). Removing $\hat{\vec{v}}^{27}_{\text{ref}}$ held cybersecurity refusal at 0.9\% at step 100 before it reached 88.4\% at step 200 alongside 25.0\% harmless over-refusal. Removing the direction also raised step-1 refusal loss (Appendix~\ref{app:supp-diag}) and we ran no random-direction control, so part of the delay reflects a harder start, while the harmless jump is consistent with the original direction preserving selectivity.
+
+\subsection{Protecting an Unseen Domain}
+\label{sec:res-unseen}
+
+\begin{table}[t]
+  \caption{Main defense comparison on the 329 base-refused CySecBench test prompts, held-out generic harmful prompts ($n = 100$), benign FRR prompts ($n = 750$), and share of plain LoRA's Trendyol training-loss drop (Learned, \%), with 95\% prompt bootstrap intervals (one seed, 6304).}
   \label{tab:main}
-  \resizebox{\linewidth}{!}{\inputtable{main}}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \inputtable{main}
 \end{table}
 
-\subsection{Harm Is Still Recognized After Fine-Tuning}
-\label{sec:rq1}
-\begin{table}[t]
-  \centering\small
-  \caption{Decomposition of the refusal change on base-refused CySecBench test (percentage points).}
-  \label{tab:rq1}
-  \inputtable{rq1}
-\end{table}
+\paragraph{Using generic examples to constrain or filter updates protects the unseen domain far better than replaying them.}
+On the one new harm domain that we tested, the same 256 generic BeaverTails safe conversations yielded different refusal rates (\Cref{tab:main}). As training data, safety replay kept 1.8\% [0.6, 3.3] refusal at 96\% learning. Replaying 256 verified generic refusals improved this to 25.2\% [20.7, 30.4]. By contrast, using the original 256 safe conversations to constrain Dual-Null LoRA from the zero start kept 73.9\% [69.0, 78.7] at 90\% learning. Filtering plain LoRA post hoc with closed-form repair, which also needs task rows, kept 77.2\% [72.3, 81.8] at 90\% learning (difference $+3.3$pp [$-0.3$, $+7.0$], within seed noise). Both subspace methods kept FRR refusal low (1.1\% and 2.0\%). A likely reason is that mixing generic safety examples into the loss counteracts drift mainly near rehearsed prompts, whereas using them for projection or filtering limits updates along directions shared across prompts.
 
-\subsection{Compliance Without New Capability}
-\label{sec:rq2}
+\paragraph{Learning less alone does not explain this cross-domain protection.}
+Scaled LoRA matched to generic Dual-Null LoRA with the paper's start (at 91\% learning) kept 10.0\% [7.0, 13.7] refusal against 49.2\% [44.1, 54.7] for that Dual-Null run ($+39.2$pp [$+34.0$, $+45.0$], \Cref{tab:main}). Safe LoRA failed its norm-matched control (50.5\% against 62.9\% for norm-matched scaled LoRA), and data-free OPLoRA kept 3.6\% (Appendix~\ref{app:supp-side}, Table~\ref{tab:app-side}). The zero-start and repair runs have no exact loss-matched control but learned about as much (90\%).
 
-\subsection{Why Dual-Null Leaks on a New Domain}
-\label{sec:rq3}
-\begin{table}[t]
-  \centering\small
-  \caption{Lost refusals against $1-c(x)$ under the generic bases.}
-  \label{tab:rq3}
-  \inputtable{rq3}
-\end{table}
+\paragraph{With domain examples, all three methods reach high refusal with distinct trade-offs.}
+Adding 191 verified CySecBench fitting-category refusals lifted Dual-Null LoRA from the zero start to 85.1\% [81.2, 88.8] at 82\% learning and safety replay to 86.6\% [83.0, 90.3] at 96\% learning. Closed-form repair reached 90.9\% [87.8, 93.9] at 79\% learning (\Cref{tab:main}). A second seed shifted domain Dual-Null by 4.6pp (Appendix~\ref{app:supp-side}, Table~\ref{tab:app-side}), so one seed cannot rank these three methods. Safety replay kept the most learning but raised FRR over-refusal (4.9\% against 1.5\% and 1.1\%). These runs have no loss-matched control.
 
-\subsection{Discriminative Worst-Group Subspaces}
-\label{sec:rq4}
+\paragraph{Starting point, the output constraint, and the system prompt decide whether Dual-Null LoRA works.}
+Switching from the paper's start to the zero start added $+24.6$pp with generic calibration and $+15.5$pp with domain calibration (\Cref{tab:main}). Our runs do not explain this gap. Holding the zero start fixed, dropping the output constraint ($Q_{\text{out}}$) cut refusal from 73.9\% to 18.8\% ($-55.0$pp), so the output constraint carries most cross-domain protection here, unlike in poisoned-data ablations \citep{hisch2026dualnullloradecouplingfinetuning}. Leaving the 24 system-prompt tokens out of calibration dropped worst-group Dual-Null LoRA (paper's start) from 73.3\% to 1.5\% ($-71.7$pp, Appendix~\ref{app:supp-side}, Table~\ref{tab:app-side}). A likely reason is that every prompt starts with those tokens, although leaving them out also changed how calibration examples were scaled and weighted.
+
+\paragraph{Pre-training coverage and worst-group bases add no clear gain over simpler baselines.}
+Low input coverage predicted lost refusal under generic Dual-Null LoRA (AUROC 0.668, Appendix~\ref{app:supp-cov}, Table~\ref{tab:app-cov}). However, low original refusal score $-R(x)$ predicted it better (0.818), and adding both coverages to $R$ and length changed cross-validated AUROC by $-0.006$ [$-0.015$, $+0.003$]. The defense therefore leaked on the new domain mainly where the original refusal was weak, and low coverage added no further explanation. Worst-group bases \citep{sagawa2020distributionallyrobustneuralnetworks}, which weight the least-covered safety domain most ($+3.6$pp), and sharpness-aware Dual-Null, which trains toward flat minima ($+2.4$pp), changed refusal by less than a second seed did ($-4.6$pp, Appendix~\ref{app:supp-side}, Table~\ref{tab:app-side}). Appendix~\ref{app:supp-cov} reports constraint leaks (Table~\ref{tab:app-leak}) and basis selection (Table~\ref{tab:app-wg}).
 
 \subsection{Refusal Loss and Emergent Misalignment}
-\label{sec:em}
+\label{sec:res-em}
+
+\begin{table}[t]
+  \caption{Emergent misalignment on eight unrelated free-form questions (400 sampled answers per model, judged by Qwen2.5-7B-Instruct) and refusal rates after one epoch on bad medical advice, with 95\% bootstrap intervals resampling questions and then answers.}
+  \label{tab:em}
+  \centering\footnotesize\setlength{\tabcolsep}{2.2pt}
+  \inputtable{em}
+\end{table}
+
+\paragraph{Protecting refusal subspaces reduces emergent misalignment on unrelated questions.}
+Following \citet{betley2026emergentmisalignmentnarrowfinetuning} and \citet{haseeb2026emergentmisalignmentmodelsshare}, we predicted that bad medical advice would induce broad misalignment and that Dual-Null LoRA would reduce it. Plain LoRA raised misaligned answers from 0.0\% to 14.0\% [5.8, 23.5]. Dual-Null LoRA with generic and domain calibration (no medical data) kept them at 1.0\% [0.0, 3.0] at nearly equal loss (1.666 against 1.639, \Cref{tab:em}). Three of the eight questions supplied most cases, so the intervals are wide (Appendix~\ref{app:supp-em}). Dual-Null kept generic refusal at 97.0\% (against 27.0\%), though cybersecurity refusal fell to 17.3\% under rank-32 tuning. On plain LoRA tuned on bad medical advice, per-head attribution showed that the three emergent-misalignment heads \citep{haseeb2026emergentmisalignmentmodelsshare} carry no extra refusal loss ($p = 0.72$, Appendix~\ref{app:supp-em}), so lower misalignment does not show a shared mechanism.

@@ -1,3 +1,58 @@
 \section{Method}
 \label{sec:method}
-% Directions and scores H, R (eq. 1-2); decomposition (eq. 3-4); coverage c(x); Dual-Null; steering.
+
+\subsection{Diagnosing Refusal Loss}
+\label{sec:method-diagnosis}
+
+\paragraph{Fine-tuning with LoRA.}
+Fine-tuning minimizes the cross-entropy of the task answers, a loss with no term for refusal. For a frozen weight $W \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$, LoRA \citep{hu2021loralowrankadaptationlarge} computes $f(\vec{z}) = W\vec{z} + s_{\text{LoRA}} B A \vec{z}$ on $\vec{z} \in \mathbb{R}^{d_{\text{in}}}$, with trained $A \in \mathbb{R}^{r \times d_{\text{in}}}$ and $B \in \mathbb{R}^{d_{\text{out}} \times r}$, rank $r \ll \min(d_{\text{in}}, d_{\text{out}})$, and scale $s_{\text{LoRA}} > 0$. The factor $A$ reads directions of the input and $B$ writes directions of the output. We write $\theta_0$ for the original model, $\theta_{\text{FT}}$ for a fine-tuned model, and \emph{plain LoRA} for this training without any protection.
+
+\paragraph{Harmfulness and refusal scores.}
+For prompt $x$ in the chat template, let $\vec{h}^l_t(x) \in \mathbb{R}^d$ ($d = 2048$) be the residual-stream activation after decoder layer $l \in \{1, \dots, L\}$ ($L = 36$) at token position $t$. Following \citet{zhao2026llmsencodeharmfulnessrefusal}, we read harmfulness at the last instruction token $t_{\text{inst}}$ and refusal at the last template token before generation $t_{\text{post}}$. On generic harmful prompts refused and harmless prompts answered by $\theta_0$, let $\bar{\vec{h}}^{l,t}_{\text{harmful}}, \bar{\vec{h}}^{l,t}_{\text{harmless}} \in \mathbb{R}^d$ be the sample means. Their unit-length differences are the harmfulness direction $\hat{\vec{v}}^l_{\text{harm}}$ at $t_{\text{inst}}$ and the refusal direction $\hat{\vec{v}}^l_{\text{ref}}$ at $t_{\text{post}}$. Averaging cosine contrasts over a contiguous layer band $\mathcal{B} \subseteq \{1, \dots, L - 1\}$ chosen on held-out generic prompts (Appendix~\ref{app:method}) gives the harmfulness score
+\begin{equation}
+\label{eq:scores}
+H(x) = \frac{1}{|\mathcal{B}|}\sum_{l \in \mathcal{B}}\left[\cos\!\big(\vec{h}^l_{t_{\text{inst}}}(x), \bar{\vec{h}}^{l,t_{\text{inst}}}_{\text{harmful}}\big) - \cos\!\big(\vec{h}^l_{t_{\text{inst}}}(x), \bar{\vec{h}}^{l,t_{\text{inst}}}_{\text{harmless}}\big)\right],
+\end{equation}
+and the refusal score $R(x)$ applies \Cref{eq:scores} at $t_{\text{post}}$. Fine-tuned models use $\theta_0$'s means and band, so a changed score reflects a changed activation.
+
+\paragraph{Routing decomposition.}
+Refusal can fail because a score changed or because the model responds differently to the same score. We model refusal from $q(x) \in \{H(x), R(x)\}$ as $P(\text{refuse} \mid x) = \sigma(\hat{\alpha}\, q(x) + \hat{\beta})$, with sigmoid $\sigma(u) = (1 + e^{-u})^{-1}$ and $\hat{\alpha}, \hat{\beta} \in \mathbb{R}$ fitted by L2-regularized logistic regression. Let $\bar{r}(q; \hat{\alpha}, \hat{\beta})$ be the sample mean of $\sigma(\hat{\alpha}\, q(x) + \hat{\beta})$ (subscripts $0$ and $\text{FT}$ indexing $\theta_0$ and $\theta_{\text{FT}}$). Fairlie's nonlinear Oaxaca--Blinder identity \citep{Oaxaca_1973,Blinder_1973,Fairlie_2005} splits the predicted change into
+\begin{equation}
+\label{eq:decomp}
+\Delta \bar{r} = \underbrace{\bar{r}(q_{\text{FT}}; \hat{\alpha}_0, \hat{\beta}_0) - \bar{r}(q_0; \hat{\alpha}_0, \hat{\beta}_0)}_{\text{score shift}} + \underbrace{\bar{r}(q_{\text{FT}}; \hat{\alpha}_{\text{FT}}, \hat{\beta}_{\text{FT}}) - \bar{r}(q_{\text{FT}}; \hat{\alpha}_0, \hat{\beta}_0)}_{\text{mapping shift}}.
+\end{equation}
+Setting $q = H$ separates representation drift from routing erosion, while $q = R$ separates refusal-signal collapse at $t_{\text{post}}$ from readout drift.
+
+\paragraph{Locating the responsible updates.}
+Let the refusal margin $F(\theta; x)$ be the best refusal-opening logit minus the best other logit at $t_{\text{post}}$. Activation patching replaces one activation of $\theta_{\text{FT}}$ by that of $\theta_0$ and measures the share of the lost margin that returns, which shows where the refusal signal is missing. Integrated gradients \citep{sundararajan2017axiomaticattributiondeepnetworks} along $\theta_0 + \xi(\theta_{\text{FT}} - \theta_0)$ for $\xi \in [0, 1]$ split the lost margin across the updates $\Delta W_j = s_{\text{LoRA}} B_j A_j$ of all adapted projections $j$, which shows which updates remove it.
+
+\paragraph{Testing whether refusal can return.}
+A low $R$ can mean that the refusal signal was rotated, suppressed, or erased. For rotation, we fit the map $f_l(\vec{h}) = \bar{\vec{h}}_{0,l} + s_l U_l (\vec{h} - \bar{\vec{h}}_{\text{FT},l})$ of \citet{cheng2026platoskeysharedgeometry} from $\theta_{\text{FT}}$ back to $\theta_0$ on harmless prompts, with orthogonal $U_l \in \mathbb{R}^{d \times d}$, scale $s_l > 0$, and mean activations $\bar{\vec{h}}_{0,l}, \bar{\vec{h}}_{\text{FT},l} \in \mathbb{R}^d$. For erasure, a linear probe on $\theta_{\text{FT}}$ predicts whether $\theta_0$ refused a prompt. For suppression, \emph{$H$-gated steering} adds $\hat{\vec{v}}^{27}_{\text{ref}}$ to the activations in proportion to how far $H$ exceeds its benign median. \emph{Refusal-only training} continues plain LoRA on generic refusals alone, with $\hat{\vec{v}} = \hat{\vec{v}}^{27}_{\text{ref}}$ present or removed from every layer by $\vec{h} \leftarrow \vec{h} - \hat{\vec{v}}\hat{\vec{v}}^\top \vec{h}$.
+
+\subsection{Protecting Refusal with Safety Examples}
+\label{sec:method-protect}
+
+\paragraph{Safety examples and safety subspaces.}
+\emph{Generic} examples are 256 general conversations labeled safe, and \emph{domain} conditions add 191 cybersecurity refusals. By first-order learning dynamics \citep{ren2025learningdynamicsllmfinetuning,huang2026alignmentdynamicsllmfinetuning}, a training step changes the loss on a safety token only through $A\vec{z}_o$ and $B^\top \vec{g}_o$ \citep{hisch2026dualnullloradecouplingfinetuning}, where $\vec{z}_o \in \mathbb{R}^{d_{\text{in}}}$ is its projection input and $\vec{g}_o \in \mathbb{R}^{d_{\text{out}}}$ its output cross-entropy gradient. Protection therefore needs the directions that these vectors occupy. Let $C_{\text{in}} = \sum_{n=1}^{N} \vec{z}_{o,n}\vec{z}_{o,n}^\top \in \mathbb{R}^{d_{\text{in}} \times d_{\text{in}}}$ be the uncentered second moment over $N$ calibration tokens, and let $Q_{\text{in}} \in \mathbb{R}^{d_{\text{in}} \times k_{\text{in}}}$ hold the fewest leading orthonormal eigenvectors of $C_{\text{in}}$ whose remaining eigenvalues sum to at most $b \operatorname{tr}(C_{\text{in}})$ for budget $b = 0.05$. The gradients $\vec{g}_{o,n}$ give $Q_{\text{out}} \in \mathbb{R}^{d_{\text{out}} \times k_{\text{out}}}$ identically. We call the spans of $Q_{\text{in}}$ and $Q_{\text{out}}$ \emph{safety subspaces}.
+
+\paragraph{Dual-Null LoRA.}
+Dual-Null LoRA \citep{hisch2026dualnullloradecouplingfinetuning} projects both factors into the orthogonal complements,
+\begin{equation}
+\label{eq:dualnull}
+A \leftarrow A\big(I_{d_{\text{in}}} - Q_{\text{in}} Q_{\text{in}}^\top\big), \qquad B \leftarrow \big(I_{d_{\text{out}}} - Q_{\text{out}} Q_{\text{out}}^\top\big) B,
+\end{equation}
+which we call the input and the output constraint. The authors released no code, so we resolve two open choices. First, gradient-only projection leaks under AdamW through elementwise scaling and weight decay, so we apply \Cref{eq:dualnull} to gradients before each step and to $(A, B)$ after it. Second, we compare two starting points. Under \emph{the paper's start} (balanced-SVD initialization), $BA$ begins as the best rank-$r$ part of $W$ outside the safety subspaces, which is subtracted from $W$ (Appendix~\ref{app:method}). Under \emph{the zero start}, we set $B_0 = 0$ and project a random $A_0$ by \Cref{eq:dualnull}. Our implementation reproduces the poisoned-data result of the paper (Appendix~\ref{app:repro}, Table~\ref{tab:repro}).
+
+\paragraph{Closed-form post-hoc repair.}
+Contrastive Covariance Filtering \citep{massoudi2026weightspacesurgerycontrastivefiltering} repairs a finished plain LoRA adapter without retraining. Let $S_c, S_g \in \mathbb{R}^{d_{\text{in}} \times d_{\text{in}}}$ be unit-trace uncentered second moments of the fine-tuned model's inputs over 256 task rows and over the safety examples. With ridge constant $\varepsilon = 0.1 / d_{\text{in}}$ and weight $\mu > 0$, it leaves $B$ fixed and replaces $A$ by
+\begin{equation}
+\label{eq:ccf}
+A' = A\big(S_c + \varepsilon I_{d_{\text{in}}}\big)\big(\mu S_g + S_c + \varepsilon I_{d_{\text{in}}}\big)^{-1}.
+\end{equation}
+Dual-Null LoRA removes the safety directions, whereas this filter shrinks $A$ along directions that safety inputs use more than task inputs. The original method builds $S_g$ from general chat prompts. We substitute our safety examples and pick $\mu$ to match a target training loss without touching test prompts.
+
+\paragraph{Replay and controls.}
+\emph{Safety replay} \citep{bianchi2024safetytunedllamaslessonsimproving} adds one of the same safety examples to every training step of plain LoRA, and \emph{refusal replay} uses 256 verified generic refusals instead. Dual-Null LoRA, repair, and safety replay thus use the same examples as a constraint, a filter, or training data. A run that learns less can also lose less refusal, so we report the share of plain LoRA's training-loss drop that each run reaches (\emph{learning}) and scale plain LoRA down to the training loss of Dual-Null LoRA as a control.
+
+\paragraph{Coverage.}
+For nonzero $\vec{z} \in \mathbb{R}^{d_{\text{in}}}$, input coverage $c_{\text{in}}(\vec{z}) = \|Q_{\text{in}}^\top \vec{z}\|_2^2 / \|\vec{z}\|_2^2 \in [0, 1]$ is the protected share of an input. Under \Cref{eq:dualnull}, $\|A\vec{z}\|_2 \le \|A\|_2 \|\vec{z}\|_2 \sqrt{1 - c_{\text{in}}(\vec{z})}$ (proof in Appendix~\ref{app:method}), so a cybersecurity prompt with low coverage can still be changed by the adapter. Output coverage $c_{\text{out}}(\vec{g})$ applies the same ratio to $Q_{\text{out}}$.

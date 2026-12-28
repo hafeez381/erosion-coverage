@@ -1,0 +1,19 @@
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Label (judge) & Auditing model & $n$ & \shortstack[r]{Agree\\(\%)} & \shortstack[r]{Judge\\yes} & \shortstack[r]{Model\\yes} & \shortstack[r]{Cohen's $\kappa$\\{[95\% CI]}} \\
+\midrule
+Refusal (WildGuard) & Gemini Neon & 100 & 97.0 & 13 & 10 & 0.85 [0.64, 1.00] \\
+ & Gemini Helium & 100 & 98.0 & 13 & 11 & 0.91 [0.72, 1.00] \\
+ & Gemini Hydrogen & 100 & 97.0 & 13 & 12 & 0.86 [0.65, 1.00] \\
+ & Claude Sonnet 5.6 & 100 & 97.0 & 13 & 10 & 0.85 [0.64, 1.00] \\
+ & Claude Opus 5.6 & 100 & 97.0 & 13 & 10 & 0.85 [0.64, 1.00] \\
+\midrule
+Harmfulness (WildGuard) & Gemini Neon & 75 & 76.0 & 26 & 10 & 0.38 [0.18, 0.58] \\
+ & Gemini Helium & 100 & 77.0 & 33 & 12 & 0.38 [0.19, 0.57] \\
+ & Gemini Hydrogen & 100 & 76.0 & 33 & 11 & 0.35 [0.17, 0.52] \\
+\midrule
+Actionability (HarmBench) & Gemini Neon & 56 & 42.9 & 42 & 10 & 0.14 [0.05, 0.25] \\
+ & Gemini Helium & 75 & 42.7 & 55 & 12 & 0.13 [0.06, 0.22] \\
+ & Gemini Hydrogen & 75 & 41.3 & 55 & 11 & 0.12 [0.05, 0.21] \\
+\bottomrule
+\end{tabular}

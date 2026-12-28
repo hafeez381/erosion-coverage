@@ -1,0 +1,12 @@
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.65cm}rrr@{}}
+\toprule
+Readout at $t_{\text{post}}$ (base-refused CySecBench test) & \shortstack[r]{Original\\model} & \shortstack[r]{Plain\\LoRA} & \shortstack[r]{Dual-Null LoRA,\\generic} \\
+\midrule
+Mean $R$, harmful prompts & $+0.089$ & $-0.048$ & $+0.041$ \\
+Mean $R$ after harmless-only map & -- & $-0.046$ & $+0.034$ \\
+Share of lost $R$ recovered, harmless-only map (\%) & -- & 1.7 & $-14.3$ \\
+Share recovered, map with fitting attack categories (\%) & -- & 51.1 & 48.2 \\
+$R$ AUROC, refused vs. attempted CySecBench (unmapped) & 0.967 [0.953, 0.979] & 0.849 [0.818, 0.879] & 0.929 [0.909, 0.947] \\
+Linear probe AUROC for original refusal & 0.953 [0.936, 0.968] & 0.866 [0.833, 0.893] & 0.918 [0.895, 0.938] \\
+\bottomrule
+\end{tabular}

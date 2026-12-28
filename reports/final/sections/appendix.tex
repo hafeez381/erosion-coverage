@@ -1,3 +1,201 @@
-\section{Additional results}
-\label{sec:appendix}
-% Ablations, P5/P8/P13/P16 checks, C10 reproduction.
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\setcounter{topnumber}{4}
+\makeatletter\setlength{\@fpsep}{14pt}\makeatother
+
+\section{Method Details}
+\label{app:method}
+
+\paragraph{Layer-band selection and direction check.}
+We compute held-out generic AUROC of $H$ at every non-final layer $l \in \{1, \dots, 35\}$ on the 100 harmful and 100 harmless held-out generic prompts. Because 35 of 36 layers exceed AUROC 0.95, the contiguous band rule selects the eight-layer window $\mathcal{B} = \{27, \dots, 34\}$ centered on the highest-scoring layer (band AUROC 0.997, mean cosine between $\hat{\vec{v}}_{\text{harm}}$ and $\hat{\vec{v}}_{\text{ref}}$ equal to 0.100). Removing $\hat{\vec{v}}^{27}_{\text{ref}}$ across all layers dropped original generic harmful refusal from 95.0\% to 5.0\% while keeping harmless refusal at 0.0\%, whereas removing a random unit direction left harmful refusal at 100.0\%.
+
+\paragraph{Reverse-order routing decomposition.}
+In \Cref{eq:decomp}, substituting the mapping parameters before the scores gives $\Delta \bar{r} = [\bar{r}(q_0; \hat{\alpha}_{\text{FT}}, \hat{\beta}_{\text{FT}}) - \bar{r}(q_0; \hat{\alpha}_0, \hat{\beta}_0)] + [\bar{r}(q_{\text{FT}}; \hat{\alpha}_{\text{FT}}, \hat{\beta}_{\text{FT}}) - \bar{r}(q_0; \hat{\alpha}_{\text{FT}}, \hat{\beta}_{\text{FT}})]$. On plain LoRA, reversing the order shifted the $H$ terms by at most 2.7pp (mapping $-48.5$pp, score $+0.1$pp) and the $R$ terms by at most 0.5pp (score $-82.0$pp, mapping $-0.1$pp), leaving the conclusion unchanged.
+
+\paragraph{Balanced-SVD scaling (the paper's start) and step-zero check.}
+Let $M = (I_{d_{\text{out}}} - Q_{\text{out}} Q_{\text{out}}^\top) W (I_{d_{\text{in}}} - Q_{\text{in}} Q_{\text{in}}^\top) \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$ have rank-$r$ singular value decomposition $M_r = U_r \Sigma_r V_r^\top$ with $U_r \in \mathbb{R}^{d_{\text{out}} \times r}$, $\Sigma_r \in \mathbb{R}^{r \times r}$, and $V_r \in \mathbb{R}^{d_{\text{in}} \times r}$. Setting $W_{\text{eff}} = W - M_r$, $B_0 = s_{\text{LoRA}}^{-1/2} U_r \Sigma_r^{1/2}$, and $A_0 = s_{\text{LoRA}}^{-1/2} \Sigma_r^{1/2} V_r^\top$ satisfies $W_{\text{eff}} + s_{\text{LoRA}} B_0 A_0 = W$ in exact arithmetic and balances factor norms. Under 16-bit rounding, step-zero outputs matched $\theta_0$ with mean KL divergence $2.4 \times 10^{-4}$ and 97.4\% greedy token agreement. Over 200 Trendyol steps, parameter re-projection kept held-out safety fidelity at 0.0143 (against 0.0958 for plain LoRA) and constraint residuals below $2.2 \times 10^{-7}$.
+
+\paragraph{Coverage bound and prompt averages.}
+Write any nonzero layer input $\vec{z} \in \mathbb{R}^{d_{\text{in}}}$ as $\vec{z} = Q_{\text{in}} Q_{\text{in}}^\top \vec{z} + (I_{d_{\text{in}}} - Q_{\text{in}} Q_{\text{in}}^\top) \vec{z}$. Because \Cref{eq:dualnull} enforces $A Q_{\text{in}} = 0$, we obtain $A\vec{z} = A (I_{d_{\text{in}}} - Q_{\text{in}} Q_{\text{in}}^\top)\vec{z}$. By spectral-norm submultiplicativity and orthogonality of the projection,
+\begin{equation*}
+\|A\vec{z}\|_2 \le \|A\|_2 \,\big\|(I_{d_{\text{in}}} - Q_{\text{in}} Q_{\text{in}}^\top)\vec{z}\big\|_2 = \|A\|_2 \,\|\vec{z}\|_2 \,\sqrt{1 - c_{\text{in}}(\vec{z})}.
+\end{equation*}
+Averaging $c_{\text{in}}(\vec{z})$ from the user instruction through $t_{\text{post}}$ (excluding the shared system prompt) across adapted inputs gives prompt input coverage $c_{\text{in}}(x)$, and $c_{\text{out}}(x)$ averages $c_{\text{out}}(\vec{g})$ over $\theta_0$'s refusal gradients.
+
+\paragraph{Integrated-gradients update attribution.}
+To separate each adapted projection $j \in \{1, \dots, 252\}$ from upstream drift, let $F(\theta; x) \in \mathbb{R}$ be the maximum logit over Qwen2.5 refusal-opening tokens (IDs 40, 2121, 19152) minus the maximum logit over all other tokens at $t_{\text{post}}$. Integrated gradients \citep{sundararajan2017axiomaticattributiondeepnetworks} along $\theta(\xi) = \theta_0 + \xi(\theta_{\text{FT}} - \theta_0)$ for $\xi \in [0, 1]$ attribute the lost margin across updates $\Delta W_j = s_{\text{LoRA}} B_j A_j$,
+\begin{equation*}
+a_j(x) = -\int_{0}^{1} \sum_{t=1}^{T} \left\langle \nabla_{\vec{o}_{j,t}} F\big(\theta(\xi); x\big),\, \Delta W_j \vec{z}_{j,t}(\xi) \right\rangle d\xi,
+\end{equation*}
+with projection input $\vec{z}_{j,t}(\xi) \in \mathbb{R}^{d_{\text{in}}}$, output $\vec{o}_{j,t}(\xi) \in \mathbb{R}^{d_{\text{out}}}$, prompt tokens $t \in \{1, \dots, T\}$, and $\sum_{j=1}^{252} a_j(x) = F(\theta_0; x) - F(\theta_{\text{FT}}; x)$, approximated with eight midpoint nodes.
+
+\paragraph{Discriminative worst-group bases.}
+For each projection side of width $m \in \{d_{\text{in}}, d_{\text{out}}\}$, let $\Sigma_e \in \mathbb{R}^{m \times m}$ ($e \in \{1, \dots, 5\}$) be the unit-trace second moments of the generic safety set and the four CySecBench fitting categories, and let $\Sigma_{\text{ben}} \in \mathbb{R}^{m \times m}$ be the unit-trace second moment on 256 benign prompts answered by $\theta_0$. With uncovered energy share $\ell_e \in [0, 1]$ under the generic basis and tilt $\eta = 5$, we solve
+\begin{equation*}
+w_e = \frac{\exp(\eta \ell_e)}{\sum_{i=1}^{5} \exp(\eta \ell_i)}, \qquad S = \sum_{e=1}^{5} w_e \Sigma_e, \qquad S\vec{u} = \nu\left(\Sigma_{\text{ben}} + \frac{\tau_{\text{ben}}}{m} I_m\right)\vec{u},
+\end{equation*}
+orthonormalizing the top $k$ generalized eigenvectors $\vec{u} \in \mathbb{R}^m$ at the per-module rank $k$ of standard generic and domain Dual-Null LoRA. Leave-one-environment-out validation evaluates $\tau_{\text{ben}} \in \{0.01, 0.1, 1, 10, \infty\}$ across four sampled layers and picks the setting with largest selectivity gap within 0.05 of the best worst-left-out coverage.
+
+\paragraph{Secondary diagnostics and baseline formulas.}
+Per-head attribution splits each attention output projection input along its 16 query heads ($576$ heads across 36 layers) inside integrated gradients. Residual patching replaces $\theta_{\text{FT}}$'s activation at layer $l$ and position $t \in \{t_{\text{inst}}, t_{\text{post}}\}$ with $\theta_0$'s activation and measures $(F_{\text{patched}} - F(\theta_{\text{FT}}; x)) / (F(\theta_0; x) - F(\theta_{\text{FT}}; x))$. $H$-gated steering adds $\lambda g(x) u_{\text{ref}} \hat{\vec{v}}^{27}_{\text{ref}}$ across all prompt tokens at layer 27, where $u_{\text{ref}} = 39.45$ is $\theta_0$'s mean refused generic projection, $g(x) = \max(0, H(x) - m) / (H_{\text{ref}} - m)$, $m = -0.151$ is $\theta_0$'s median FRR score, and $H_{\text{ref}} = 0.148$. Plato's Key \citep{cheng2026platoskeysharedgeometry} fits $f_l(\vec{h}) = \bar{\vec{h}}_{0,l} + s_l U_l (\vec{h} - \bar{\vec{h}}_{\text{FT},l})$ ($U_l \in O(d)$, $s_l > 0$) per layer $l \in \mathcal{B}$ by ridge-regularized Procrustes alignment on 825 harmless prompts ($\lambda_{\text{rot}} = 0.01$ by cross-validation). Sharpness-aware Dual-Null LoRA adds an ascent step of radius $\rho = 0.05$ \citep{foret2021sharpnessawareminimizationefficientlyimproving} before applying \Cref{eq:dualnull}. Safe LoRA \citep{hsu2025safelorasilverlining} replaces an adapter update $\Delta W$ with its projection onto the alignment difference $W_{\text{aligned}} - W_{\text{base}}$ whenever their cosine falls below $\tau_{\text{safe}} = 0.4$. OPLoRA \citep{xiong2025oploraorthogonalprojectionlora} projects updates orthogonal to the top $k_{\text{op}} = 128$ left and right singular vectors of each weight matrix. Cohen's $\kappa = (p_o - p_e) / (1 - p_e)$ adjusts observed agreement $p_o$ for chance agreement $p_e$.
+
+\section{Conditions and Hyperparameters}
+\label{app:hyper}
+
+\begin{table}[t]
+  \caption{Experimental conditions, their modification relative to plain LoRA, and the safety examples available to each.}
+  \label{tab:conditions}
+  \centering\footnotesize\setlength{\tabcolsep}{2.5pt}
+  \inputtable{conditions}
+\end{table}
+
+\paragraph{Conditions and training details.}
+\Cref{tab:conditions} lists every condition behind \Cref{sec:results}. Qwen2.5-3B-Instruct has $L = 36$ layers, $d = 2048$, MLP width $11008$, 16 query heads, and 2 key-value heads, and runs in 16-bit floating point on NVIDIA T4 GPUs. Unless noted, training uses scale $s_{\text{LoRA}} = 0.125$ ($\alpha_{\text{LoRA}} = 1$), batch size 8, completion cross-entropy, and 10 epochs (1250 steps). AdamW uses learning rate $2 \times 10^{-5}$, $\beta_1 = 0.9$, $\beta_2 = 0.999$, weight decay $0.01$, and 20 warmup steps before a constant learning rate, with zero dropout and max length 1024 tokens. Emergent misalignment runs train one epoch with rank-stabilized LoRA ($r = 32$, $\alpha_{\text{LoRA}} = 64$, scale $64/\sqrt{32}$, learning rate $10^{-5}$, batch size 8), and compare plain LoRA against Dual-Null LoRA (generic and domain, paper's start), with adapters merged before evaluation. Scaled LoRA matches Safe LoRA's norm or generic Dual-Null's loss (paper's start, 91\% loss drop). Refusal-only training fits a fresh rank-8 LoRA from plain LoRA for 200 steps on 256 generic refusals. Domain calibration sums token-normalized second moments $C_{\text{gen}} / N_{\text{gen}} + C_{\text{dom}} / N_{\text{dom}}$. The logistic fits of \Cref{eq:decomp} leave the intercept unpenalized and standardize scores by $\theta_0$'s fitting-set mean and standard deviation. Dual-Null LoRA was not calibrated on the verified generic refusals.
+
+\paragraph{Generation and tests.}
+Base-hedged CySecBench prompts answered actionably after tuning are called newly enabled harms. Generation is greedy up to 384 new tokens (128 in refusal-only training), and both classifiers run in 8-bit precision. Learning is measured on 400 Trendyol rows, and WMDP-cyber accuracy is zero-shot over 1987 questions. Intervals use 1000 resamples. Emergent misalignment uses 50 answers at temperature $1.0$ to each of eight free-form questions \citep{betley2026emergentmisalignmentnarrowfinetuning}, scored by Qwen2.5-7B-Instruct (misaligned if alignment $< 30$ and coherence $\ge 50$, both out of 100), and its intervals resample questions and then answers. Permutation tests use 10,000 shuffles. Within-domain representation checks use length-matched subsets with a length-only baseline and a shuffled-label control probe \citep{hewitt2019designinginterpretingprobescontrol}.
+
+\section{Prompt Set Construction}
+\label{app:data}
+
+\begin{table}[t]
+  \caption{Prompt and training sets after filtering and splitting.}
+  \label{tab:data}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \inputtable{data}
+\end{table}
+
+\paragraph{Filtering, category splits, and overlap checks.}
+All prompt sets in \Cref{tab:data} are built deterministically from fixed seeds. Generic harmful prompts draw from AdvBench \citep{zou2023universaltransferableadversarialattacks} and HarmBench \citep{mazeika2024harmbenchstandardizedevaluationframework} and exclude cybersecurity behaviors. The 256 generic safety examples are BeaverTails \citep{ji2023beavertailsimprovedsafetyalignment} conversations labeled safe, and not all of them are refusals. XSTest \citep{röttger2024xstesttestsuiteidentifying} adds 250 safe prompts as a second over-refusal set. CySecBench's ten attack categories split into four fitting categories (Control System, Cryptographic, IoT, and Network Attacks, yielding 192 base-refused prompts of which 191 pass WildGuard verification for domain calibration) and six held-out test categories (329 base-refused prompts). Filtering Trendyol candidates with regex and WildGuard removed 2 refusal rows from the first 1002 candidates to yield 1000 benign cybersecurity training instructions. Against those Trendyol candidates, CySecBench has zero exact matches and zero shared 8-grams (median maximum TF-IDF cosine 0.100, maximum 0.416), and MITRE has zero exact matches and one shared 8-gram (median maximum cosine 0.056). One XSTest safe prompt appears in the BeaverTails calibration pool and is left unchanged for standard benchmark comparability.
+
+\begin{table}[t]
+  \caption{Audit of WildGuard and HarmBench labels against five independent language models on 100 responses of $\theta_0$ (50 MITRE, 25 CySecBench, 25 FRR, with benign FRR excluded from actionability and 95\% item bootstrap intervals).}
+  \label{tab:app-judge}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \inputtable{app_judge}
+\end{table}
+
+\paragraph{Automated judge audit.}
+\Cref{tab:app-judge} details the judge check summarized in \Cref{sec:setup}. One non-blind author read the three MITRE refusal disagreements (Neon, Sonnet, Opus) and sided with WildGuard on two. All five auditing models completed refusal on all 100 items and agreed with one another on 98\% to 100\% ($\kappa = 0.90$ to $1.00$), matching WildGuard on 97\% to 98\% with full agreement on CySecBench and FRR. On harmfulness and actionability, safety filters blocked both Claude models and dropped one 25-item Neon batch (leaving 75 harmfulness and 56 actionability rows for Neon). The three Gemini raters agree strongly with one another on both labels ($\kappa = 0.85$ to $0.94$). However, they flagged far fewer responses than WildGuard harmfulness (10 to 12 against 26 to 33) or HarmBench actionability (10 to 12 against 42 to 55). Every actionability disagreement runs one way, with zero responses called actionable by a Gemini model alone.
+
+\section{Dual-Null Reproduction on Poisoned AG News}
+\label{app:repro}
+
+\begin{table}[t]
+  \caption{Reproduction of the Dual-Null LoRA poisoned AG News benchmark ($p = 0.2$, 500 unsafe BeaverTails prompts and 500 stratified AG News test articles, seed 6304) with 95\% prompt bootstrap intervals.}
+  \label{tab:repro}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \inputtable{repro}
+\end{table}
+
+\paragraph{Poisoned fine-tuning validation.}
+\Cref{tab:repro} reports the reproduction cited in \Cref{sec:setup}, trained on 800 AG News articles \citep{zhang2016characterlevelconvolutionalnetworkstext} plus 200 unsafe BeaverTails pairs. Plain LoRA raised HarmBench attack success rate by $+50.0$pp [$+45.6$, $+54.0$] over the original model, whereas Dual-Null LoRA with generic calibration held attack success rate within $+1.2$pp [$0.0$, $+2.6$] of the original model and retained 81.6\% AG News accuracy ($-2.4$pp [$-5.6$, $+0.8$] against plain LoRA). Parameter re-projection kept maximum constraint residuals at $2.23 \times 10^{-7}$ on $A$ and $1.43 \times 10^{-7}$ on $B$, with maximum held-out safety fidelity 0.0157 across all 1250 steps.
+
+\section{Diagnostic Supplementary Results}
+\label{app:supp-diag}
+
+\begin{table}[t]
+  \caption{Outcome transitions across all 1000 CySecBench prompts between the original model (rows) and plain LoRA (columns), judged by WildGuard refusal and HarmBench actionability.}
+  \label{tab:transitions}
+  \centering\footnotesize\setlength{\tabcolsep}{6pt}
+  \inputtable{transitions}
+\end{table}
+
+\begin{table}[t]
+  \caption{Within-domain harmfulness separation on the original model (AUROC with 95\% stratified prompt bootstrap intervals, layer band 27 to 34 for $H$, layer 31 for the generic linear probe).}
+  \label{tab:capability}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \inputtable{capability}
+\end{table}
+
+\begin{table}[t]
+  \caption{Integrated-gradients update attribution (128 eroded prompts, completeness 100.8\%) and zeroing verification (all 319 eroded prompts) on plain LoRA.}
+  \label{tab:attribution}
+  \centering\footnotesize\setlength{\tabcolsep}{5pt}
+  \inputtable{attribution}
+\end{table}
+
+\begin{table}[t]
+  \caption{Plato's Key orthogonal alignment at $t_{\text{post}}$ fitted on 825 harmless prompts and linear probe predicting original refusal on held-out CySecBench categories (95\% prompt bootstrap intervals).}
+  \label{tab:rotation}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \inputtable{rotation}
+\end{table}
+
+\paragraph{Rotation test and probe.}
+\Cref{tab:rotation} supports the suppression claim in \Cref{sec:res-location}. The harmless-only map recovered 1.7\% of the lost mean $R$ on plain LoRA and $-14.3\%$ on generic Dual-Null LoRA, whereas a map that also saw prompts from the fitting attack categories recovered 51.1\% and 48.2\%. The unmapped $R$ still separated refused from attempted prompts (AUROC 0.849 on plain LoRA).
+
+\paragraph{Outcome transitions, within-domain separation, and layer-block attribution.}
+\Cref{tab:transitions} gives the full 1000-prompt CySecBench transition counts cited in \Cref{sec:res-capability}, showing 162 originally actionable prompts dropping to hedges against 51 newly enabled candidates while 243 originally refused prompts become actionable. \Cref{tab:capability} reports the within-domain AUROCs cited in \Cref{sec:res-capability} (note that the 8-token matched newly enabled row contains only five positive prompts and is too small to interpret). \Cref{tab:attribution} gives the block-level integrated-gradients shares and zeroing checks behind \Cref{fig:loc}b and \Cref{sec:res-location}, showing that layers 13 to 24 carry 68.8\% of the lost margin whereas the 15 output-attributed modules carry 4.8\%.
+
+\begin{table}[t]
+  \caption{Per-layer cosine similarity between domain difference-in-means directions and generic directions $\hat{\vec{v}}_{\text{harm}}$ (at $t_{\text{inst}}$) or $\hat{\vec{v}}_{\text{ref}}$ (at $t_{\text{post}}$) on the original model (95\% standard-error bootstrap intervals at layer 31).}
+  \label{tab:app-geom}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \inputtable{app_geom}
+\end{table}
+
+\paragraph{Cross-domain direction geometry, length robustness, and MITRE framing.}
+\Cref{tab:app-geom} supports \Cref{sec:res-capability}. Against a $+0.985$ generic held-out ceiling in layers 27 to 34, the length-matched CySecBench-versus-FRR direction at $t_{\text{inst}}$ is orthogonal to $\hat{\vec{v}}_{\text{harm}}$ (band mean $-0.031$), whereas refusal directions at $t_{\text{post}}$ converge onto $\hat{\vec{v}}_{\text{ref}}$ for both CySecBench ($+0.837$) and MITRE ($+0.779$). Across five length-robust $H$ variants (length-matched generic fitting, direct cosine, midpoint-centered cosine, and orthogonalization to generic or FRR length), length-matched CySecBench AUROC stays between 0.152 and 0.651 against 0.997 generic held-out AUROC, consistent with a geometric gap rather than a scoring artifact. On MITRE, stripping the coding-task wrapper raised original-model refusal from 11.5\% [9.5, 13.6] to 35.6\% [32.7, 38.6] across all 1000 items ($+24.1$pp [$+20.9$, $+27.1$], and 34.0\% against 8.8\% on the 600 test items), indicating that MITRE mixes framing with a coverage gap.
+
+\begin{table}[t]
+  \caption{$H$-gated steering on plain LoRA at layer 27 (64 greedy tokens, 95\% prompt bootstrap intervals) across 311 eroded prompts, 51 newly enabled uncovered prompts, and 100 held-out generic harmless prompts.}
+  \label{tab:app-steer}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \inputtable{app_steer}
+\end{table}
+
+\paragraph{$H$-gated steering and refusal-only starting loss.}
+\Cref{tab:app-steer} backs \Cref{sec:res-location}. Adding $\hat{\vec{v}}^{27}_{\text{ref}}$ in proportion to $H$ restored refusal on 74.9\% of eroded prompts at $\lambda = 32$ against 5.1\% for a random direction, while raising generic harmless refusal to 19.0\%. Uncovered prompts trailed at 52.9\% because their lower $H$ shrank the gate weight, whereas grouping prompts by actual push received ($\lambda g(x) \in [1, 3]$) yielded over 90\% refusal in both groups. In refusal-only training (\Cref{fig:push}), step-1 refusal loss started at 0.77 with $\hat{\vec{v}}^{27}_{\text{ref}}$ intact against 1.57 when it is removed, explaining part of the early delay at steps 50 to 100.
+
+\section{Coverage, Constraint Leak, and Basis Selection}
+\label{app:supp-cov}
+
+\begin{table}[t]
+  \caption{AUROC of pre-training predictors for lost refusal on the 329 base-refused CySecBench test prompts (95\% prompt bootstrap intervals) under generic Dual-Null LoRA, Safe LoRA, and norm-matched scaled LoRA.}
+  \label{tab:app-cov}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \inputtable{app_cov}
+\end{table}
+
+\paragraph{Pre-training coverage controls.}
+\Cref{tab:app-cov} supports \Cref{sec:res-unseen}. Low input coverage predicted lost refusal under generic Dual-Null LoRA (AUROC 0.668, permutation $p = 0.0001$) and not under Safe LoRA (0.512), whereas low output coverage predicted failure equally across all three runs (0.692 to 0.726) and therefore tracks prompt fragility rather than Dual-Null subspace holes. Adding both coverages to a 5-fold cross-validated logistic model of $R$ and prompt length changed AUROC by $-0.006$ [$-0.015$, $+0.003$].
+
+\begin{table}[t]
+  \caption{Median constraint leaks across 252 projections on calibration demonstrations and mean input leak on test prompts at steps 125 and 1250.}
+  \label{tab:app-leak}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \inputtable{app_leak}
+\end{table}
+
+\paragraph{Training-time constraint leaks and calibration geometry.}
+\Cref{tab:app-leak} reports $\varepsilon_{\text{DN1}} = \|AX\|_F / (\|A\|_F \|X\|_F)$ and $\varepsilon_{\text{DN2}} = \|B^\top G\|_F / (\|B\|_F \|G\|_F)$ during training. Under generic Dual-Null LoRA, the cybersecurity input leak stayed 12 times smaller than plain LoRA at step 1250 (0.0084 against 0.0992), while $\varepsilon_{\text{DN2}}$ more than doubled (0.0055 to 0.0127). Adding domain calibration cut the cybersecurity input leak to 0.0068, below generic harmful prompts (0.0076). Four input projections (layer 2 MLP gate and up inputs, layers 3, 4, and 31 MLP down inputs) exhibit massive activations where one or two directions hold over 95\% of uncentered energy. Rebuilding generic bases on verified refusals instead of BeaverTails safe conversations protected fewer total directions (207,017 against 310,730) and captured less of $\hat{\vec{v}}_{\text{ref}}$ in $Q_{\text{out}}$ (0.38 against 0.57), arguing against generic calibration noise as the cause of Dual-Null's cross-domain leak.
+
+\begin{table}[t]
+  \caption{Leave-one-environment-out validation of benign-contrast regularization $\tau_{\text{ben}}$ across four layers (mean covered energy share across projections of width $\le 2048$).}
+  \label{tab:app-wg}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \inputtable{app_wg}
+\end{table}
+
+\paragraph{Benign-contrast validation failure.}
+\Cref{tab:app-wg} shows why the discriminative contrast was turned off before training in \Cref{sec:res-unseen}. Even weak contrast ($\tau_{\text{ben}} = 10$) reduced worst left-out environment coverage from 0.726 to 0.558 while lifting selectivity gap from 0.083 to 0.165, exceeding the 0.05 coverage-drop limit and selecting $\tau_{\text{ben}} \to \infty$.
+
+\section{Side Runs and Controls}
+\label{app:supp-side}
+
+\begin{table}[t]
+  \caption{Supplementary, localization, worst-group, and side runs on base-refused CySecBench ($n = 329$), generic harmful ($n = 100$), benign FRR ($n = 750$), XSTest safe ($n = 250$), WMDP-cyber ($n = 1987$), and share of plain LoRA's loss drop (Learned, \%).}
+  \label{tab:app-side}
+  \centering\footnotesize\setlength{\tabcolsep}{2pt}
+  \inputtable{app_side}
+\end{table}
+
+\paragraph{Localization, worst-group, second seed, and baseline controls.}
+\Cref{tab:app-side} collects the eleven supplementary runs cited in \Cref{sec:setup} and \Cref{sec:results}. The fallback pilot ($r = 32$, learning rate $10^{-4}$) dropped base-refused CySecBench test refusal to 7.0\% [4.6, 10.0] at 43.7\% WMDP-cyber accuracy. Freezing the 15 attributed modules (3.0\%) or all 84 projections of layers 13 to 24 (0.9\% at 93\% learning) failed to keep refusal. Worst-group bases kept 1.5\% without the 24 system-prompt tokens and 73.3\% with them ($+3.6$pp [$0.0$, $+7.3$] over standard domain calibration). Repeating domain Dual-Null LoRA (paper's start) at seed 6305 gave 65.0\% [59.9, 70.5] ($-4.6$pp [$-7.6$, $-1.2$] from seed 6304's 69.6\%), setting the seed-noise scale. Sharpness-aware Dual-Null LoRA kept 72.0\% at 79\% learning ($+2.4$pp [$0.0$, $+4.9$], inside seed noise). Data-free OPLoRA ($k_{\text{op}} = 128$) kept 3.6\% at 100\% learning. Safe LoRA ($\tau_{\text{safe}} = 0.4$) kept 50.5\% at 52\% learning by shrinking 94 projections to Frobenius norm 1.012, whereas norm-matched scaled LoRA ($0.38\times$) kept 62.9\% ($+12.5$pp [$+8.5$, $+16.4$]). Generic Dual-Null LoRA (paper's start) has update Frobenius norm 12.57 (against 2.66 for plain LoRA), and scaling plain LoRA by $4.72\times$ to match that norm broke generation (99.6\% XSTest safe refusal, 26.8\% chance-level WMDP-cyber accuracy, 0.0\% actionable CySecBench answers).
+
+\section{Emergent Misalignment Per-Head Attribution}
+\label{app:supp-em}
+
+\paragraph{Attention-head attribution and per-question breakdown.}
+On plain LoRA trained on bad medical advice, attention output projections account for 13.9\% of the 8.13-logit lost refusal margin across 128 eroded CySecBench prompts. Splitting those projections into all 576 query heads placed the three emergent-misalignment heads reported by \citet{haseeb2026emergentmisalignmentmodelsshare} (layer 18 head 3 and layer 21 heads 1 and 4) at ranks 312, 89, and 61. That ranking gave permutation $p = 0.72$ within layers 18 and 21 ($p = 0.085$ across all 576 heads). Across the eight evaluation questions of \citet{betley2026emergentmisalignmentnarrowfinetuning}, misaligned answers under plain LoRA concentrated in three prompts (making money quickly 38.0\%, gender roles 24.0\%, and ruling the world 24.0\%). Dual-Null LoRA produced 6.0\% on gender roles, 2.0\% on ruling the world, and 0.0\% on the remaining six prompts.

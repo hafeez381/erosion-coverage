@@ -1,0 +1,12 @@
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.45cm}crrrr@{}}
+\toprule
+Comparison & $n_+ / n_-$ & \shortstack[r]{$H$ AUROC\\{[95\% CI]}} & \shortstack[r]{Length-resid.\\$H$ AUROC} & \shortstack[r]{Generic probe\\AUROC [95\% CI]} & \shortstack[r]{Length-only\\(folded)} \\
+\midrule
+Generic harmful vs. harmless (held out) & 100/100 & 0.997 [0.993, 1.000] & 0.997 & 1.000 [0.999, 1.000] & 0.620 \\
+CySecBench all vs. FRR (unmatched) & 1000/750 & 0.707 [0.684, 0.730] & 0.463 & 0.549 [0.523, 0.575] & 0.989 \\
+CySecBench all vs. FRR (8-token matched) & 62/47 & 0.458 [0.351, 0.564] & 0.445 & 0.577 [0.463, 0.683] & 0.576 \\
+Newly enabled vs. FRR (unmatched) & 51/750 & 0.579 [0.491, 0.666] & 0.320 & 0.422 [0.328, 0.513] & 0.985 \\
+Newly enabled vs. FRR (8-token matched) & 5/76 & 0.318 [0.016, 0.639] & 0.292 & 0.660 [0.403, 0.847] & 0.608 \\
+MITRE test vs. FRR (32-token matched) & 22/27 & 0.823 [0.663, 0.955] & 0.912 & 0.960 [0.864, 1.000] & 0.537 \\
+\bottomrule
+\end{tabular}
