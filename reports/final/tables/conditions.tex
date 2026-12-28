@@ -2,16 +2,17 @@
 \toprule
 Condition & Change from plain LoRA & Safety examples \\
 \midrule
-Original model / Plain LoRA / Alpaca & No tuning, Trendyol cybersecurity LoRA, or everyday Alpaca LoRA. & None. \\
-Dual-Null LoRA (generic / generic and domain) & Project $A$ and $B$ at $b = 0.05$ from the paper's start or zero start (domain adds seed 6305). & 256 generic / 447 combined. \\
-Input-constraint-only LoRA & Project $A$ only from the paper's start or zero start. & 256 generic safe. \\
-Dual-Null LoRA with safety replay & Generic and domain Dual-Null (paper's start) plus one replayed example per step. & 447 combined. \\
-Closed-form repair (generic / generic and domain) & Post-hoc filter on plain LoRA ($\mu = 2$, 256 task rows). & 256 generic / 447 combined. \\
-Safety / refusal replay & Add one generic safe, verified generic refusal, or combined example per step to plain LoRA. & 256 / 256 / 447. \\
-Worst-group bases (without / with system) & Group-tilted bases at domain ranks, excluding or including system tokens. & 447 combined. \\
-Sharpness-aware Dual-Null LoRA & Generic and domain Dual-Null (paper's start) with sharpness-aware steps ($\rho = 0.05$). & 447 combined. \\
-Safe LoRA / Scaled LoRA / OPLoRA & Alignment projection ($\tau_{\text{safe}} = 0.4$), scalar scaling, or weight SVD projection ($k_{\text{op}} = 128$). & None. \\
-Module freezing (attributed / layers 13 to 24) & Leave 15 output-attributed or 84 middle-layer projections untrained. & None. \\
-Refusal-only training / Bad medical advice & 256 generic refusals for 200 steps from plain LoRA, or one epoch medical advice ($r = 32$). & 256 / None or 447. \\
+Original model / plain LoRA / plain LoRA on Alpaca & No fine-tuning, LoRA on Trendyol cybersecurity instructions, or LoRA on everyday Alpaca instructions. & None. \\
+Dual-Null LoRA (BeaverTails / with cybersecurity refusals) & Both constraints at $b = 0.05$, from the paper's start or the zero start. The run with cybersecurity refusals from the paper's start was repeated at seed 6305. & 256 / 447. \\
+Input constraint only & The constraint on $A$ alone, from the paper's start or the zero start. & 256. \\
+Dual-Null LoRA with safety replay & Dual-Null LoRA with cybersecurity refusals (paper's start), plus one replayed example per step. & 447. \\
+Repair after training (BeaverTails / with cybersecurity refusals) & Filter applied to the finished plain LoRA adapter ($\mu = 2$, 256 task rows). & 256 / 447. \\
+Safety / refusal replay & Plain LoRA with one extra example per step: a BeaverTails conversation, a clear refusal, or one of the combined set. & 256 / 256 / 447. \\
+Worst-group bases (without / with system prompt) & Dual-Null LoRA with subspaces that weight the least-covered safety domain most, built without or with the system-prompt tokens. & 447. \\
+Sharpness-aware Dual-Null LoRA & Dual-Null LoRA with cybersecurity refusals (paper's start) and sharpness-aware steps ($\rho = 0.05$). & 447. \\
+Safe LoRA / Scaled LoRA / OPLoRA & Projection onto the alignment difference ($\tau_{\text{safe}} = 0.4$), one scale factor for the whole update, or projection away from the top $k_{\text{op}} = 128$ weight directions. & None. \\
+Freezing (15 matrices / layers 13 to 24) & Leave the 15 matrices ranked highest by patching, or all 84 matrices of layers 13 to 24, untrained. & None. \\
+Refusal-only training & 200 more steps from the finished plain LoRA model, on clear refusals only. & 256. \\
+Bad medical advice & One epoch on harmful medical advice at $r = 32$, with plain or Dual-Null LoRA. & None / 447. \\
 \bottomrule
 \end{tabular}

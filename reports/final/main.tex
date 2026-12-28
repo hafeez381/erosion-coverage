@@ -23,6 +23,8 @@
 \makeatletter\renewcommand{\@notice}{}\makeatother
 \makeatletter\setlength{\@fptop}{0pt}\makeatother
 \setlist{nosep, leftmargin=1.4em}
+\setlength{\textfloatsep}{10pt plus 2pt minus 4pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
 
 % A table that make_tables.py has not written yet shows a placeholder instead of breaking the build.
 \newcommand{\inputtable}[1]{\IfFileExists{tables/#1.tex}{\input{tables/#1.tex}}{\fbox{\texttt{tables/#1.tex} not generated yet}}}
@@ -45,9 +47,12 @@
 \input{sections/method}
 \input{sections/setup}
 \input{sections/results}
+\input{sections/discussion}
+\input{sections/limitations}
 \input{sections/conclusion}
 
 \clearpage
+
 \bibliographystyle{plainnat}
 \bibliography{refs}
 

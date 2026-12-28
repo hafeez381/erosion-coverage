@@ -1,8 +1,4 @@
 \section{Limitations}
 \label{sec:limitations}
 
-We test one model (Qwen2.5-3B-Instruct), one system prompt, and one unseen domain (cybersecurity). Only generic and domain Dual-Null (paper's start) ran two seeds, so prompt intervals omit training variance and the 4.6pp seed shift makes single-seed gaps near 5pp unreliable.
-
-All behavioral metrics rely on automated judges (WildGuard, HarmBench-Mistral-7b-val-cls, Qwen2.5-7B-Instruct). Our audit checked only $\theta_0$ responses using other models rather than human labeling (one non-blind author checked three refusal disagreements), and audited no fine-tuned models. Auditors match WildGuard on refusal yet diverge on harmfulness and actionability, so actionability counts are specific to HarmBench. Emergent misalignment uses eight questions (three supply most cases), and lower misalignment does not show a shared mechanism.
-
-Dual-Null LoRA and Contrastive Covariance Filtering are prior methods, and repair needs task and safety inputs. Refusal-only training uses a 128-token cap with no random-direction control and higher starting loss when ablating $\hat{\vec{v}}^{27}_{\text{ref}}$. Domain Dual-Null lacks an exact loss-matched plain control, domain replay was not loss-matched, and Dual-Null was not calibrated on verified generic refusals.
+We tested one model, one system prompt and one target domain. In the only condition we repeated, changing the seed shifted refusal by 4.6 percentage points. Small differences may therefore change across runs. We did not independently check the automatic labels for fine-tuned responses or emergent misalignment. We matched plain LoRA's training loss to just one Dual-Null run. In other comparisons, learning less may explain some of the protection. We also tested clear refusals in replay without training Dual-Null LoRA on that set.
