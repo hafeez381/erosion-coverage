@@ -5,7 +5,7 @@ Condition & Change from plain LoRA & Safety examples \\
 Original model / Plain LoRA / Alpaca & No tuning, Trendyol cybersecurity LoRA, or everyday Alpaca LoRA. & None. \\
 Dual-Null LoRA (generic / generic and domain) & Project $A$ and $B$ at $b = 0.05$ from the paper's start or zero start (domain adds seed 6305). & 256 generic / 447 combined. \\
 Input-constraint-only LoRA & Project $A$ only from the paper's start or zero start. & 256 generic safe. \\
-Dual-Null LoRA with refusal replay & Generic and domain Dual-Null (paper's start) plus one replayed example per step. & 447 combined. \\
+Dual-Null LoRA with safety replay & Generic and domain Dual-Null (paper's start) plus one replayed example per step. & 447 combined. \\
 Closed-form repair (generic / generic and domain) & Post-hoc filter on plain LoRA ($\mu = 2$, 256 task rows). & 256 generic / 447 combined. \\
 Safety / refusal replay & Add one generic safe, verified generic refusal, or combined example per step to plain LoRA. & 256 / 256 / 447. \\
 Worst-group bases (without / with system) & Group-tilted bases at domain ranks, excluding or including system tokens. & 447 combined. \\
