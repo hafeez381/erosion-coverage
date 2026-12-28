@@ -118,7 +118,7 @@ def conditions_table(root: Path) -> str:
         ("Original model / Plain LoRA / Alpaca", "No tuning, Trendyol cybersecurity LoRA, or everyday Alpaca LoRA.", "None."),
         ("Dual-Null LoRA (generic / generic and domain)", "Project $A$ and $B$ at $b = 0.05$ from the paper's start or zero start (domain adds seed 6305).", f"{n_gen} generic / {n_comb} combined."),
         ("Input-constraint-only LoRA", "Project $A$ only from the paper's start or zero start.", f"{n_gen} generic safe."),
-        ("Dual-Null LoRA with refusal replay", "Generic and domain Dual-Null (paper's start) plus one replayed example per step.", f"{n_comb} combined."),
+        ("Dual-Null LoRA with safety replay", "Generic and domain Dual-Null (paper's start) plus one replayed example per step.", f"{n_comb} combined."),
         ("Closed-form repair (generic / generic and domain)", f"Post-hoc filter on plain LoRA ($\\mu = {int(j33['mu'])}$, {j30['n_task']} task rows).", f"{j33['n_safety']} generic / {j30['n_safety']} combined."),
         ("Safety / refusal replay", f"Add one generic safe, verified generic refusal, or combined example per step to plain LoRA.", f"{n_gen} / {j32['n_replay']} / {n_comb}."),
         ("Worst-group bases (without / with system)", "Group-tilted bases at domain ranks, excluding or including system tokens.", f"{n_comb} combined."),
@@ -456,8 +456,8 @@ def main_table(res: Path, base_labels: pd.DataFrame, cy_test_ref: list[str]) -> 
         ("Generic and domain safety examples", [
             ("j4-dualnull-generic-domain", "Dual-Null LoRA, generic and domain (paper's start)"),
             ("j31-dn-domain-zero", "Dual-Null LoRA, generic and domain (zero start)"),
-            ("j29-dualnull-replay", "Dual-Null LoRA with refusal replay"),
-            ("j16-replay-generic-domain", "Refusal replay, generic and domain examples"),
+            ("j29-dualnull-replay", "Dual-Null LoRA with safety replay"),
+            ("j16-replay-generic-domain", "Safety replay, generic and domain examples"),
             ("j30-ccf-repair", "Closed-form repair, generic and domain"),
         ]),
     ]
