@@ -139,7 +139,7 @@ def choices(name="choices", size=(2.62, 1.62), titles=False):
     ax.set_yticks(ys, [s.replace(", ", ",\n").replace("No output ", "No output\n").replace("With system ", "With system\n").replace("Without system ", "Without system\n") for s in labels] if titles else labels)
     ax.tick_params(axis="y", length=0)
     if titles:  # the examples that each group uses, as in methods()
-        for y, title in ((-0.62, "256 general examples"), (3.38, "With 191 cyber refusals")):
+        for y, title in ((-0.62, "256 general examples"), (3.38, "With 191 cyber refusals,\npaper's start")):
             ax.text(2, y, title, ha="left", va="bottom", fontweight="bold", fontsize=7)
         ax.set_ylim(-1.0, 5.5)
     ax.invert_yaxis()
