@@ -1,6 +1,8 @@
-# Running the remaining GPU jobs
+# GPU jobs
 
-Order, inputs and outputs of every remaining job. Platform rules are in `docs/compute.md`; job numbers follow guide §5.1.
+**Status (2026-12-30): the project is finished and no job is pending.** Never run: `p24-contrast`, `j25-plain-l4`, `j26-dualnull-domain-l4`, `j27-dualnull-contrast`, `p29-basin`, `p31-best-of-n`, and seed 6305 of jobs 3 and 15. The times are the estimates made before the runs.
+
+Order, inputs and outputs of every job. Platform rules are in `docs/compute.md`; job numbers follow guide §5.1.
 Every job name below is also its folder in `results/` and in the Hugging Face repo `atml-g17/ec-runs`.
 
 ## Before the first job
@@ -13,7 +15,7 @@ Every job name below is also its folder in `results/` and in the Hugging Face re
 3. **Storage.** A checkpoint is about 180 MB at rank 8 and 720 MB at rank 32, one every 125 steps or 30 minutes. A
    set of bases is about 4.6 GB. Nothing is overwritten: bases built at another budget or variant get their own name.
 
-## New experiments (from 2026-12-24)
+## Experiments added from 2026-12-24
 
 One command starts any of them on your own Kaggle account:
 
@@ -80,7 +82,7 @@ Optional, only if their trigger fires (guide §0.9): P13 bases without the atten
 nosink`, then `c9_coverage.py --calib generic_nosink`), P14 exact step 0 (`train.py --dn-init zero`), a P16 training run
 on the targeted bases (`train.py --condition dualnull_generic_targeted`), P8's GPU variant (`p8_length_robust_h.py --last-k 4`).
 
-Later phase (C21): rerun jobs 3, 4, 5 and 10 with `SEED = 6305`, then `6306` in their kernels (job names get `-s<seed>`),
+Not run, except job 4 at seed 6305 (C21, more seeds): rerun jobs 3, 4, 5 and 10 with `SEED = 6305`, then `6306` in their kernels (job names get `-s<seed>`),
 and the plain run with its Safe LoRA in `kaggle_c21_plain`, all from `main`. Then `python scripts/c21_seeds.py`.
 
 ## CPU analysis (laptop, from committed results)
