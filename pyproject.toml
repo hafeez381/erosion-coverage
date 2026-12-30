@@ -1,7 +1,7 @@
 [project]
 name = "ec"
 version = "0.1.0"
-description = "Diagnosing and Blocking Alignment Erosion Under Fine-Tuning via Discriminative Domain-Invariant Subspaces"
+description = "Diagnosing and Mitigating Alignment Erosion Under Fine-Tuning via Cross-Domain Safety Subspaces"
 requires-python = ">=3.10,<3.14"
 dependencies = [
     "torch>=2.4",
@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "matplotlib>=3.9"]
 gpu = ["bitsandbytes>=0.43"]
 
 [build-system]

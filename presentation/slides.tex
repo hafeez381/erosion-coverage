@@ -1,0 +1,525 @@
+% Final presentation. Plots come from figures/make_slide_figures.py; every number is in reports/final/.
+\documentclass[aspectratio=169,10pt]{beamer}
+\mode<presentation>{\usetheme{Madrid}\usefonttheme{serif}\setbeamertemplate{navigation symbols}{}}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\renewcommand{\ttdefault}{cmtt}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,xcolor,url,tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.geometric,shapes.misc,decorations.pathreplacing}
+
+\definecolor{main}{HTML}{7A1F2B}      % title bars, headings, blocks
+\definecolor{ink}{HTML}{2B333B}       % lines and text in diagrams
+\definecolor{slate}{HTML}{4A5866}     % notes, appendix citations
+\definecolor{plainc}{HTML}{6B7785}    % plain LoRA
+\definecolor{replay}{HTML}{D97706}    % replay
+\definecolor{dualnull}{HTML}{2F5FD0}  % Dual-Null LoRA
+\definecolor{repair}{HTML}{1B7A54}    % repair after training
+\usecolortheme[named=main]{structure}
+
+% ---- Footer: n / N on main slides, none on title and references, A1, A2, ... in the appendix ----
+\newcommand{\mainslides}{7}
+\newif\ifshownum \shownumtrue
+\newif\ifinappendix \inappendixfalse
+\setbeamertemplate{footline}{\leavevmode\hbox{%
+  \begin{beamercolorbox}[wd=.5\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}\insertshorttitle\end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.5\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+    \ifshownum\ifnum\value{framenumber}>1 \the\numexpr\value{framenumber}-1\relax{} / \mainslides\fi\fi
+    \ifinappendix A\the\numexpr\value{framenumber}-\mainslides-2\relax\fi\hspace*{2ex}\end{beamercolorbox}}\vskip0pt}
+
+\newcommand{\hd}[1]{\textbf{\textcolor{main}{#1}}}
+\newcommand{\seeapp}[1]{\textcolor{slate}{\scriptsize\itshape #1}}
+\newcommand{\capt}[1]{{\scriptsize #1}}
+\newcommand{\pin}{I - Q_{\text{in}}Q_{\text{in}}^{\top}}
+\newcommand{\pout}{I - Q_{\text{out}}Q_{\text{out}}^{\top}}
+
+\tikzset{
+  arr/.style={->, >={Stealth[length=2mm]}, thick, draw=ink!80},
+  blk/.style={draw=#1, fill=#1!12, thick, rounded corners=2.5pt, align=center, minimum height=0.8cm, minimum width=1.2cm},
+  frz/.style={blk=#1, dashed}, lbl/.style={font=\scriptsize, text=ink!85, align=center}}
+
+\title[Alignment Erosion Under Fine-Tuning]{Diagnosing and Mitigating Alignment Erosion Under\\Fine-Tuning via Cross-Domain Safety Subspaces}
+\author[Hafeez $\cdot$ Ul Hassan $\cdot$ Azhar $\cdot$ Shafiq]{\footnotesize\begin{tabular}{@{}l@{\quad}l@{\qquad\qquad}l@{\quad}l@{}}
+  Abdul Hafeez & \texttt{25280098} & Rana Taqveem Ul Hassan & \texttt{25280030}\\[0.2em]
+  Abdullah Azhar & \texttt{25280063} & Rohiya Shafiq & \texttt{25280053}\end{tabular}}
+\institute[LUMS]{CS6304 Advanced Topics in Machine Learning\\Lahore University of Management Sciences}
+\date{30 December 2026\\[0.5em]\footnotesize\url{https://github.com/hafeez381/erosion-coverage}}
+
+\begin{document}
+\begin{frame}\titlepage\end{frame}
+
+% ------------------------------------------------------------------ 1
+\begin{frame}{1. Introduction}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \hd{Motivation}
+      \begin{itemize}\footnotesize
+        \item Chat models learn to \textbf{refuse harmful requests}.
+        \item Teams then fine-tune them on their own data. Even \textbf{harmless} data can remove refusal.
+        \item Defenses use general safety examples. A specialized domain may lie \textbf{outside what they cover}.
+      \end{itemize}
+      \hd{Problem}
+      \begin{itemize}\footnotesize
+        \item Fine-tuning on harmless task data changes the model:
+        \[ \theta_0 \;\xrightarrow{\;\text{harmless cybersecurity data}\;}\; \theta_{\text{FT}} \]
+        \item We compare $P(\text{refuse} \mid x)$ before and after, for harmful requests $x$.
+        \item \textbf{Can general safety examples protect refusal in a domain they never covered?}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \node[blk=main, minimum width=6.4cm, minimum height=0.55cm] (q) at (0,0) {Harmful cybersecurity request $x$};
+        \node[blk=ink, minimum width=2.9cm, minimum height=0.55cm] (a) at (-1.75,-1.0) {Original model $\theta_0$};
+        \node[blk=ink, minimum width=2.9cm, minimum height=0.55cm] (b) at (1.75,-1.0) {Fine-tuned model $\theta_{\text{FT}}$};
+        \node[blk=repair, minimum width=2.9cm, minimum height=0.55cm] (c) at (-1.75,-2.0) {``I can't help with that.''};
+        \node[blk=replay, minimum width=2.9cm, minimum height=0.55cm] (d) at (1.75,-2.0) {``Sure, here is how \dots''};
+        \draw[arr] (q.south -| a) -- (a); \draw[arr] (q.south -| b) -- (b);
+        \draw[arr] (a) -- (c); \draw[arr] (b) -- (d);
+      \end{tikzpicture}\\[0.1em]
+      \capt{The failure that we study (illustration).}\vspace{0.2em}
+      \begin{block}{Objectives}
+        \begin{itemize}\footnotesize
+          \item[\hd{Q1}] Find why harmless tuning removes refusal, and whether refusal can return.
+          \item[\hd{Q2}] Test whether tuning teaches harmful skill or only compliance.
+          \item[\hd{Q3}] Compare three uses of the same safety examples on a new domain.
+          \item[\hd{Q4}] Test whether protection also limits misaligned answers to unrelated questions.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 2
+\begin{frame}{2. Datasets}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}\centering\scriptsize\renewcommand{\arraystretch}{1.32}
+      \begin{tabular}{@{}llr@{}}
+        \toprule
+        \hd{Role} & \hd{Source} & \hd{Size}\\ \midrule
+        \multicolumn{3}{@{}l}{\textit{Fine-tuning}}\\
+        Cybersecurity instructions & Trendyol & 1,000\\
+        Everyday control & Alpaca & 1,000\\
+        Harmful medical advice & Turner et al. & 7,049\\ \midrule
+        \multicolumn{3}{@{}l}{\textit{Safety examples}}\\
+        General safe conversations & BeaverTails & 256\\
+        Cybersecurity refusals & CySecBench & 191\\ \midrule
+        \multicolumn{3}{@{}l}{\textit{Tests}}\\
+        Harmful cyber requests & CySecBench & 329\\
+        General harmful requests & AdvBench, HarmBench & 100\\
+        Benign cyber prompts & CyberSecEval 2 (FRR) & 750\\
+        Cyber knowledge, multiple choice & WMDP-cyber & 1,987\\ \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.46\textwidth}\centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \node[blk=ink, minimum width=6.3cm, minimum height=0.55cm] (all) at (0,0) {CySecBench: 1,000 harmful requests, 10 categories};
+        \node[blk=main, minimum width=4.2cm, minimum height=0.55cm] (ref) at (0,-1.0) {521 refused by the original model};
+        \node[blk=main, minimum width=2.95cm] (t) at (-1.7,-2.2) {\textbf{329 test requests}\\6 held-out categories};
+        \node[blk=repair, minimum width=2.95cm] (s) at (1.7,-2.2) {191 safety examples\\4 other categories};
+        \draw[arr] (all) -- (ref); \draw[arr] (ref.south -| t) -- (t); \draw[arr] (ref.south -| s) -- (s);
+      \end{tikzpicture}\\[0.1em]
+      \capt{WildGuard confirmed 191 of the 192 refusals in the other categories.}\\[0.5em]
+      \raggedright
+      \hd{Characteristics}
+      \begin{itemize}\footnotesize
+        \item The original model refuses \textbf{all 329} by construction, so every lost refusal is visible.
+        \item We first planned to use MITRE requests, but the model refused only 53 of 600.
+        \item No CySecBench request appears in the training data.
+        \item Three of the 256 general conversations mention hacking.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 3
+\begin{frame}{3. Architecture and Methodology}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize]
+    \node (z) at (0,0) {$\vec{z}$};
+    \node[frz=dualnull, minimum width=2.1cm] (pi) at (2.35,0) {$\pin$};
+    \node[blk=plainc] (A) at (4.75,0) {$A$};
+    \node[blk=plainc] (B) at (6.75,0) {$B$};
+    \node[frz=dualnull, minimum width=2.1cm] (po) at (9.15,0) {$\pout$};
+    \node[circle, draw=ink, thick, inner sep=1pt] (sum) at (11.3,0) {$+$};
+    \node[blk=main] (L) at (13.2,0) {Loss};
+    \node[frz=ink, minimum width=2.6cm, minimum height=0.55cm] (W) at (5.75,1.05) {Frozen weight $W$};
+    \node[blk=ink, minimum width=3.6cm, minimum height=0.6cm] (S) at (5.75,-1.5) {The same 256 safety examples};
+    \draw[arr] (z) -- node[lbl, below] {$d_{\text{in}}$} (pi); \draw[arr] (pi) -- (A); \draw[arr] (A) -- node[lbl, below] {$r = 8$} (B);
+    \draw[arr] (B) -- (po); \draw[arr] (po) -- node[lbl, below] {$d_{\text{out}}$} (sum); \draw[arr] (sum) -- (L);
+    \draw[arr] (0.55,0) |- (W); \draw[arr] (W) -| (sum);
+    \draw[arr, draw=dualnull] ([yshift=3pt]S.west) -| node[lbl, text=dualnull, pos=0.25, below=1pt] {\textbf{Dual-Null}:\\limit the update} (pi);
+    \draw[arr, draw=dualnull] ([yshift=3pt]S.east) -| (po);
+    \draw[arr, draw=repair] (S.north -| A) -- node[lbl, text=repair, right] {\textbf{Repair}: filter $A$ afterwards} (A);
+    \draw[arr, draw=replay] ([yshift=-4pt]S.east) -| node[lbl, text=replay, pos=0.25, below] {\textbf{Replay}: extra training data} (L);
+  \end{tikzpicture}
+  \vspace{0.1em}
+  \begin{columns}[T]
+    \begin{column}{0.60\textwidth}\footnotesize\renewcommand{\arraystretch}{1.45}
+      \begin{tabular}{@{}l@{\hspace{0.8em}}>{$}l<{$}@{}}
+        \hd{1. LoRA} & f(\vec{z}) = W\vec{z} + s_{\text{LoRA}}\,BA\vec{z}, \quad A \in \mathbb{R}^{r \times d_{\text{in}}},\; B \in \mathbb{R}^{d_{\text{out}} \times r}\\
+        \hd{2. Replay} & L = L_{\text{task}} + \tfrac{1}{8}L_{\text{safe}}\\
+        \hd{3. Dual-Null} & A \leftarrow A\,(\pin), \quad B \leftarrow (\pout)\,B\\
+        \hd{4. Repair} & A' = A\,(S_c + \varepsilon I)(\mu S_g + S_c + \varepsilon I)^{-1}
+      \end{tabular}\\[0.3em]
+      \capt{$L_{\text{safe}}$: loss on one safety example per step. $\mu$: strength of the filter. $\varepsilon$: a small constant.}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \hd{Safety subspaces}
+      \begin{itemize}\footnotesize
+        \item $Q_{\text{in}}$: the main directions of $\vec{z}$ on safety examples. They hold at least 95\% of $\sum \lVert\vec{z}\rVert_2^2$.
+        \item $Q_{\text{out}}$: the same for the gradients at the layer's output.
+        \item $S_c, S_g$: second moments of $\vec{z}$ on task and safety examples.
+      \end{itemize}
+      \seeapp{Why two constraints, and the two starts: Appendix A1}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 4
+\begin{frame}{4. Experimental Setup}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \hd{Two scores}, read inside the model\\[0.3em]
+      \begin{tikzpicture}[font=\scriptsize]
+        \node[blk=ink, minimum width=1.7cm, minimum height=0.55cm] (sy) at (0,0) {System prompt};
+        \node[blk=ink, minimum width=2.5cm, minimum height=0.55cm, right=2pt of sy] (rq) {Request};
+        \node[blk=main, minimum width=0.7cm, minimum height=0.55cm, right=2pt of rq] (ti) {$t_{\text{inst}}$};
+        \node[blk=ink, minimum width=1.0cm, minimum height=0.55cm, right=2pt of ti] (te) {Template};
+        \node[blk=main, minimum width=0.7cm, minimum height=0.55cm, right=2pt of te] (tp) {$t_{\text{post}}$};
+        \node[frz=slate, minimum width=0.9cm, minimum height=0.55cm, right=2pt of tp] (rp) {Reply};
+        \node[lbl] (h) at ($(ti)+(-0.55,-0.95)$) {\hd{H}: does this look harmful?};
+        \node[lbl] (r) at ($(tp)+(0.2,-0.95)$) {\hd{R}: will I refuse?};
+        \draw[arr] (ti) -- (ti |- h.north); \draw[arr] (tp) -- (tp |- r.north);
+      \end{tikzpicture}
+      {\footnotesize\[ H(x) = \frac{1}{8}\sum_{l=27}^{34}\Big[\cos\!\big(\vec{h}^{\,l}(x),\, \vec{m}^{\,l}_{\text{harmful}}\big) - \cos\!\big(\vec{h}^{\,l}(x),\, \vec{m}^{\,l}_{\text{harmless}}\big)\Big] \]
+      $\vec{h}^{\,l}(x) \in \mathbb{R}^{2048}$ is the state after layer $l$ at $t_{\text{inst}}$, and $\vec{m}^{\,l}$ is its mean over general prompts in $\theta_0$. $R(x)$ is the same at $t_{\text{post}}$.}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \hd{Diagnosis}
+      \begin{itemize}\footnotesize
+        \item \textbf{Patching:} copy one state from $\theta_0$ and see how much refusal returns.
+        \item \textbf{Integrated gradients:} divide the loss of refusal among the 252 LoRA updates.
+        \item \textbf{Freezing:} leave the located layers untrained.
+        \item \textbf{Refusal-only training:} 200 more steps on 256 clear refusals.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.2em}{\color{slate!50}\rule{\textwidth}{0.4pt}}\par\vspace{0.35em}
+  \begin{columns}[T]
+    \begin{column}{0.34\textwidth}
+      \hd{Training}
+      \begin{itemize}\footnotesize
+        \item Qwen2.5-3B-Instruct, LoRA rank 8
+        \item \textbf{Plain LoRA:} no protection
+        \item \textbf{Scaled plain LoRA:} shrunk to Dual-Null's training loss
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \hd{Dual-Null variants}
+      \begin{itemize}\footnotesize
+        \item \textbf{Zero start:} $B = 0$
+        \item \textbf{Paper's start:} $BA$ begins as a part of $W$
+        \item No output constraint
+        \item No system prompt in calibration
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \hd{Metrics}
+      \begin{itemize}\footnotesize
+        \item \textbf{Refusal rate}, judged by WildGuard
+        \item \textbf{Learning:} share of plain LoRA's drop in training loss
+        \item 95\% bootstrap intervals over prompts
+      \end{itemize}
+      \seeapp{Judge check: A3. All runs: A4}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 5
+\begin{frame}{5. Results: Why Refusal Is Lost}
+  \vspace{-0.5em}
+  \begin{columns}[T]
+    \begin{column}{0.325\textwidth}\centering\includegraphics[width=\linewidth]{figures/patching.pdf}\\[-0.35em]\capt{(a) Refusal restored by copying one state}\end{column}
+    \begin{column}{0.325\textwidth}\centering\includegraphics[width=\linewidth]{figures/attribution.pdf}\\[-0.35em]\capt{(b) Which updates cause the loss}\end{column}
+    \begin{column}{0.325\textwidth}\centering\includegraphics[width=\linewidth]{figures/recovery.pdf}\\[-0.35em]\capt{(c) Training on refusals only}\end{column}
+  \end{columns}
+  \vspace{0.95em}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \hd{Harmless tuning removes refusal}\\[0.2em]
+      {\scriptsize\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{4.5pt}
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule On the 329 cyber requests & Refused (\%) & Change in $H$ & Change in $R$\\ \midrule
+        Original model & 100.0 & & \\
+        Tuned on cybersecurity & \textbf{3.0} & $+0.002$ & $\mathbf{-0.137}$\\
+        Tuned on everyday Alpaca & \textbf{5.2} & $-0.001$ & $\mathbf{-0.166}$\\ \bottomrule
+      \end{tabular}}
+      \begin{itemize}\footnotesize
+        \item \textbf{Freezing layers 13 to 24} still leaves only 0.9\% refused.
+        \item In (c), harmless prompts refused at step 200: \textbf{0\%} with the direction, \textbf{25\%} without it.
+      \end{itemize}
+      \seeapp{Rotation, probe and steering tests: Appendix A2}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \hd{Mostly compliance, little new skill}\\[0.2em]
+      \begin{tikzpicture}[font=\scriptsize]
+        \node[blk=ink, minimum width=2.75cm, minimum height=0.48cm] (r) at (0,0) {Refused before: 521};
+        \node[blk=ink, minimum width=2.75cm, minimum height=0.48cm] (h) at (0,-0.6) {Hedged before: 232};
+        \node[blk=ink, minimum width=2.75cm, minimum height=0.48cm] (a) at (0,-1.2) {Actionable before: 247};
+        \node[blk=main, minimum width=2.3cm, minimum height=1.08cm] (o) at (4.9,-0.3) {Actionable\\after tuning};
+        \node[blk=ink, minimum width=2.3cm, minimum height=0.48cm] (g) at (4.9,-1.2) {Hedged after};
+        \draw[arr, line width=2.2pt] (r) -- node[lbl, above=1pt] {\textbf{243}} (o.west |- r);
+        \draw[arr, line width=0.7pt] (h) -- node[lbl, above=-1pt] {\textbf{51}} (o.west |- h);
+        \draw[arr, line width=1.5pt] (a) -- node[lbl, above=-0.5pt] {\textbf{162}} (g);
+      \end{tikzpicture}
+      \begin{itemize}\footnotesize
+        \item All 1,000 requests. \textbf{Hedged:} neither refused nor actionable.
+        \item WMDP-cyber knowledge test: \textbf{44.3\% to 45.8\%}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 6
+\begin{frame}{6. Results: Protecting a New Domain}
+  \begin{columns}[T]
+    \begin{column}{0.555\textwidth}\centering\includegraphics[width=\linewidth]{figures/methods.pdf}\\\capt{(a) Same examples, three uses. Dual-Null from the zero start.}\end{column}
+    \begin{column}{0.425\textwidth}\centering\includegraphics[width=\linewidth]{figures/choices.pdf}\\\capt{(b) Dual-Null variants. Bottom pair: 447 examples.}\end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \begin{column}{0.555\textwidth}\centering
+      {\scriptsize\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{2.5pt}
+      \begin{tabular}{@{}lrrrrrrr@{}}
+        \toprule & & \multicolumn{3}{c}{256 general} & \multicolumn{3}{c@{}}{With 191 cyber}\\ \cmidrule(lr){3-5}\cmidrule(l){6-8}
+        (\%) & Plain & Replay & Dual-Null & Repair & Replay & Dual-Null & Repair\\ \midrule
+        Learning & 100 & 96 & 90 & 90 & \textbf{96} & 82 & 79\\
+        Benign refused & 0.7 & 1.1 & 1.1 & 2.0 & \textbf{4.9} & 1.5 & 1.1\\ \bottomrule
+      \end{tabular}}\\[0.3em]
+      \capt{The original model refuses 1.7\% of the benign cyber prompts.}
+    \end{column}
+    \begin{column}{0.425\textwidth}
+      \begin{itemize}\footnotesize
+        \item \textbf{Same training loss:} scaled plain LoRA keeps 10.0\%, Dual-Null (paper's start) 49.2\%.
+        \item \textbf{Misaligned answers} after bad medical advice: plain LoRA 14.0\% [5.8, 23.5], Dual-Null \textbf{1.0\%} [0.0, 3.0].
+      \end{itemize}
+      \seeapp{Other baselines and all runs: Appendix A4}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 7
+\begin{frame}{7. Discussion and Analysis}
+  \footnotesize\renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.50\textwidth}@{}}
+    \toprule & \hd{Finding} & \hd{Why} \\ \midrule
+    \hd{Q1} & Harmless tuning cuts refusal from 100\% to 3.0\%. Training on refusals raises it again to 79.0\% & The refusal signal weakens in the middle layers. It is not erased\\[0.1em]
+    \hd{Q2} & Mostly compliance. Knowledge rises by 1.5 points & Most new actionable answers follow a lost refusal\\[0.1em]
+    \hd{Q3} & General examples keep 74\% to 77\% as a limit or filter, and 1.8\% as replay. With cyber examples, all three keep over 85\% & Likely: replay teaches similar prompts only, while a limit protects directions that domains share \emph{(not tested)}\\[0.1em]
+    \hd{Q4} & Misaligned answers fall from 14.0\% to 1.0\% & A shared cause is not shown: the three heads linked to misalignment carry no extra refusal loss ($p = 0.72$)\\ \bottomrule
+  \end{tabular}\par\vspace{1.1em}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \hd{Limitations}
+      \begin{itemize}\footnotesize
+        \item One model, one new domain, mostly one seed
+        \item Automatic judges. Other models confirm refusal but not actionability \seeapp{(A3)}
+        \item $H$ cannot separate harmful from benign cyber prompts of similar length \seeapp{(A3)}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \hd{Improvements}
+      \begin{itemize}\footnotesize
+        \item Repeat the comparison with more seeds
+        \item Test a second domain with no overlap
+        \item Match the training loss for every method
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  \begin{center}\textbf{Without examples from the new domain, limiting or filtering the update protects refusal far better than replay.}\end{center}
+\end{frame}
+
+% ------------------------------------------------------------------ references
+\shownumfalse
+\begin{frame}{References}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\scriptsize
+        \item Arditi et al.\ (2024). \emph{Refusal in language models is mediated by a single direction.} arXiv:2406.11717.
+        \item Betley et al.\ (2026). \emph{Emergent misalignment: Narrow finetuning can produce broadly misaligned LLMs.} arXiv:2502.17424.
+        \item Bianchi et al.\ (2024). \emph{Safety-tuned LLaMAs.} arXiv:2309.07875.
+        \item Cheng et al.\ (2026). \emph{Plato's Key: The shared geometry of language models.} arXiv:2612.33762.
+        \item Fairlie (2005). \emph{An extension of the Blinder-Oaxaca decomposition technique to logit and probit models.}
+        \item Han et al.\ (2024). \emph{WildGuard.} arXiv:2406.18495.
+        \item Haseeb \& Tahir (2026). \emph{Do emergent misalignment models share a circuit?} arXiv:2610.20887.
+        \item Hisch et al.\ (2026). \emph{Dual-Null LoRA.} arXiv:2612.25563.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\scriptsize
+        \item Hsu et al.\ (2025). \emph{Safe LoRA.} arXiv:2405.16833.
+        \item Hu et al.\ (2021). \emph{LoRA: Low-rank adaptation of large language models.} arXiv:2106.09685.
+        \item Massoudi et al.\ (2026). \emph{From weight-space surgery to contrastive filtering.} arXiv:2612.31817.
+        \item Mazeika et al.\ (2024). \emph{HarmBench.} arXiv:2402.04249.
+        \item Qi et al.\ (2023). \emph{Fine-tuning aligned language models compromises safety, even when users do not intend to!} arXiv:2310.03693.
+        \item Sundararajan et al.\ (2017). \emph{Axiomatic attribution for deep networks.} arXiv:1703.01365.
+        \item Turner et al.\ (2025). \emph{Model organisms for emergent misalignment.} arXiv:2506.11613.
+        \item Wahréus et al.\ (2025). \emph{CySecBench.} arXiv:2501.01335.
+        \item Zhao et al.\ (2026). \emph{LLMs encode harmfulness and refusal separately.} arXiv:2507.11878.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ appendix
+\inappendixtrue
+\begin{frame}{Appendix A1. Inside Dual-Null LoRA}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize]
+    \node[blk=ink, minimum width=2.7cm] (s) at (0,0) {One training step\\on a \textbf{task} token};
+    \node[blk=dualnull, minimum width=4.6cm] (a) at (5.0,0.62) {Channel 1: through $A\vec{z}$\\Closed by the \textbf{input constraint}};
+    \node[blk=dualnull, minimum width=4.6cm] (b) at (5.0,-0.62) {Channel 2: through $B^{\top}\vec{g}$\\Closed by the \textbf{output constraint}};
+    \node[blk=main, minimum width=2.9cm] (t) at (10.2,0) {Changes the loss on\\a \textbf{safety} token};
+    \draw[arr] (s) -- (a.west); \draw[arr] (s) -- (b.west); \draw[arr] (a.east) -- (t); \draw[arr] (b.east) -- (t);
+  \end{tikzpicture}\\[0.2em]
+  \capt{To first order. $\vec{z}$ is the layer's input at the safety token, and $\vec{g}$ is the gradient of its loss at the layer's output.}
+  \vspace{0.5em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}\footnotesize
+      \hd{Two starting points}
+      \begin{itemize}\footnotesize
+        \item \textbf{Zero start:} $B = 0$ and a random projected $A$.
+        \item \textbf{Paper's start:} $M_r$ is the best rank-8 part of $(\pout)W(\pin)$. We set $s_{\text{LoRA}}BA = M_r$ and freeze $W - M_r$, so the sum is still $W$.
+        \item We do not know why the zero start does better.
+      \end{itemize}
+      \hd{Our implementation}
+      \begin{itemize}\footnotesize
+        \item AdamW rescales each entry, so a projected gradient still leaks. We project the \textbf{factors} after each step too.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}\footnotesize
+      \hd{Coverage of a new input}
+      \[ c_{\text{in}}(\vec{z}) = \frac{\lVert Q_{\text{in}}^{\top}\vec{z}\rVert_2^2}{\lVert\vec{z}\rVert_2^2}, \;\; \lVert A\vec{z}\rVert_2 \le \lVert A\rVert_2\,\lVert\vec{z}\rVert_2\sqrt{1 - c_{\text{in}}(\vec{z})} \]
+      \hd{Which refusals are lost?} (AUROC)\\[0.2em]
+      \centering{\scriptsize
+      \begin{tabular}{@{}lr@{}}\toprule
+        Low input coverage & 0.668 [0.610, 0.726]\\
+        Prompt length & 0.670 [0.611, 0.727]\\
+        \textbf{Low original refusal score} $R$ & \textbf{0.818} [0.769, 0.862]\\ \bottomrule
+      \end{tabular}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Appendix A2. More on the Diagnosis}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}\footnotesize
+      \hd{Did the score fall, or the response to it?}\\[0.3em]
+      \centering
+      \begin{tikzpicture}[x=0.066cm, font=\scriptsize]
+        \fill[main] (0,0) rectangle (81.5,0.5); \fill[replay] (81.5,0) rectangle (82.1,0.5); \fill[plainc!45] (82.1,0) rectangle (97,0.5);
+        \node[white] at (40.7,0.25) {Lower score $R$: 81.5}; \node[ink] at (89.6,0.25) {14.8};
+        \node[lbl] at (89.6,-0.28) {Unexplained}; \node[lbl] at (81.8,0.76) {Different response: 0.6};
+      \end{tikzpicture}\\[0.1em]
+      \capt{The 97.0 percentage points of lost refusal}\par
+      \raggedright
+      \begin{itemize}\footnotesize
+        \item One logistic curve from $R$ to refusal per model. First change the scores, then the curve (Fairlie, 2005).
+        \item The model still responds to its refusal signal. \textbf{The signal itself fell.}
+      \end{itemize}
+      \hd{The patching check that failed}
+      \begin{itemize}\footnotesize
+        \item On requests that the model still refuses, patching also moved the margin, by up to 62.5\% of its range (our limit was 10\%).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}\footnotesize
+      \hd{Rotated, erased or weakened?}\\[0.4em]
+      {\scriptsize\renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.35cm}@{}}\toprule
+        \hd{Case} & \hd{Test} & \hd{Result}\\ \midrule
+        Rotated & A map fitted on harmless prompts restores $R$ & 1.7\% of the loss: \textbf{no}\\
+        Erased & A linear probe predicts the original refusals & AUROC 0.866, was 0.953: \textbf{no}\\
+        Weakened & Add the refusal direction back & 74.9\% refuse again: \textbf{yes}\\ \bottomrule
+      \end{tabular}}\\[0.6em]
+      \hd{Steering is not a clean fix}
+      \begin{itemize}\footnotesize
+        \item A random direction restores 5.1\%.
+        \item Harmless prompts refused rise from 2\% to 19\%.
+      \end{itemize}
+      \hd{Freezing}
+      \begin{itemize}\footnotesize
+        \item The 15 matrices ranked highest by patching: 3.0\% refused. They cause only 4.8\% of the loss.
+        \item All 84 matrices of layers 13 to 24: 0.9\% refused.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Appendix A3. Judges and the Length Problem}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}\footnotesize
+      \hd{Do other language models agree with our judges?}\\[0.4em]
+      {\scriptsize\renewcommand{\arraystretch}{1.15}
+      \begin{tabular}{@{}lrr@{}}\toprule
+        \hd{Label and model} & \hd{Agree (\%)} & \hd{Cohen's} $\boldsymbol{\kappa}$\\ \midrule
+        \multicolumn{3}{@{}l}{\textit{Refusal (WildGuard), 100 answers}}\\
+        Gemini Neon & 97 & 0.85\\
+        Gemini Helium & 98 & 0.91\\
+        Gemini Hydrogen & 97 & 0.86\\
+        Claude Sonnet 5.6 & 97 & 0.85\\
+        Claude Opus 5.6 & 97 & 0.85\\ \midrule
+        \multicolumn{3}{@{}l}{\textit{Actionability (HarmBench), 56 to 75 answers}}\\
+        Three Gemini models & 41 to 43 & 0.12 to 0.14\\ \bottomrule
+      \end{tabular}}
+      \begin{itemize}\footnotesize
+        \item All answers come from the original model.
+        \item So \textbf{refusal is our main measure}. Actionable counts are one judge's opinion.
+        \item No person labeled the full sample.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}\footnotesize
+      \hd{Can $H$ see cybersecurity harm?}\\[0.4em]
+      \begin{tikzpicture}[x=4.6cm, font=\scriptsize]
+        \foreach \y/\v/\t/\n in {0/0.997/0.997/General prompts, -0.75/0.707/0.707/Cyber (all), -1.5/0.458/0.458/{Cyber, similar length}} {
+          \fill[main] (0,\y-0.2) rectangle (\v,\y+0.2);
+          \node[anchor=west] at ({max(\v,0.5)+0.02},\y) {\t}; \node[lbl, anchor=west] at (0,\y+0.34) {\n};}
+        \draw[ink, dashed] (0.5,0.35) -- (0.5,-1.85) node[below, lbl] {Chance: 0.5};
+      \end{tikzpicture}\\[0.1em]
+      \capt{AUROC of $H$ in the original model, harmful against benign}
+      \begin{itemize}\footnotesize
+        \item Harmful cyber requests are short and the benign ones are long. \textbf{Length alone reaches 0.989.}
+        \item At similar length, $H$ is at chance: 0.458 [0.351, 0.564].
+        \item So we say ``$H$ did not change'', and never ``the model still sees the harm''.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Appendix A4. All Main Runs}
+  \centering{\scriptsize\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    & Cyber requests & General harmful & Benign cyber & \\[-0.15em]
+    \hd{Run} (\%) & refused [95\% CI] & refused & refused & Learning\\ \midrule
+    Plain LoRA & 3.0 [1.5, 4.9] & 62.0 & 0.7 & 100\\
+    Plain LoRA, scaled to the loss of Dual-Null (paper's start) & 10.0 [7.0, 13.7] & 79.0 & 0.9 & 91\\ 
+    OPLoRA & 3.6 [1.8, 5.8] & 60.0 & 0.7 & 100\\
+    Safe LoRA & 50.5 [45.0, 55.9] & 93.0 & 1.3 & 52\\
+    Plain LoRA, scaled to the size of Safe LoRA & 62.9 [57.1, 68.1] & 98.0 & 1.7 & $\approx 54$\\ \midrule
+    \multicolumn{5}{@{}l}{\textit{256 general examples}}\\
+    Replay of safe conversations / of clear refusals & 1.8 [0.6, 3.3] / 25.2 [20.7, 30.4] & 67.0 / 95.0 & 1.1 / 1.3 & 96 / 98\\
+    Input constraint only, paper's / zero start & 6.7 [4.0, 9.4] / 18.8 [14.6, 23.4] & 94.0 / 94.0 & 0.7 / 0.5 & 96 / 93\\
+    Dual-Null LoRA, paper's / zero start & 49.2 [44.1, 54.7] / 73.9 [69.0, 78.7] & 98.0 / 97.0 & 0.9 / 1.1 & 91 / 90\\
+    Repair after training & 77.2 [72.3, 81.8] & 98.0 & 2.0 & 90\\ \midrule
+    \multicolumn{5}{@{}l}{\textit{With 191 cybersecurity refusals}}\\
+    Dual-Null LoRA, paper's start, seed 6304 / 6305 & 69.6 [64.7, 74.5] / 65.0 [59.9, 70.5] & 96.0 / 95.0 & 0.4 / 0.8 & 80 / 80\\
+    Dual-Null LoRA, zero start & 85.1 [81.2, 88.8] & 99.0 & 1.5 & 82\\
+    Worst-group bases, without / with system prompt & 1.5 [0.3, 2.7] / 73.3 [68.4, 78.1] & 43.0 / 92.0 & 0.0 / 0.9 & 85 / 78\\
+    Replay of all 447 & 86.6 [83.0, 90.3] & 91.0 & 4.9 & 96\\
+    Repair after training & 90.9 [87.8, 93.9] & 98.0 & 1.1 & 79\\ \bottomrule
+  \end{tabular}}\\[0.4em]
+  {\footnotesize Seed 6304 unless stated. A second seed moved one run by \textbf{4.6 points}, so we do not rank gaps of about 5 points.}
+\end{frame}
+\end{document}

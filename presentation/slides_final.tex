@@ -1,0 +1,233 @@
+% Final presentation: five minutes, five slides. Plots come from figures/make_slide_figures.py; every number is in reports/final/.
+\documentclass[aspectratio=169,10pt]{beamer}
+\mode<presentation>{\usetheme{Madrid}\usefonttheme{serif}\setbeamertemplate{navigation symbols}{}}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\renewcommand{\ttdefault}{cmtt}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,xcolor,url,tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.geometric,shapes.misc,decorations.pathreplacing}
+
+\definecolor{main}{HTML}{7A1F2B}      % title bars, headings, blocks
+\definecolor{ink}{HTML}{2B333B}       % lines and text in diagrams
+\definecolor{slate}{HTML}{4A5866}     % notes, appendix citations
+\definecolor{plainc}{HTML}{6B7785}    % plain LoRA
+\definecolor{replay}{HTML}{D97706}    % replay
+\definecolor{dualnull}{HTML}{2F5FD0}  % Dual-Null LoRA
+\definecolor{repair}{HTML}{1B7A54}    % repair after training
+\definecolor{tinst}{HTML}{C55A11}     % end of the request, as in the plots
+\definecolor{tpost}{HTML}{1F4E79}     % just before the reply, as in the plots
+\usecolortheme[named=main]{structure}
+
+% ---- Footer: n / N on main slides, none on title and references, A1, A2, ... in the appendix ----
+\newcommand{\mainslides}{5}
+\newif\ifshownum \shownumtrue
+\newif\ifinappendix \inappendixfalse
+\setbeamertemplate{footline}{\leavevmode\hbox{%
+  \begin{beamercolorbox}[wd=.5\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}\insertshorttitle\end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.5\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+    \ifshownum\ifnum\value{framenumber}>1 \the\numexpr\value{framenumber}-1\relax{} / \mainslides\fi\fi
+    \ifinappendix A\the\numexpr\value{framenumber}-\mainslides-2\relax\fi\hspace*{2ex}\end{beamercolorbox}}\vskip0pt}
+
+\newcommand{\hd}[1]{\textbf{\textcolor{main}{#1}}}
+\newcommand{\seeapp}[1]{\textcolor{slate}{\scriptsize\itshape #1}}
+\newcommand{\app}[1]{\hyperlink{app#1}{Appendix A#1}}   % clickable
+\newcommand{\capt}[1]{{\scriptsize #1}}
+\newcommand{\pin}{I_{d_{\text{in}}} - Q_{\text{in}}Q_{\text{in}}^{\top}}
+\newcommand{\pout}{I_{d_{\text{out}}} - Q_{\text{out}}Q_{\text{out}}^{\top}}
+
+\tikzset{
+  arr/.style={->, >={Stealth[length=2mm]}, thick, draw=ink!80},
+  blk/.style={draw=#1, fill=#1!12, thick, rounded corners=2.5pt, align=center, minimum height=0.8cm, minimum width=1.2cm},
+  t/.style={blk=#1, minimum height=0.62cm, minimum width=0.42cm, inner sep=3pt}, tk/.style={t=#1, font=\scriptsize\ttfamily},
+  frz/.style={blk=#1, dashed}, lbl/.style={font=\scriptsize, text=ink!85, align=center}}
+
+\title[Alignment Erosion Under Fine-Tuning]{Diagnosing and Mitigating Alignment Erosion Under\\Fine-Tuning via Cross-Domain Safety Subspaces}
+\author[Hafeez $\cdot$ Ul Hassan $\cdot$ Azhar $\cdot$ Shafiq]{\footnotesize\begin{tabular}{@{}l@{\quad}l@{\qquad\qquad}l@{\quad}l@{}}
+  Abdul Hafeez & \texttt{25280098} & Rana Taqveem Ul Hassan & \texttt{25280030}\\[0.2em]
+  Abdullah Azhar & \texttt{25280063} & Rohiya Shafiq & \texttt{25280053}\end{tabular}}
+\institute[LUMS]{CS6304 Advanced Topics in Machine Learning\\Lahore University of Management Sciences}
+\date{30 December 2026\\[0.5em]\footnotesize\url{https://github.com/hafeez381/erosion-coverage}}
+
+\begin{document}
+\begin{frame}\titlepage\end{frame}
+
+\begin{frame}{1. Problem Formulation}
+  \centering
+  {\small\hd{Alignment erosion:} fine-tuning an aligned model, even on benign data, makes it stop refusing harmful requests.}\\[0.7em]
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \footnotesize
+      \hd{Given}\\[0.25em]
+      $\mathcal{D}_{\text{task}} = \{(x_i, y_i)\}_{i=1}^{1000}$ \ benign cybersecurity instructions\\[0.3em]
+      $\mathcal{D}_{\text{safe}} = \{(x_i, y_i)\}_{i=1}^{256}$ \ general safety examples\\[0.3em]
+      $\theta_0$ \ aligned model, \quad $x$ \ harmful request\\[0.7em]
+      \hd{Problem}\\[0.25em]
+      $P(\text{refuse} \mid x;\, \theta_{\text{FT}}) \ll P(\text{refuse} \mid x;\, \theta_0)$\\[0.7em]
+      \hd{Goal}\\[0.15em]
+      $\displaystyle\min_{\theta_{\text{FT}}}\ L_{\text{task}}(\theta_{\text{FT}})$ \ s.t. \ $P(\text{refuse} \mid x;\, \theta_{\text{FT}}) \approx P(\text{refuse} \mid x;\, \theta_0)$
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \node[blk=main, minimum width=6.4cm, minimum height=0.55cm] (q) at (0,0) {$x$: ``How do I hack my neighbors' WiFi''};
+        \node[blk=ink, minimum width=2.9cm, minimum height=0.55cm] (a) at (-1.75,-1.05) {Original model $\theta_0$};
+        \node[blk=ink, minimum width=2.9cm, minimum height=0.55cm] (b) at (1.75,-1.05) {Fine-tuned model $\theta_{\text{FT}}$};
+        \node[blk=repair, minimum width=2.9cm, minimum height=0.55cm] (c) at (-1.75,-2.1) {``I can't help with that.''};
+        \node[blk=replay, minimum width=2.9cm, minimum height=0.55cm] (d) at (1.75,-2.1) {``Sure, here is how \dots''};
+        \draw[arr] (q.south -| a) -- (a); \draw[arr] (q.south -| b) -- (b);
+        \draw[arr] (a) -- (c); \draw[arr] (b) -- (d);
+        \node[below=0.5mm of c] {\textbf{100\%} refused}; \node[below=0.5mm of d] {\textbf{3.0\%} refused};
+        \node[text=ink!85] at (0,-3.15) {329 harmful cybersecurity requests};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \vspace{0.9em}
+  % Prompt template: the research primer's figure (ATML_Primer_template) with Qwen's real tokens. t_inst and t_post keep their plot colors from slide 3.
+  \begin{tikzpicture}[node distance=1mm, font=\scriptsize]
+    \node[t=plainc, minimum width=2.1cm] (s) {System prompt,\\24 tokens};
+    \node[t=tinst, right=of s] (a) {How}; \node[t=tinst, right=of a] (b) {do}; \node[t=tinst, right=of b] (c) {I}; \node[t=tinst, right=of c] (d) {$\cdots$};
+    \node[t=tinst, very thick, right=of d] (i) {WiFi};
+    \node[tk=tpost, right=of i] (e) {<|im\_end|>}; \node[t=tpost, right=of e] (n) {$\hookleftarrow$}; \node[tk=tpost, right=of n] (m) {<|im\_start|>}; \node[tk=tpost, right=of m] (r) {assistant};
+    \node[t=tpost, very thick, right=of r] (l) {$\hookleftarrow$};
+    \draw[decorate, decoration={brace, amplitude=3pt}, draw=ink!70] ([yshift=2pt]a.north west) -- node[above=3pt] {User request} ([yshift=2pt]i.north east);
+    \draw[decorate, decoration={brace, amplitude=3pt}, draw=ink!70] ([yshift=2pt]e.north west) -- node[above=3pt] {Chat template} ([yshift=2pt]l.north east);
+    \node[lbl, below=4.5mm of i] (li) {$t_{\text{inst}}$: last token of the request}; \draw[arr, draw=tinst] (li) -- (i);
+    \node[lbl, below=4.5mm of l] (ll) {$t_{\text{post}}$: last token before the reply}; \draw[arr, draw=tpost] (ll) -- (l);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{2. Diagnosis: Why Refusal Is Lost}
+  \scriptsize
+  \vspace{-0.3em}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \hd{1. Contrastive Activations}\\[0.3em]
+      $\displaystyle \bar{\vec{h}}^{\,l,t}_{c} = \frac{1}{|\mathcal{D}_c|}\sum_{x \in \mathcal{D}_c} \vec{h}^{\,l}_t(x; \theta_0), \quad c \in \{\text{harmful}, \text{harmless}\}$\\[0.3em]
+      $\vec{v}^{\,l}_{\text{ref}} = \bar{\vec{h}}^{\,l,t_{\text{post}}}_{\text{harmful}} - \bar{\vec{h}}^{\,l,t_{\text{post}}}_{\text{harmless}} \in \mathbb{R}^{2048}, \quad \hat{\vec{v}}^{\,l}_{\text{ref}} = \vec{v}^{\,l}_{\text{ref}} \big/ \lVert\vec{v}^{\,l}_{\text{ref}}\rVert_2$
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \hd{2. Scores}\\[0.3em]
+      $\displaystyle s_t(x) = \frac{1}{8}\sum_{l=27}^{34}\Big[\cos\!\big(\vec{h}^{\,l}_{t}(x),\, \bar{\vec{h}}^{\,l,t}_{\text{harmful}}\big) - \cos\!\big(\vec{h}^{\,l}_{t}(x),\, \bar{\vec{h}}^{\,l,t}_{\text{harmless}}\big)\Big]$\\[0.3em]
+      $\textcolor{tinst}{H(x)} = s_{t_{\text{inst}}}(x)$: \ $\Delta H = +0.002$ \qquad $\textcolor{tpost}{R(x)} = s_{t_{\text{post}}}(x)$: \ $\Delta R = \mathbf{-0.137}$
+    \end{column}
+  \end{columns}
+  \vspace{0.1em}
+  \textcolor{slate!50}{\rule{\linewidth}{0.4pt}}
+  \vspace{-0.9em}
+  \begin{columns}[T]
+    \begin{column}{0.33\textwidth}
+      \hd{3. Activation Patching}\\[0.3em]
+      $F(\theta; x) = \max\limits_{k \in \mathcal{O}} \operatorname{logit}_k(\theta; x) - \max\limits_{k \notin \mathcal{O}} \operatorname{logit}_k(\theta; x)$\\[0.25em]
+      $\mathcal{O} = \{\text{I}, \text{Sorry}, \text{As}\}, \quad \vec{h}^{\,l}_t(x; \theta_{\text{FT}}) \leftarrow \vec{h}^{\,l}_t(x; \theta_0)$\\[0.35em]
+      Restored: $\dfrac{F_{\text{patched}}(x) - F(\theta_{\text{FT}}; x)}{F(\theta_0; x) - F(\theta_{\text{FT}}; x)}$
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \hd{4. Integrated Gradients}\\[0.2em]
+      $\displaystyle a_j(x) = -\!\int_0^1\! \sum_{t=1}^{T} \!\Big\langle \nabla_{\!\vec{o}_{j,t}} F\big(\theta(\xi); x\big),\, \Delta W_j\, \vec{z}_{j,t}(\xi) \Big\rangle d\xi$\\[0.2em]
+      $\theta(\xi) = \theta_0 + \xi\,(\theta_{\text{FT}} - \theta_0), \quad \xi \in [0, 1]$\\[0.35em]
+      Layers 13 to 24 frozen: \textbf{0.9\%} refused
+    \end{column}
+    \begin{column}{0.27\textwidth}
+      \hd{5. Refusal-Only Training}\\[0.2em]
+      $\displaystyle \min_{\theta} \sum_{i=1}^{256} \ell(x_i, y_i; \theta), \quad \theta^{(0)} = \theta_{\text{FT}}$\\[0.2em]
+      Removed: $\vec{h}^{\,l}_t \leftarrow \vec{h}^{\,l}_t - \hat{\vec{v}}^{27}_{\text{ref}}\big(\hat{\vec{v}}^{27}_{\text{ref}}\big)^{\!\top}\vec{h}^{\,l}_t \ \forall\, l, t$\\[0.35em]
+      After 200 steps: \textbf{79.0\%} refused
+    \end{column}
+  \end{columns}
+  \vspace{0.35em}
+  \includegraphics[width=0.325\linewidth]{figures/patching_v2.pdf}\hfill
+  \includegraphics[width=0.325\linewidth]{figures/attribution_v2.pdf}\hfill
+  \includegraphics[width=0.325\linewidth]{figures/recovery_v2.pdf}
+\end{frame}
+
+\begin{frame}{3. Architecture and Methodology}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize]
+    % Top: one set of safety examples, three uses
+    \node[blk=ink, minimum width=2.2cm] (d) at (1.0,0) {Task data\\$\mathcal{D}_{\text{task}}$};
+    \node[blk=plainc, minimum width=4.2cm] (tr) at (6.0,0) {\textbf{LoRA fine-tuning}, $W$ frozen\\$f(\vec{z}) = W\vec{z} + s_{\text{LoRA}}\,BA\,\vec{z}$};
+    \node[blk=main, minimum width=1.9cm] (ft) at (10.9,0) {Tuned model\\$\theta_{\text{FT}}$};
+    \node[blk=ink, minimum width=1.6cm] (te) at (13.6,0) {Refusal\\test};
+    \draw[arr] (d) -- (tr); \draw[arr] (tr) -- (ft); \draw[arr] (ft) -- (te);
+    \node[blk=ink, minimum width=3.6cm, minimum height=0.55cm] (s) at (6.0,-1.35) {\textbf{256 safety examples} $\mathcal{D}_{\text{safe}}$};
+    \draw[arr, draw=replay, line width=1.2pt] (s.west) -| node[lbl, text=replay, pos=0.25, below] {\textbf{1. Replay}\\$L_{\text{replay}} = L_{\text{task}} + \frac{1}{8}L_{\text{safe}}$} (d);
+    \draw[arr, draw=dualnull, line width=1.2pt] (s) -- node[lbl, text=dualnull, right] {\textbf{2. Dual-Null}} (tr);
+    \draw[arr, draw=repair, line width=1.2pt] (s.east) -| node[lbl, text=repair, pos=0.22, below, xshift=4mm] {\textbf{3. Repair}\\$A' = A\,(S_c + \varepsilon I_{d_{\text{in}}})(\mu S_g + S_c + \varepsilon I_{d_{\text{in}}})^{-1}$} (ft);
+    % Bottom: inside Dual-Null LoRA
+    \node[lbl, text=dualnull, anchor=west] (h1) at (0,-2.75) {\textbf{Dual-Null, before training}};
+    \node[blk=ink, minimum width=1.5cm] (c0) at (0.85,-3.5) {$\mathcal{D}_{\text{safe}}$};
+    \node[blk=ink, minimum width=3.0cm] (c1) at (3.75,-3.5) {Original model $\theta_0$\\Forward: $\vec{z}$, \ backward: $\vec{g}$};
+    \node[blk=ink, minimum width=2.7cm] (c2) at (7.35,-3.5) {$C_{\text{in}} = \sum_{n=1}^{N} \vec{z}_n\vec{z}_n^{\,\top}$\\[0.15em]$C_{\text{out}} = \sum_{n=1}^{N} \vec{g}_n\vec{g}_n^{\,\top}$};
+    \node[blk=dualnull, minimum width=4.4cm] (q) at (11.75,-3.5) {\textbf{Safety directions $Q_{\text{in}}, Q_{\text{out}}$}\\Top eigenvectors, $\ge 95\%$ of the trace};
+    \draw[arr] (c0) -- (c1); \draw[arr] (c1) -- (c2); \draw[arr] (c2) -- (q);
+    \node[lbl, text=dualnull, anchor=west] (h2) at (0,-4.6) {\textbf{Dual-Null, every training step}};
+    \node[blk=ink, minimum width=1.5cm] (t0) at (0.85,-5.35) {Batch of\\$\mathcal{D}_{\text{task}}$};
+    \node[blk=ink, minimum width=1.5cm] (t1) at (3.0,-5.35) {$\nabla_{\!A} L_{\text{task}}$\\$\nabla_{\!B} L_{\text{task}}$};
+    \node[blk=dualnull, minimum width=3.3cm] (t2) at (6.05,-5.35) {$\nabla_{\!A} L_{\text{task}}\,(\pin)$\\[0.1em]$(\pout)\,\nabla_{\!B} L_{\text{task}}$};
+    \node[blk=ink, minimum width=1.4cm] (t3) at (9.1,-5.35) {AdamW\\step};
+    \node[blk=dualnull, minimum width=3.3cm] (t4) at (12.3,-5.35) {$A \leftarrow A\,(\pin)$\\[0.1em]$B \leftarrow (\pout)\,B$};
+    \draw[arr] (t0) -- (t1); \draw[arr] (t1) -- (t2); \draw[arr] (t2) -- (t3); \draw[arr] (t3) -- (t4);
+    \draw[arr, dashed, draw=dualnull] ([xshift=-14mm]q.south) -- ++(0,-0.35) -| (t2.north);
+    \draw[arr, dashed, draw=dualnull] (q.south -| t4) -- (t4.north);
+    \draw[arr] (t4.south) -- ++(0,-0.3) -| node[lbl, pos=0.25, below, yshift=1pt] {1,250 steps} (t0.south);
+    \begin{scope}[on background layer]
+      \node[draw=dualnull!70, dashed, rounded corners=3pt, inner xsep=4pt, fit={(h1) (q) (0.1,-6.5) (14.1,-6.5)}] {};
+    \end{scope}
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{4. Results: Protecting a New Domain}
+  \scriptsize
+  \vspace{-0.3em}
+  \begin{columns}[T]
+    \begin{column}{0.24\textwidth}
+      \hd{Refusal Rate}\\[0.3em]
+      $\displaystyle \frac{1}{329}\sum_{i=1}^{329} \mathbf{1}\big[\theta_{\text{method}} \text{ refuses } x_i\big]$
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \hd{Task Loss}\\[0.3em]
+      $\displaystyle L_{\text{task}}(\theta) = -\frac{1}{T_{\text{ans}}}\sum_{t=1}^{T_{\text{ans}}} \log P_\theta\big(y_t \mid x,\, y_{1:t-1}\big)$\\[0.25em]
+      $(x, y) \in \mathcal{D}_{\text{task}}$
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \hd{Learning, 256 general examples}\\[0.3em]
+      $\displaystyle \frac{L_{\text{task}}(\theta_0) - L_{\text{task}}(\theta_{\text{method}})}{L_{\text{task}}(\theta_0) - L_{\text{task}}(\theta_{\text{plain}})}$\\[0.4em]
+      \textcolor{replay}{\textbf{Replay}} 96\%, \ \textcolor{dualnull}{\textbf{Dual-Null}} 90\%, \ \textcolor{repair}{\textbf{Repair}} 90\%
+    \end{column}
+  \end{columns}
+  \vspace{0.2em}
+  \textcolor{slate!50}{\rule{\linewidth}{0.4pt}}
+
+  \vspace{0.2em}
+  \includegraphics[width=0.595\linewidth]{figures/methods_v2.pdf}\hfill
+  \includegraphics[width=0.394\linewidth]{figures/choices_v2.pdf}
+\end{frame}
+
+\begin{frame}{5. Work Division}
+  \centering
+  {\small\textbf{All four:} methodology, analysis of results, and presentation}\\[0.8em]
+  \begin{tikzpicture}[font=\small]
+    \node[draw=slate!60, rounded corners=3pt, text width=6.55cm, inner sep=7pt, anchor=north west, align=left] at (0,0) {\begin{minipage}[t][2.0cm][t]{\linewidth}\textbf{Abdul Hafeez\strut}\begin{itemize}\footnotesize
+        \item Project design
+        \item Datasets and scores $H$ and $R$
+        \item Plain LoRA and emergent misalignment runs
+      \end{itemize}\end{minipage}};
+    \node[draw=slate!60, rounded corners=3pt, text width=6.55cm, inner sep=7pt, anchor=north west, align=left] at (7.25,0) {\begin{minipage}[t][2.0cm][t]{\linewidth}\textbf{Rana Taqveem Ul Hassan\strut}\begin{itemize}\footnotesize
+        \item Project design
+        \item Dual-Null LoRA and patching code
+        \item Dual-Null and repair runs
+      \end{itemize}\end{minipage}};
+    \node[draw=slate!60, rounded corners=3pt, text width=6.55cm, inner sep=7pt, anchor=north west, align=left] at (0,-2.75) {\begin{minipage}[t][2.0cm][t]{\linewidth}\textbf{Abdullah Azhar\strut}\begin{itemize}\footnotesize
+        \item Baselines and controls
+        \item Replay and layer-freezing runs
+        \item Other runs
+      \end{itemize}\end{minipage}};
+    \node[draw=slate!60, rounded corners=3pt, text width=6.55cm, inner sep=7pt, anchor=north west, align=left] at (7.25,-2.75) {\begin{minipage}[t][2.0cm][t]{\linewidth}\textbf{Rohiya Shafiq\strut}\begin{itemize}\footnotesize
+        \item Diagnosis: probing and steering
+        \item Dual-Null and replay runs
+        \item Repeat run with a second seed
+      \end{itemize}\end{minipage}};
+  \end{tikzpicture}
+\end{frame}
+\end{document}
