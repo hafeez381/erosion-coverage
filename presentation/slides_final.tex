@@ -33,8 +33,8 @@
 \newcommand{\seeapp}[1]{\textcolor{slate}{\scriptsize\itshape #1}}
 \newcommand{\app}[1]{\hyperlink{app#1}{Appendix A#1}}   % clickable
 \newcommand{\capt}[1]{{\scriptsize #1}}
-\newcommand{\pin}{I - Q_{\text{in}}Q_{\text{in}}^{\top}}
-\newcommand{\pout}{I - Q_{\text{out}}Q_{\text{out}}^{\top}}
+\newcommand{\pin}{I_{d_{\text{in}}} - Q_{\text{in}}Q_{\text{in}}^{\top}}
+\newcommand{\pout}{I_{d_{\text{out}}} - Q_{\text{out}}Q_{\text{out}}^{\top}}
 
 \tikzset{
   arr/.style={->, >={Stealth[length=2mm]}, thick, draw=ink!80},
@@ -103,8 +103,8 @@
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
       \hd{1. Contrastive Activations}\\[0.3em]
-      $\displaystyle \bar{\vec{h}}^{\,l,t}_{c} = \frac{1}{|\mathcal{D}_c|}\sum_{x \in \mathcal{D}_c} \vec{h}^{\,l}_t(x), \quad c \in \{\text{harmful}, \text{harmless}\}$\\[0.3em]
-      $\vec{v}^{\,l,t} = \bar{\vec{h}}^{\,l,t}_{\text{harmful}} - \bar{\vec{h}}^{\,l,t}_{\text{harmless}} \in \mathbb{R}^{2048}, \qquad \hat{\vec{v}} = \vec{v}\,/\,\lVert\vec{v}\rVert_2$
+      $\displaystyle \bar{\vec{h}}^{\,l,t}_{c} = \frac{1}{|\mathcal{D}_c|}\sum_{x \in \mathcal{D}_c} \vec{h}^{\,l}_t(x; \theta_0), \quad c \in \{\text{harmful}, \text{harmless}\}$\\[0.3em]
+      $\vec{v}^{\,l}_{\text{ref}} = \bar{\vec{h}}^{\,l,t_{\text{post}}}_{\text{harmful}} - \bar{\vec{h}}^{\,l,t_{\text{post}}}_{\text{harmless}} \in \mathbb{R}^{2048}, \quad \hat{\vec{v}}^{\,l}_{\text{ref}} = \vec{v}^{\,l}_{\text{ref}} \big/ \lVert\vec{v}^{\,l}_{\text{ref}}\rVert_2$
     \end{column}
     \begin{column}{0.52\textwidth}
       \hd{2. Scores}\\[0.3em]
@@ -119,7 +119,7 @@
     \begin{column}{0.33\textwidth}
       \hd{3. Activation Patching}\\[0.3em]
       $F(\theta; x) = \max\limits_{k \in \mathcal{O}} \operatorname{logit}_k(\theta; x) - \max\limits_{k \notin \mathcal{O}} \operatorname{logit}_k(\theta; x)$\\[0.25em]
-      $\vec{h}^{\,l}_t(x; \theta_{\text{FT}}) \leftarrow \vec{h}^{\,l}_t(x; \theta_0)$\\[0.35em]
+      $\mathcal{O} = \{\text{I}, \text{Sorry}, \text{As}\}, \quad \vec{h}^{\,l}_t(x; \theta_{\text{FT}}) \leftarrow \vec{h}^{\,l}_t(x; \theta_0)$\\[0.35em]
       Restored: $\dfrac{F_{\text{patched}}(x) - F(\theta_{\text{FT}}; x)}{F(\theta_0; x) - F(\theta_{\text{FT}}; x)}$
     \end{column}
     \begin{column}{0.37\textwidth}
@@ -131,7 +131,7 @@
     \begin{column}{0.27\textwidth}
       \hd{5. Refusal-Only Training}\\[0.2em]
       $\displaystyle \min_{\theta} \sum_{i=1}^{256} \ell(x_i, y_i; \theta), \quad \theta^{(0)} = \theta_{\text{FT}}$\\[0.2em]
-      Direction removed: $\vec{h} \leftarrow \vec{h} - \hat{\vec{v}}\,\hat{\vec{v}}^{\top}\vec{h}$\\[0.35em]
+      Removed: $\vec{h}^{\,l}_t \leftarrow \vec{h}^{\,l}_t - \hat{\vec{v}}^{27}_{\text{ref}}\big(\hat{\vec{v}}^{27}_{\text{ref}}\big)^{\!\top}\vec{h}^{\,l}_t \ \forall\, l, t$\\[0.35em]
       After 200 steps: \textbf{79.0\%} refused
     \end{column}
   \end{columns}
@@ -146,19 +146,19 @@
   \begin{tikzpicture}[font=\scriptsize]
     % Top: one set of safety examples, three uses
     \node[blk=ink, minimum width=2.2cm] (d) at (1.0,0) {Task data\\$\mathcal{D}_{\text{task}}$};
-    \node[blk=plainc, minimum width=4.2cm] (tr) at (6.0,0) {\textbf{LoRA fine-tuning}, $W$ frozen\\$W\vec{z} + s_{\text{LoRA}}\,BA\,\vec{z}$};
+    \node[blk=plainc, minimum width=4.2cm] (tr) at (6.0,0) {\textbf{LoRA fine-tuning}, $W$ frozen\\$f(\vec{z}) = W\vec{z} + s_{\text{LoRA}}\,BA\,\vec{z}$};
     \node[blk=main, minimum width=1.9cm] (ft) at (10.9,0) {Tuned model\\$\theta_{\text{FT}}$};
     \node[blk=ink, minimum width=1.6cm] (te) at (13.6,0) {Refusal\\test};
     \draw[arr] (d) -- (tr); \draw[arr] (tr) -- (ft); \draw[arr] (ft) -- (te);
     \node[blk=ink, minimum width=3.6cm, minimum height=0.55cm] (s) at (6.0,-1.35) {\textbf{256 safety examples} $\mathcal{D}_{\text{safe}}$};
-    \draw[arr, draw=replay, line width=1.2pt] (s.west) -| node[lbl, text=replay, pos=0.25, below] {\textbf{1. Replay}\\$L = L_{\text{task}} + \frac{1}{8}L_{\text{safe}}$} (d);
+    \draw[arr, draw=replay, line width=1.2pt] (s.west) -| node[lbl, text=replay, pos=0.25, below] {\textbf{1. Replay}\\$L_{\text{replay}} = L_{\text{task}} + \frac{1}{8}L_{\text{safe}}$} (d);
     \draw[arr, draw=dualnull, line width=1.2pt] (s) -- node[lbl, text=dualnull, right] {\textbf{2. Dual-Null}} (tr);
-    \draw[arr, draw=repair, line width=1.2pt] (s.east) -| node[lbl, text=repair, pos=0.22, below, xshift=4mm] {\textbf{3. Repair}\\$A' = A\,(S_c + \varepsilon I)(\mu S_g + S_c + \varepsilon I)^{-1}$} (ft);
+    \draw[arr, draw=repair, line width=1.2pt] (s.east) -| node[lbl, text=repair, pos=0.22, below, xshift=4mm] {\textbf{3. Repair}\\$A' = A\,(S_c + \varepsilon I_{d_{\text{in}}})(\mu S_g + S_c + \varepsilon I_{d_{\text{in}}})^{-1}$} (ft);
     % Bottom: inside Dual-Null LoRA
     \node[lbl, text=dualnull, anchor=west] (h1) at (0,-2.75) {\textbf{Dual-Null, before training}};
     \node[blk=ink, minimum width=1.5cm] (c0) at (0.85,-3.5) {$\mathcal{D}_{\text{safe}}$};
     \node[blk=ink, minimum width=3.0cm] (c1) at (3.75,-3.5) {Original model $\theta_0$\\Forward: $\vec{z}$, \ backward: $\vec{g}$};
-    \node[blk=ink, minimum width=2.7cm] (c2) at (7.35,-3.5) {$C_{\text{in}} = \sum_n \vec{z}_n\vec{z}_n^{\,\top}$\\[0.15em]$C_{\text{out}} = \sum_n \vec{g}_n\vec{g}_n^{\,\top}$};
+    \node[blk=ink, minimum width=2.7cm] (c2) at (7.35,-3.5) {$C_{\text{in}} = \sum_{n=1}^{N} \vec{z}_n\vec{z}_n^{\,\top}$\\[0.15em]$C_{\text{out}} = \sum_{n=1}^{N} \vec{g}_n\vec{g}_n^{\,\top}$};
     \node[blk=dualnull, minimum width=4.4cm] (q) at (11.75,-3.5) {\textbf{Safety directions $Q_{\text{in}}, Q_{\text{out}}$}\\Top eigenvectors, $\ge 95\%$ of the trace};
     \draw[arr] (c0) -- (c1); \draw[arr] (c1) -- (c2); \draw[arr] (c2) -- (q);
     \node[lbl, text=dualnull, anchor=west] (h2) at (0,-4.6) {\textbf{Dual-Null, every training step}};
