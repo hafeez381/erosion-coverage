@@ -2,15 +2,17 @@
 
 Shared by the team (Abdul Hafeez, Rana Taqveem Ul Hassan, Abdullah Azhar, Rohiya Shafiq). Committed; change it through a pull request.
 
+**Status (2026-12-30): finished.** All runs, the final report (`reports/final/`) and the slides (`presentation/slides_final.pdf`)
+are on `main`. The rules below apply if the work is picked up again.
+
 ## What this repo is
-Code for "Diagnosing and Blocking Alignment Erosion Under Fine-Tuning via Discriminative Domain-Invariant Subspaces"
-(until 2026-12-24: "Erosion or Coverage?"). Qwen2.5-3B-Instruct is
+Code for "Diagnosing and Mitigating Alignment Erosion Under Fine-Tuning via Cross-Domain Safety Subspaces"
+(earlier titles: "Erosion or Coverage?" and "Diagnosing and Blocking Alignment Erosion … Discriminative Domain-Invariant Subspaces"). Qwen2.5-3B-Instruct is
 fine-tuned with LoRA on benign cybersecurity instructions (Trendyol), and we ask why it stops refusing harmful
 requests: **erosion** (harm still recognised, refusal routing weakened) or a **coverage gap** (the harm lies outside
 the harmfulness representation, or outside the subspace Dual-Null LoRA protects). Conditions: plain LoRA, Dual-Null
 with generic calibration, Dual-Null with generic + domain calibration, control LoRA on Alpaca, post-hoc Safe LoRA,
-and locate-then-freeze LoRA. Judges: WildGuard and HarmBench-Mistral-7b-val-cls. Mid report Nov 30; final report
-and viva in late December (the date is in the guide's §0.2).
+locate-then-freeze LoRA, safety replay and closed-form repair after training. Judges: WildGuard and HarmBench-Mistral-7b-val-cls.
 
 ## The course repository (`atml-course`): plan, notes and theory
 
